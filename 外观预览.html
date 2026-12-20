@@ -135,6 +135,63 @@
             flex-direction: column;
             overflow: hidden;
         }
+
+        /* 弹窗外壳演示台：深色蒙层 + 局部 --app-height，用来演示内容区滚动与最大高度
+           这一区要按真实 375 宽演示，所以抵消预览页自身的左右内边距，让舞台铺满视口宽 */
+        #s-dlg {
+            margin-left: -10px;
+            margin-right: -10px;
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        #s-dlg > h2,
+        #s-dlg > .pv-src,
+        #s-dlg > .pv-note,
+        #s-dlg > .pv-label {
+            margin-left: 10px;
+            margin-right: 10px;
+        }
+
+        /* 演示台要按真实 375 宽出效果，先去掉本页的滚动条占位（否则可用宽会少 15px，
+           338 的候选会被 max-width 夹到 326，三套看起来一样宽） */
+        html,
+        body {
+            scrollbar-width: none;
+        }
+
+        html::-webkit-scrollbar,
+        body::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+            display: none;
+        }
+
+        .pv-stage {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            width: 100%;
+            max-width: none;
+            margin: 0 0 10px;
+            padding: 16px 0;
+            background: rgba(0, 0, 0, 0.45);
+            --app-height: 380px;
+        }
+
+        /* 演示用输入框：照 #remarkInput 的样子，真实弹窗套用时会各自沿用 */
+        .pv-stage input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--fill-strong);
+            border-radius: var(--radius-sm);
+            background: #fafafa;
+            font-size: var(--font-14);
+            color: var(--text-strong);
+        }
     </style>
 </head>
 
@@ -144,6 +201,7 @@
 
         <nav class="pv-nav">
             <a href="#s-tpl">按钮模板</a>
+            <a href="#s-dlg">弹窗外壳</a>
             <a href="#s-btn">按钮</a>
             <a href="#s-input">输入</a>
             <a href="#s-modal">弹窗骨架</a>
@@ -218,6 +276,158 @@
                 <button class="callHangupBtn callAcceptBtn" type="button" aria-label="接听"><span class="btnIcon" data-icon="phone"></span></button>
                 <button class="iconOnlyBtn" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
             </div>
+        </section>
+
+        <!-- ============ 0.5 弹窗外壳候选（2.9，仅预览） ============ -->
+        <section class="pv-section" id="s-dlg">
+            <h2>弹窗外壳（2.9 候选）</h2>
+            <span class="pv-src">弹窗外壳 · .dlg / .dlg-head / .dlg-title / .dlg-body / .dlg-foot · 三套候选 .dlg--a / .dlg--b / .dlg--c</span>
+            <p class="pv-note"><b>候选仅供挑选，现有弹窗尚未套用。</b>三套的内边距与行为完全一致（head 16 20 0、body 8 20 20、foot 0 20 20 + 12 分隔间距），只有宽度、圆角、标题字号不同；盒子最高不超过可视区，只有内容区滚动，关闭键常驻右上、按钮区常驻底部。下面每个候选都展示「无输入 / 单行输入 / 长文案」三种形态，长文案那格可上下滚动。</p>
+
+            <div class="pv-label">A · 宽 338 / 圆角 12 / 标题 15 600　（接近现在多数弹窗，改动最小）</div>
+            <div class="pv-stage">
+                <div class="dlg dlg--a">
+                    <div class="dlg-head">
+                        <div class="dlg-title">删除这条记录？</div>
+                        <button class="btn-icon is-ghost is-sm dlg-close" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
+                    </div>
+                    <div class="dlg-body">
+                        <p>删除后无法恢复，这条记录里的内容会一起消失。</p>
+                    </div>
+                    <div class="dlg-foot">
+                        <div class="btn-row"><button class="btn-text" type="button">取消</button><button class="btn-text" type="button">确认</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pv-label">A · 单行输入</div>
+            <div class="pv-stage">
+                <div class="dlg dlg--a">
+                    <div class="dlg-head">
+                        <div class="dlg-title">备注</div>
+                        <button class="btn-icon is-ghost is-sm dlg-close" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
+                    </div>
+                    <div class="dlg-body">
+                        <input type="text" value="一起看过的那场雪" aria-label="备注">
+                    </div>
+                    <div class="dlg-foot">
+                        <div class="btn-row"><button class="btn-text" type="button">取消</button><button class="btn-text" type="button">保存</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pv-label">A · 长文案（内容区滚动，标题与按钮不动）</div>
+            <div class="pv-stage">
+                <div class="dlg dlg--a">
+                    <div class="dlg-head">
+                        <div class="dlg-title">数据说明</div>
+                        <button class="btn-icon is-ghost is-sm dlg-close" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
+                    </div>
+                    <div class="dlg-body">
+                        <p>导出的压缩包里有聊天记录、字卡、信箱与各类设置，换设备后可以在设置页原样导入。</p><p>轻量化导出只包含文字与结构，图片、表情包、头像和背景图都不会打包进去，体积会小很多。</p><p>每次导出都会覆盖上一次的备份文件，建议按月导出一次，重要内容另外留一份。</p><p>导入时会先读取文件清单，再逐项写回；遇到版本不一致的条目会跳过并在结果里列出。</p><p>这段文字故意写长，用来验证内容区在最大高度内滚动、而标题和按钮区保持不动。</p>
+                    </div>
+                    <div class="dlg-foot">
+                        <div class="btn-row"><button class="btn-text" type="button">取消</button><button class="btn-text" type="button">导出</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pv-label">B · 宽 338 / 圆角 16 / 标题 17 600　（iOS 18 手感，圆角更大、标题更重）</div>
+            <div class="pv-stage">
+                <div class="dlg dlg--b">
+                    <div class="dlg-head">
+                        <div class="dlg-title">删除这条记录？</div>
+                        <button class="btn-icon is-ghost is-sm dlg-close" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
+                    </div>
+                    <div class="dlg-body">
+                        <p>删除后无法恢复，这条记录里的内容会一起消失。</p>
+                    </div>
+                    <div class="dlg-foot">
+                        <div class="btn-row"><button class="btn-text" type="button">取消</button><button class="btn-text" type="button">确认</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pv-label">B · 单行输入</div>
+            <div class="pv-stage">
+                <div class="dlg dlg--b">
+                    <div class="dlg-head">
+                        <div class="dlg-title">备注</div>
+                        <button class="btn-icon is-ghost is-sm dlg-close" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
+                    </div>
+                    <div class="dlg-body">
+                        <input type="text" value="一起看过的那场雪" aria-label="备注">
+                    </div>
+                    <div class="dlg-foot">
+                        <div class="btn-row"><button class="btn-text" type="button">取消</button><button class="btn-text" type="button">保存</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pv-label">B · 长文案</div>
+            <div class="pv-stage">
+                <div class="dlg dlg--b">
+                    <div class="dlg-head">
+                        <div class="dlg-title">数据说明</div>
+                        <button class="btn-icon is-ghost is-sm dlg-close" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
+                    </div>
+                    <div class="dlg-body">
+                        <p>导出的压缩包里有聊天记录、字卡、信箱与各类设置，换设备后可以在设置页原样导入。</p><p>轻量化导出只包含文字与结构，图片、表情包、头像和背景图都不会打包进去，体积会小很多。</p><p>每次导出都会覆盖上一次的备份文件，建议按月导出一次，重要内容另外留一份。</p><p>导入时会先读取文件清单，再逐项写回；遇到版本不一致的条目会跳过并在结果里列出。</p><p>这段文字故意写长，用来验证内容区在最大高度内滚动、而标题和按钮区保持不动。</p>
+                    </div>
+                    <div class="dlg-foot">
+                        <div class="btn-row"><button class="btn-text" type="button">取消</button><button class="btn-text" type="button">导出</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pv-label">C · 宽 320 / 圆角 12 / 标题 15 600　（更窄，留白更多）</div>
+            <div class="pv-stage">
+                <div class="dlg dlg--c">
+                    <div class="dlg-head">
+                        <div class="dlg-title">删除这条记录？</div>
+                        <button class="btn-icon is-ghost is-sm dlg-close" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
+                    </div>
+                    <div class="dlg-body">
+                        <p>删除后无法恢复，这条记录里的内容会一起消失。</p>
+                    </div>
+                    <div class="dlg-foot">
+                        <div class="btn-row"><button class="btn-text" type="button">取消</button><button class="btn-text" type="button">确认</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pv-label">C · 单行输入</div>
+            <div class="pv-stage">
+                <div class="dlg dlg--c">
+                    <div class="dlg-head">
+                        <div class="dlg-title">备注</div>
+                        <button class="btn-icon is-ghost is-sm dlg-close" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
+                    </div>
+                    <div class="dlg-body">
+                        <input type="text" value="一起看过的那场雪" aria-label="备注">
+                    </div>
+                    <div class="dlg-foot">
+                        <div class="btn-row"><button class="btn-text" type="button">取消</button><button class="btn-text" type="button">保存</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pv-label">C · 长文案</div>
+            <div class="pv-stage">
+                <div class="dlg dlg--c">
+                    <div class="dlg-head">
+                        <div class="dlg-title">数据说明</div>
+                        <button class="btn-icon is-ghost is-sm dlg-close" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
+                    </div>
+                    <div class="dlg-body">
+                        <p>导出的压缩包里有聊天记录、字卡、信箱与各类设置，换设备后可以在设置页原样导入。</p><p>轻量化导出只包含文字与结构，图片、表情包、头像和背景图都不会打包进去，体积会小很多。</p><p>每次导出都会覆盖上一次的备份文件，建议按月导出一次，重要内容另外留一份。</p><p>导入时会先读取文件清单，再逐项写回；遇到版本不一致的条目会跳过并在结果里列出。</p><p>这段文字故意写长，用来验证内容区在最大高度内滚动、而标题和按钮区保持不动。</p>
+                    </div>
+                    <div class="dlg-foot">
+                        <div class="btn-row"><button class="btn-text" type="button">取消</button><button class="btn-text" type="button">导出</button></div>
+                    </div>
+                </div>
+            </div>
+
         </section>
 
         <!-- ============ 1. 按钮族 ============ -->

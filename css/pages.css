@@ -2300,9 +2300,9 @@
                 width: 100%;
                 height: var(--letter-card-height);
                 padding: 0;
-                border: 1px solid var(--letter-card-border);
+                border: 1px solid var(--fill);
                 border-radius: var(--letter-radius);
-                background: #fff;
+                background: var(--surface);
                 overflow: hidden;
                 cursor: pointer;
             }
@@ -2315,11 +2315,11 @@
                 height: 33.34%;
                 /* 顶点落在卡片高度 1/3 处，左右顶点在顶部两角 */
                 clip-path: polygon(0 0, 100% 0, 50% 100%);
-                background: var(--letter-flap-sent);
+                background: var(--fill-subtle);
             }
 
             .letterCard.received .letterFlap {
-                background: var(--letter-flap-received);
+                background: var(--fill);
             }
 
             /* 封盖描边：因为封盖是 clip-path 裁出来的，普通 border 无效；
@@ -2331,14 +2331,14 @@
                 width: 100%;
                 height: 33.34%;
                 clip-path: polygon(0 0, 100% 0, 50% 100%);
-                background: var(--letter-flap-sent-edge);
+                background: var(--fill);
                 transform: scale(1.012, 1.05);
                 /* 横向略宽、纵向略高，只在斜边露出约 1px */
                 transform-origin: top center;
             }
 
             .letterCard.received .letterFlapEdge {
-                background: var(--letter-flap-received-edge);
+                background: var(--fill-strong);
             }
 
             .letterHeart {
@@ -2362,7 +2362,7 @@
 
             .letterCard.replied .letterHeart {
                 color: var(--letter-heart-done);
-                /* 放最后：回信后统一转红 */
+                /* spe：状态语义色，回信后转红 */
             }
 
             .letterDate {
@@ -2395,10 +2395,10 @@
                 width: 92%;
                 max-width: 420px;
                 height: min(76vh, 560px);
-                padding: 18px 16px 14px;
+                padding: 22px 20px 18px;
                 box-sizing: border-box;
-                background: var(--letter-paper-bg);
-                border: 1px solid var(--letter-paper-border);
+                background: var(--feature-letter-wash);
+                border: 1px solid var(--feature-letter-line);
                 border-radius: 8px;
                 font-size: 14px;
                 line-height: 1.9;
@@ -2408,7 +2408,8 @@
 
             .letterPaperHead {
                 flex: 0 0 auto;
-                font-size: 14px;
+                font-size: 15px;
+                margin-bottom: 1px;
             }
 
             .letterWriteBody {
@@ -2441,7 +2442,7 @@
             .letterQuote {
                 margin: 6px 0;
                 padding: 4px 8px;
-                border-left: 2px solid var(--letter-paper-border);
+                border-left: 2px solid var(--feature-letter-line);
                 color: #7a7a7a;
                 font-size: 12px;
             }
@@ -2450,7 +2451,7 @@
             .letterReplyBlock {
                 margin-top: 10px;
                 padding-top: 8px;
-                border-top: 1px dashed var(--letter-paper-border);
+                border-top: 1px dashed var(--feature-letter-line);
             }
 
             .letterReplyTitle {
@@ -2476,7 +2477,7 @@
                 min-height: 0;
                 margin-bottom: 6px;
                 padding-bottom: 8px;
-                border-bottom: 1px dashed var(--letter-paper-border);
+                border-bottom: 1px dashed var(--feature-letter-line);
             }
 
             .letterWriteQuoteTitle {
@@ -2535,7 +2536,27 @@
                 /* 与 #app 同一套：始终对齐可视区顶 */
             }
 
-            #letterWriteModal .letterPaper {
+            /* 2.9 信件承托层：白卡托住信纸，信纸以外是白色，不再透出页面 */
+            .letterSheet {
+                width: 92%;
+                max-width: 420px;
+                height: min(76vh, 560px);
+                padding: 12px;
+                box-sizing: border-box;
+                background: var(--surface);
+                border-radius: var(--radius-lg);
+                box-shadow: var(--shadow-raised);
+            }
+
+            .letterSheet > .letterPaper {
+                width: 100%;
+                max-width: none;
+                height: 100%;
+                border-radius: var(--radius-md);
+                /* 信纸自己的 6% 褐底 + 1px 描边保留，与白卡形成层次 */
+            }
+
+            #letterWriteModal .letterSheet {
                 height: min(76%, 560px);
                 /* 百分比相对弹窗高度，键盘弹起后自动变矮，不再被键盘盖住 */
             }
@@ -2561,8 +2582,14 @@
             .letterFeatherBtn {
                 border: none;
                 border-radius: 50%;
-                background: var(--letter-btn-bg);
-                color: var(--letter-btn-icon);
+                background: rgba(110, 78, 53, 0.10);
+                /* 主题褐 10%：只做一小块底，不跟信纸一起降到 6% */
+                color: var(--feature-letter);
+                /* 图标主题褐 100% */
+            }
+
+            .letterFeatherBtn:active {
+                background: rgba(110, 78, 53, 0.16);
             }
 
             .letterPaperFoot {
@@ -2576,7 +2603,7 @@
 
             .letterSignature {
                 text-align: right;
-                font-size: 13px;
+                font-size: 14px;
                 white-space: pre-line;
                 /* 落款：名字与日期分两行 */
             }
@@ -2587,7 +2614,7 @@
                 right: 4px;
                 background: transparent;
                 border: none;
-                color: var(--letter-muted);
+                color: var(--feature-letter);
             }
 
             #fragmentsPage {

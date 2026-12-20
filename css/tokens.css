@@ -178,17 +178,23 @@
     /* 今天：accent 蓝圆底（原深绿 #2e7d32 已改） */
     --cal-today-text: var(--color-accent-text);
 
-    /* -- 2.57.1 信箱（功能语义色，本轮不纳入） -- */
-    --letter-radius: 6px;
-    --letter-card-height: 76px;
-    --letter-flap-sent: #dbe9fb;
-    --letter-flap-received: #dcf2e3;
-    --letter-card-border: #e2e2e2;
+    /* -- 2.9 主题色：信件（ink / line / tint 三档，其它功能以后按同样形状加） -- */
+    --feature-letter: #6E4E35;
+    /* ink 100%：图标、强调线 */
+    --feature-letter-line: rgba(110, 78, 53, 0.30);
+    /* 描边、分隔 */
+    --feature-letter-tint: rgba(110, 78, 53, 0.12);
+    /* 小面积底（留给后续小标签） */
+    --feature-letter-wash: rgba(110, 78, 53, 0.06);
+    /* 信纸底（寄信 / 回信 / 只读）；羽毛键底不跟这一档，单独写 10% */
+    /* spe：状态语义色，不纳入功能主题色预算（寄出蓝 / 收到绿 / 已回红） */
     --letter-heart-sent: #4a8fd4;
     --letter-heart-received: #3f9e6a;
     --letter-heart-done: #d9534f;
-    --letter-paper-bg: #fdfaf3;
-    --letter-paper-border: #e6ddc9;
+
+    /* -- 2.57.1 信箱（中性字色 / 尺寸；蓝绿米金已按主题色规则清掉） -- */
+    --letter-radius: 6px;
+    --letter-card-height: 76px;
     --letter-ink: #4a4a4a;
     --letter-muted: #9a9a9a;
     --letter-status-bg: #fafafa;
@@ -197,8 +203,6 @@
     --letter-quote-color: #6f6f6f;
     --letter-btn-bg: #ece3cd;
     --letter-btn-icon: #5b4636;
-    --letter-flap-sent-edge: #bcd6f0;
-    --letter-flap-received-edge: #bae0c9;
 
     /* -- 2.58 柔和红（清空搜索 / 退出多选）：未在 6.3 决议内，保持现状 -- */
     --icon-red: #c66b65;

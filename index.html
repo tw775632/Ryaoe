@@ -802,6 +802,7 @@
     </div>
 
     <div id="letterWriteModal" class="modalMask"><!--2.57.1 写信弹窗：信纸外观，输入框完全隐形-->
+        <div class="letterSheet"><!--2.9 承托层：白卡托住信纸，信纸以外不再透出页面-->
         <div class="letterPaper">
             <button id="letterWriteCloseBtn" class="iconOnlyBtn letterCloseBtn" type="button" aria-label="关闭"><span
                     class="btnIcon" data-icon="X"></span></button><!--关闭：不寄出-->
@@ -818,19 +819,22 @@
                         class="btnIcon" data-icon="feather"></span></button><!--寄出-->
             </div>
         </div>
+        </div>
     </div>
 
     <div id="letterReadModal" class="modalMask"><!--2.57.1 读信弹窗：抬头 / 正文 / 落款与日期-->
+        <div class="letterSheet"><!--2.9 承托层：与写信同一张白卡-->
         <div class="letterPaper">
             <button id="letterReadCloseBtn" class="iconOnlyBtn letterCloseBtn" type="button" aria-label="关闭"><span
                     class="btnIcon" data-icon="X"></span></button>
             <div id="letterReadHead" class="letterPaperHead"></div>
             <div id="letterReadBody" class="letterReadBody"></div>
             <div class="letterPaperFoot">
+                <div id="letterReadSignature" class="letterSignature"></div>
                 <button id="letterReplyBtn" class="iconOnlyBtn letterFeatherBtn" type="button" aria-label="回信"><span
                         class="btnIcon" data-icon="feather"></span></button><!--2.57.3 回信：只在收到的信、且还没回过时显示-->
-                <div id="letterReadSignature" class="letterSignature"></div>
             </div>
+        </div>
         </div>
     </div>
 

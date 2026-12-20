@@ -389,3 +389,108 @@ remark / backupReminder / fragments / fragmentTag / question / callStart / card 
 3. **卡面放大到 90×160**：`chat-render.js` 不再按行高推算，直接写 `width:90px; height:160px`（比例 0.56250，误差 0）；`aspect-ratio: 9 / 16` 保留兜底。badge 随卡宽回 34px。
 4. **两条渲染路径一致性实测**：`renderMessages()` 全量重绘 90.00×160.00，`appendMessage()` 增量追加 90.00×160.00 → 完全一致；长牌名（命运之轮 / 权杖侍从 / 星币国王）均单行、无溢出。
 
+
+## 九、弹窗外壳候选（2.9，待用户拍板，尚未套用）
+
+**状态：只新增了一套骨架类，现有 28 个浮层一个都没套用**，宽高 / 圆角 / 内边距均未改动。
+
+### 9.1 结构（components.css，新类，不改写 .modalBox）
+
+`.dlg` 盒子 / `.dlg-head` 标题行（左标题 + 右上关闭键）/ `.dlg-title` / `.dlg-body` 内容区 / `.dlg-foot` 按钮区（内含 `.btn-row`）。
+
+三套候选只差「宽度 / 圆角 / 标题字号」，用自定义属性切换，内边距与行为完全一致：
+
+| 候选 | 宽度 | 圆角 | 标题 | 内边距（head / body / foot） |
+|---|---|---|---|---|
+| .dlg--a | 338 | 12（--radius-md） | 15 / 600 | 16 20 0 / 8 20 20 / 0 20 20 |
+| .dlg--b | 338 | 16（--radius-lg） | 17 / 600 | 同 A |
+| .dlg--c | 320 | 12（--radius-md） | 15 / 600 | 同 A |
+
+foot 与 body 之间另有 12（--space-3）分隔间距。token 里没有 15 / 17 字号，这两处沿用现有弹窗标题的字面值。
+
+**标题字重**：`.dlg-title` 的 font-weight 由 600 改为 **400（普通字重）**，三套候选共用同一条规则一起生效；字号不变（A / C 15、B 17）。待用户确认此字重。
+
+### 9.2 行为（三套一致）
+
+- `max-height: calc(var(--app-height, 100dvh) - 48px)`：高度上限跟着 --app-height 走，键盘上推后自动收缩。
+- 只有 `.dlg-body` 滚动（`overflow-y:auto` + `min-height:0`），head / foot 是 `flex:0 0 auto` 常驻，所以内容再长，标题和按钮区都不会被顶走。
+- 关闭键住在 head 里，body 滚动时位置不变，实测滚动 168px 前后 top 完全一致。
+- 窄屏保护：`max-width: calc(100% - 32px)`，375 视口下 338 正常落地，320 视口下所有候选都收到 288。
+
+### 9.3 现有白色弹窗套用后的宽度变化（只读对照，未改）
+
+| 现在宽 | 弹窗 | 套 A（338） | 套 B（338） | 套 C（320） |
+|---|---|---|---|---|
+| 338 | fragmentTag / callStart / card / move / export / importStat / importAllStat / groupPanel / deleteGroup / dnd / letterReminder / note / name / backgroundChoice / anniversary / homeWidgetChoice（16 个） | 不变 | 不变 | 窄 18 |
+| 320 | question / remark / backupReminder（3 个） | 宽 18 | 宽 18 | 不变 |
+
+不进这套骨架的浮层（各有专属外观）：fragments（米色 320）、letterWrite / letterRead（信纸 345）、callModal（323）、fragmentDetail（287 透明卡片）、来电弹窗。
+
+### 9.4 预览页
+
+`外观预览.html` 新增「弹窗外壳」分区（紧跟「按钮模板」之后），每套候选展示 无输入 / 单行输入 / 长文案 三种形态；长文案那格用 `--app-height: 380px` 演示内容区滚动。该分区为了按真实 375 宽演示，抵消了预览页自身的左右内边距并隐藏了本页滚动条占位，均为预览页内 scoped 写法，不进入线上样式。
+
+## 十、主题色（2.9）
+
+**颜色预算（总规则）**：每个功能只用 **1 种主题色 + 1~3 种中性灰**，不允许出现第二种彩。主题色只用于「图标 / 强调 / 小面积底」，且只通过透明度分档；结构性底色与描边一律走中性灰 token（--fill-subtle 5% / --fill 11% / --fill-strong 20%）。
+**唯一例外（spe）**：信件卡片上的爱心是状态语义色，寄出蓝 / 收到绿 / 已回红三色轮换，不纳入预算。
+本轮只落地**信件**；碎片 / 提问 / 塔罗 / 通话 **待定，等用户逐个确认**，未铺通用机制。
+
+### 10.1 token
+
+| 名称 | 值 | 用途 |
+|---|---|---|
+| --feature-letter | #6E4E35 | ink 100%：图标（× / 羽毛键 / 强调） |
+| --feature-letter-line | rgba(110, 78, 53, 0.30) | 信纸描边、虚线分隔 |
+| --feature-letter-wash | rgba(110, 78, 53, 0.06) | **信纸底**（寄信 / 回信 / 只读） |
+| --feature-letter-tint | rgba(110, 78, 53, 0.12) | 小面积底（本轮暂无使用点） |
+| --letter-heart-sent（spe） | #4a8fd4 | 寄出卡片爱心 · 蓝 |
+| --letter-heart-received（spe） | #3f9e6a | 收到卡片爱心 · 绿 |
+| --letter-heart-done（spe） | #d9534f | 已回信爱心 · 红 |
+
+不使用 color-mix，全部直接写 rgba。爱心三档在 tokens.css 里注明「spe：状态语义色，不纳入功能主题色预算」。
+
+### 10.2 信件卡片
+
+- 底色：**白（var(--surface) = rgb(255,255,255)）**，普通白卡。
+- 描边：1px solid var(--fill) = rgba(0, 0, 0, 0.11)。
+- 顶部两个三角只用灰阶三档：
+  - 寄出：填充 --fill-subtle（rgba(0,0,0,.05)）、描边 --fill（rgba(0,0,0,.11)）；
+  - 收到：填充 --fill（.11）、描边 --fill-strong（.20）。
+- 爱心：**spe 三色轮换**（寄出 #4a8fd4 / 收到 #3f9e6a / 已回 #d9534f），已回信时红心可见。
+- 右下时间仍 --letter-muted（#9a9a9a，中性灰）。
+
+### 10.3 信纸与弹窗
+
+- 信纸底（寄信 / 回信 / 只读三处共用 .letterPaper）：**--feature-letter-wash = rgba(110,78,53,.06)**；描边 1px --feature-letter-line（.30）；引文左边线、回信虚线分隔同用 --feature-letter-line。
+- 羽毛键：底 **rgba(110,78,53,.10)**（单独写死，不跟信纸一起降到 6%），图标 --feature-letter（100%）；按下态底升到 .16。
+- 左上角 ×：--feature-letter（100%），热区仍 40×40。
+- 保留已拍尺寸：抬头「致 XX」15px + 与正文间距 1px、落款 14px、信纸内边距 22/20/18、羽毛键统一在落款右侧。
+- **承托层 `.letterSheet`**：白底 var(--surface)、圆角 var(--radius-lg) 16、内边距 12、阴影 --shadow-raised；信纸撑满承托层、圆角 var(--radius-md) 12，6% 褐底与 1px 描边保留（信纸 321×536 浮在 345×560 的白卡上）。
+
+### 10.4 已清除的彩色（信件范围内，grep 0 处）
+
+#dbe9fb / #dcf2e3（封盖蓝绿）、#bcd6f0 / #bae0c9（封盖描边蓝绿）、#fdfaf3（米色纸底）、#e6ddc9（米金描边）。
+对应 token --letter-flap-* / --letter-paper-bg / --letter-paper-border / --letter-card-border 已删除。
+**爱心三色 #4a8fd4 / #3f9e6a / #d9534f 按 spe 恢复**，不在清除范围内。
+
+### 10.5 未动（属于其它功能，不能一起改）
+
+--letter-btn-bg（#ece3cd）、--letter-btn-icon（#5b4636）两个 token 仍保留，但信件已不再引用；它们现在只被 **碎片详情编辑栏 / 碎片标签选项 / 提问模式按钮** 使用，属于其它功能，本轮未动。
+
+### 10.6 「信件卡死」的真实原因（已修）
+
+用户反馈「打不开 / 像卡死」，实测四条路径全部 0~11ms（599 封信压测、longtask 0 条、0 error），**不是性能问题**。真实原因是**信纸弹窗缺一层白色承托**：`.letterPaper` 直接贴在蒙层上，信纸以外全透明，页面看起来毫无反应。
+
+修复：新增承托层 `.letterSheet`（写信 / 读信共用，三处信纸一致）
+
+| 项 | 值 |
+|---|---|
+| 白卡底 / 圆角 / 内边距 | var(--surface) #FFF / var(--radius-lg) 16 / 12 |
+| 阴影 | var(--shadow-raised) = 0 4px 16px rgba(0,0,0,.10) |
+| 信纸 | 撑满承托层、圆角 var(--radius-md) 12，6% 褐底 + 1px 描边保留 |
+| 尺寸 | 卡 345×560，纸 321×536（纸比原来小 24×24，字号 / 内边距 22/20/18 未动） |
+| 蒙层 | 仍 0.45，未调轻 |
+| 键盘上推（--app-height 400） | 卡 345×304（t48 / b352）、纸 345-24 宽在卡内完整，无裁切 |
+
+结构上只加了一层 `div.letterSheet` 包裹，未改任何 id / 事件 / 输入逻辑。

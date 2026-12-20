@@ -669,3 +669,89 @@
                 margin-left: auto;
                 margin-right: auto;
             }
+
+
+            /* ===== 2.9 弹窗外壳候选（仅预览，现有弹窗尚未套用） ===== */
+            /* 结构：.dlg 盒子 / .dlg-head 标题行（左标题 + 右上关闭键）/ .dlg-title / .dlg-body 内容区 / .dlg-foot 按钮区
+               三套候选只差「宽度 / 圆角 / 标题字号」，内边距与行为三套一致：
+               head 16 20 0、body 8 20 20、foot 0 20 20；foot 与 body 之间另有 12 的分隔间距。
+               盒子最高不超过可视区（--app-height 已含键盘上推后的高度），只有 .dlg-body 滚动，
+               head / foot 常驻，所以关闭键始终固定在右上、按钮区不会被内容顶走。 */
+            .dlg {
+                display: flex;
+                flex-direction: column;
+                box-sizing: border-box;
+                width: var(--dlg-width);
+                max-width: calc(100% - 32px);
+                max-height: calc(var(--app-height, 100dvh) - 48px);
+                border-radius: var(--dlg-radius);
+                background: var(--surface-raised);
+                box-shadow: var(--shadow-raised);
+                overflow: hidden;
+            }
+
+            .dlg-head {
+                display: flex;
+                align-items: flex-start;
+                gap: var(--space-2);
+                flex: 0 0 auto;
+                padding: var(--space-4) var(--space-5) 0;
+            }
+
+            .dlg-title {
+                flex: 1 1 auto;
+                min-width: 0;
+                font-size: var(--dlg-title-size);
+                font-weight: 400;
+                line-height: 1.4;
+                color: var(--text-strong);
+            }
+
+            .dlg-body {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto;
+                padding: var(--space-2) var(--space-5) var(--space-5);
+                font-size: var(--font-14);
+                line-height: 1.5;
+                color: var(--text);
+            }
+
+            .dlg-body > :first-child {
+                margin-top: 0;
+            }
+
+            .dlg-body > :last-child {
+                margin-bottom: 0;
+            }
+
+            .dlg-foot {
+                flex: 0 0 auto;
+                margin-top: var(--space-3);
+                padding: 0 var(--space-5) var(--space-5);
+            }
+
+            /* 右上关闭键：住在常驻的 head 里，body 滚动时不动 */
+            .dlg-close {
+                flex: 0 0 auto;
+                margin: -2px -6px 0 0;
+            }
+
+            /* 三套候选：token 里没有 15 / 17 字号，沿用现有弹窗标题的字面值 */
+            .dlg--a {
+                --dlg-width: 338px;
+                --dlg-radius: var(--radius-md);
+                --dlg-title-size: 15px;
+            }
+
+            .dlg--b {
+                --dlg-width: 338px;
+                --dlg-radius: var(--radius-lg);
+                --dlg-title-size: 17px;
+            }
+
+            .dlg--c {
+                --dlg-width: 320px;
+                --dlg-radius: var(--radius-md);
+                --dlg-title-size: 15px;
+            }
