@@ -2976,8 +2976,8 @@
                 display: flex;
                 flex-direction: column;
                 box-sizing: border-box;
-                width: var(--msg-image-max-width);
-                /* 2.9 3/4 最大气泡宽 */
+                width: 75%;
+                /* 3.0 最大气泡宽的 3/4：父级 msgStack 已限到最大气泡宽，直接取 75% */
                 height: auto;                  /* 2.671 取消 3:4，改由内容撑高 */
                 overflow: hidden;
                 padding: 8px;
@@ -3675,9 +3675,10 @@
             }
 
             /* 2.9 选中：badge 反色（主题实底 + 深蓝字），可多个同时反色 */
+            /* 3.0 选中选项字母 badge 反色：深蓝底 + 淡蓝字；打分数字选中态不走这里 */
             .questionOption.selected .questionOptionBadge {
-                background: var(--feature-question);
-                color: var(--feature-question-ink);
+                background: #2A3E8C;
+                color: #89CFF0;
             }
 
             /* 2.9 选项文本：多行时左对齐 */

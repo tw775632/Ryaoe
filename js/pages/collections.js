@@ -1090,12 +1090,13 @@ function mergeTapGroups(names){
 
     //词库类型表
     //key:分组类型,value:分组对象
+    //3.0 类型条顺序即这里的键顺序：字卡 → 拍一拍 → 表情包 → emoji → 词典拼句
     const COLLECTION_TYPES = {
         wordCard:{name:"字卡", ready:true},
-        dictWord:{name:"词典拼句",ready:false},
         patTap:{name:"拍一拍",ready:true},//2.9 拍一拍管理页复用本页，数据源换成 pats
         sticker:{name:"表情包",ready:true},//2.9 管理页：导入 / 查看 / 删除
         emoji:{name:"emoji",ready:true},//2.9 emoji 库：添加 / 删除，只给 peer 回复用
+        dictWord:{name:"词典拼句",ready:false},
     };
 
 //表情包与 emoji 不走分组视图，由各自的管理面板接管字卡区
