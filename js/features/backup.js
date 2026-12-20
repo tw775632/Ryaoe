@@ -9,6 +9,7 @@ const BACKUP_STORES = [
     {store:"letters",     key:"letters"},
     {store:"media",       key:"media", lite:false},
     {store:"fragments",   key:"fragments"},
+    {store:"pats",        key:"pats"},//2.9 拍一拍文案（分组名随 settings.tapGroups 一起走）
 ];
 
 //2.59 可再生、不备份的仓库：静音音频随时能重新生成，备份里不带它，自检也不算漏项
@@ -49,6 +50,8 @@ function buildBackupPayload(options){
         settings:appSettings,
         letters:lettersData,
         fragments:fragmentsData,//2.65 碎片内容源
+        pats:patRecords,//2.9 拍一拍文案
+        tapGroups:appSettings.tapGroups,//2.9 拍一拍分组（另存一份，导入时好合并）
     };
     if(opts.lite){
         payload.lite = true;//标记：这份文件不含媒体，导入后缺图显示占位
@@ -115,6 +118,7 @@ const exportContentList = [
     "信箱信件",
     "图片、表情包与头像",
     "时光碎片",//2.65
+    "拍一拍与分组",//2.9
 ];
 function renderExportList() {
     const list = document.getElementById("exportItemsList");
@@ -263,15 +267,18 @@ document.addEventListener("keydown",function(event){
     closeBackupReminder(true);
 });
 
-//导出字卡函数
+//导出字卡函数（2.9 在拍一拍页导出的是 pats 与 tapGroups）
     document.getElementById("exportWordsBtn").addEventListener("click",function() {
-        const data = {wordGroups:wordGroups,};
+        const isPat = currentCollectionType === PAT_TYPE;
+        const data = isPat
+            ? {pats:patRecords, tapGroups:appSettings.tapGroups}
+            : {wordGroups:wordGroups,};
         const json = JSON.stringify(data,null,2);
         const blob = new Blob([json],{type:"application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "wordCards" + getDateStamp() + ".json";
+        a.download = (isPat ? "patTaps" : "wordCards") + getDateStamp() + ".json";
         //把链接临时加到页面上，再点击然后移除
         document.body.appendChild(a);
         a.click();

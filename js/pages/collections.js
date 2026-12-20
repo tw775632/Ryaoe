@@ -33,12 +33,12 @@ function switchCollectionType(typeKey){
     //离开前，把当前类型看到的分组记下来
     currentGroupByType[currentCollectionType] = currentGroup;
     currentCollectionType = typeKey;
-    currentGroup = currentGroupByType[typeKey] || "未分组";
-    //目标类型还没有“未分组”时补一个并写库，刷新后仍在
+    currentGroup = currentGroupByType[typeKey] || defaultGroupNameOfType(typeKey);
+    //目标类型还没有“未分组 / 未分类”时补一个并写库，刷新后仍在
     ensureUngroupedForType(typeKey);
-    //记住的分组被删了就退回未分组
+    //记住的分组被删了就退回默认分组
     if(!findGroupByName(currentGroup)){
-        currentGroup = "未分组";
+        currentGroup = defaultGroupName();
     }
     //切类型时清掉搜索、高亮、多选状态
     searchKeyword = "";
@@ -93,7 +93,7 @@ function renderCardList(){
             });
         }
         const textSpan = document.createElement("span");
-        textSpan.textContent = word;
+        textSpan.textContent = cardDisplayText(word);//拍一拍把 {a}/{b} 显示成 A / B
  
         const warpBtn = document.createElement("div");
         warpBtn.className = "cardActions";//三个按钮一起靠右边
@@ -104,6 +104,10 @@ function renderCardList(){
         editBtn.setAttribute("aria-label", "编辑");
         editBtn.title = "编辑";
         editBtn.addEventListener("click",async function(){
+            if(currentCollectionType === PAT_TYPE){
+                openPatModal(word);//拍一拍走专用弹窗，能插入 A / B
+                return;
+            }
             const input = prompt("修改"+currentTypeName()+"内容，取消不保存",word);
             if(input === null){
                 return;
@@ -117,7 +121,7 @@ function renderCardList(){
                 return;
             }
             group.words[index] = trimmed;
-            await saveData("collections", "all", wordGroups);
+            await saveCollectionData();
             renderWordsEditor();
         });
 
@@ -136,12 +140,12 @@ function renderCardList(){
         delBtn.setAttribute("aria-label", "删除");
         delBtn.title = "删除";
         delBtn.addEventListener("click",async function(){
-            const ok = confirm("确定删除字卡["+word+"]吗？");
+            const ok = confirm("确定删除"+currentTypeName()+"["+cardDisplayText(word)+"]吗？");
             if(!ok){
                 return;
             }
             group.words.splice(index,1);
-            await saveData("collections", "all", wordGroups);
+            await saveCollectionData();
             renderWordsEditor();
         });
         warpBtn.appendChild(editBtn);
@@ -267,7 +271,7 @@ document.getElementById("batchDeleteBtn").addEventListener("click",async functio
         return pickedWords.indexOf(word) === -1;
     });
     pickedWords = [];
-    await saveData("collections", "all", wordGroups);
+    await saveCollectionData();
     renderWordsEditor();
 });
 
@@ -280,7 +284,7 @@ document.getElementById("batchMoveBtn").addEventListener("click",function(){
     batchMoveWords = pickedWords.slice();
     batchMoveFrom = currentGroup;
     document.getElementById("moveCardName").textContent = 
-        "已选 "+batchMoveWords.length+"张字卡（来自"+batchMoveFrom+"）";
+        "已选 "+batchMoveWords.length+" 个"+currentTypeName()+"（来自"+batchMoveFrom+"）";
     document.getElementById("newGroupNameInput").value = "";
 
     const select = document.getElementById("moveGroupSelect");
@@ -291,7 +295,7 @@ document.getElementById("batchMoveBtn").addEventListener("click",function(){
         option.textContent = group.name;
         select.appendChild(option);
     });
-    select.value = "未分组";
+    select.value = defaultGroupName();
     document.getElementById("moveModal").classList.add("show");
 });
 
@@ -343,7 +347,7 @@ function runSearch(){
     if(hits.length === 0){
         const empty = document.createElement("p");
         empty.className = "searchEmpty";
-        empty.textContent = "没有找到包含"+searchKeyword.trim()+"的字卡";
+        empty.textContent = "没有找到包含"+searchKeyword.trim()+"的"+currentTypeName();
         resultBox.appendChild(empty);
         return;
     }
@@ -353,7 +357,7 @@ function runSearch(){
         item.className="searchItem";
 
         const wordSpan = document.createElement("span");
-        wordSpan.textContent = hit.word;
+        wordSpan.textContent = cardDisplayText(hit.word);
 
         const groupSpan = document.createElement("span");
         groupSpan.className = "searchGroup";
@@ -431,8 +435,13 @@ document.addEventListener("click",function(event){
 
 //判断某类型里是是否已经有这张字卡
 function isWordExistInType(word,type){
-        return wordGroups.some(function(g){
-            return (g.type || "wordCard") === type && g.words.indexOf(word)!== -1;
+    if(type === PAT_TYPE){
+        return patGroupsView().some(function(g){
+            return g.words.indexOf(word) !== -1;
+        });
+    }
+    return wordGroups.some(function(g){
+        return (g.type || "wordCard") === type && g.words.indexOf(word)!== -1;
     });
 }
 
@@ -462,6 +471,10 @@ return result;
 }
 //打开弹窗
 function openCardModal(){
+    if(currentCollectionType === PAT_TYPE){
+        openPatModal("");//拍一拍：走带「插入A/B」的专用弹窗
+        return;
+    }
     document.getElementById("cardTitleInput").value = "";
     //弹窗文案跟着当前类型走（字卡 / 词典拼句 / …）
     document.getElementById("cardModalTitle").textContent = "新增" + currentTypeName();
@@ -475,7 +488,7 @@ function openCardModal(){
         option.textContent = group.name;
         select.appendChild(option);
     });
-    select.value = "未分组";//默认未分组
+    select.value = defaultGroupName();//默认未分组
     
     document.getElementById("cardModal").classList.add("show");
     document.getElementById("cardTitleInput").focus();
@@ -495,7 +508,7 @@ function openMoveModal(word,fromGroupName){
     batchMoveWords = [];
     batchMoveFrom = "";
     document.getElementById("moveModalTitle").textContent = "分组" + currentTypeName();
-    document.getElementById("moveCardName").textContent = currentTypeName()+"："+word;
+    document.getElementById("moveCardName").textContent = currentTypeName()+"："+cardDisplayText(word);
     document.getElementById("newGroupNameInput").value = "";////每次打开清空“新分组”输入框
 
     const select = document.getElementById("moveGroupSelect");
@@ -506,7 +519,7 @@ function openMoveModal(word,fromGroupName){
         option.textContent = group.name;
         select.appendChild(option);
     });
-    select.value = "未分组";//默认未分组，把字卡收回总部
+    select.value = defaultGroupName();//默认收回未分组 / 未分类
     document.getElementById("moveModal").classList.add("show");
 }
 function closeMoveModal(){
@@ -533,8 +546,7 @@ document.getElementById("moveConfirmBtn").addEventListener("click",async functio
         }
         let toGroup = findGroupByName(targetName);
         if(!toGroup){
-            toGroup = {name:targetName,words:[],type:currentCollectionType};
-            wordGroups.push(toGroup);
+            toGroup = addGroupToCurrentType(targetName);
         }
         const fromGroup = findGroupByName(batchMoveFrom);
         batchMoveWords.forEach(function(word){
@@ -543,14 +555,14 @@ document.getElementById("moveConfirmBtn").addEventListener("click",async functio
                 return;
             }
             if(toGroup.words.indexOf(word) !== -1){
-                alert("目标分组里已有这张字卡");
+                alert("目标分组里已有这个"+currentTypeName());
                 return;
             }
             fromGroup.words.splice(pos,1);//从原分组移除
             toGroup.words.push(word);//加入目标分组
         });
         pickedWords = [];
-        await saveData("collections", "all", wordGroups);
+        await saveCollectionData();
         closeMoveModal();
         currentGroup = toGroup.name;
         renderWordsEditor();
@@ -558,7 +570,7 @@ document.getElementById("moveConfirmBtn").addEventListener("click",async functio
     }
 
     if(targetName === movingFrom){
-        alert("这张字卡已经在这个分组里了");
+        alert("这个"+currentTypeName()+"已经在这个分组里了");
         return;
     }
     //输入的新名字和已有分组重复，提示并取消
@@ -569,12 +581,11 @@ document.getElementById("moveConfirmBtn").addEventListener("click",async functio
     let toGroup = findGroupByName(targetName);
 //目标分组里已有同一张字卡，提示并取消
     if(toGroup && toGroup.words.indexOf(movingWord) !== -1){
-        alert("目标分组里已有这张字卡");
+        alert("目标分组里已有这个"+currentTypeName());
         return;
     }
     if (!toGroup){//名字不存在，新建分组
-        toGroup = {name:targetName,words:[],type:currentCollectionType};
-        wordGroups.push(toGroup);
+        toGroup = addGroupToCurrentType(targetName);
     }
     const fromGroup = findGroupByName(movingFrom);
     const pos = fromGroup.words.indexOf(movingWord);
@@ -583,7 +594,7 @@ document.getElementById("moveConfirmBtn").addEventListener("click",async functio
     }
         toGroup.words.push(movingWord);//加入目标分组
         
-        await saveData("collections", "all", wordGroups);
+        await saveCollectionData();
         closeMoveModal();
         currentGroup = toGroup.name;
         renderWordsEditor();
@@ -614,12 +625,12 @@ document.getElementById("modalSaveBtn").addEventListener("click",async function(
         alert("没有新增"+currentTypeName()+"(空行、重复已跳过)");
         return;
     }
-    await saveData("collections", "all", wordGroups);
+    await saveCollectionData();
     closeCardModal();
     currentGroup = group.name;
     renderWordsEditor();
     if(skipCount > 0){
-        alert("已添加"+addedCount+"条字卡,已跳过"+skipCount+"条字卡");
+        alert("已添加"+addedCount+"条"+currentTypeName()+",已跳过"+skipCount+"条"+currentTypeName());
     }
 });
 document.getElementById("modalCancelBtn").addEventListener("click",function(){
@@ -634,17 +645,17 @@ document.getElementById("newGroupBtn").addEventListener("click",async function()
     if(name === null)return;
     const trimmed = name.trim();
     if(trimmed === "")return;
-    if(trimmed === "未分组"){
-        alert("未分组不能新增");
+    if(trimmed === defaultGroupName()){
+        alert(defaultGroupName()+"不能新增");
         return;
     }
     if(findGroupByName(trimmed)){
         alert("分组重复");
         return;
     }
-        wordGroups.push({name:trimmed,words:[],type:currentCollectionType});
+        addGroupToCurrentType(trimmed);
         currentGroup = trimmed;
-        await saveData("collections", "all", wordGroups);
+        await saveCollectionData();
         renderWordsEditor();
 });
 //分组管理面板
@@ -686,13 +697,13 @@ function renderGroupPanelRow(){
         });
         row.appendChild(nameBtn);
         
-        if(group.name !== "未分组"){//未分组固定第一
+        if(group.name !== defaultGroupName()){//未分组 / 未分类固定第一
             const upBtn = document.createElement("button");
             upBtn.className = "groupMiniBtn iconOnlyBtn";
             upBtn.dataset.icon = "arrow-up";//图标由 hydrateIcons 填充
             upBtn.setAttribute("aria-label", "上移");
             upBtn.title = "上移";
-            if(index <= 1){//前面是未分组，不能上移
+            if(index <= 1){//前面是默认分组，不能上移
                 upBtn.disabled = true;
             }
             upBtn.addEventListener("click",async function(){
@@ -737,7 +748,7 @@ function renderGroupPanelRow(){
     checkIcons();//分组管理重绘后自检一次
 }
 
-//调整分组顺序：只在当前类型内换，未分组永远置顶
+//调整分组顺序：只在当前类型内换，默认分组永远置顶
 async function moveGroup(group,delta){
     const list = groupsOfCurrentType();
     const pos = list.indexOf(group);
@@ -746,11 +757,16 @@ async function moveGroup(group,delta){
         return;
     }
     const targetGroup = list[targetPos];
-    const gi = wordGroups.indexOf(group);
-    const ti = wordGroups.indexOf(targetGroup);
-    wordGroups[gi] = targetGroup;
-    wordGroups[ti] = group;
-    await saveData("collections", "all", wordGroups);
+    if(currentCollectionType === PAT_TYPE){
+        list[pos] = targetGroup;//list 就是拍一拍的视图，原地换即可
+        list[targetPos] = group;
+    }else{
+        const gi = wordGroups.indexOf(group);
+        const ti = wordGroups.indexOf(targetGroup);
+        wordGroups[gi] = targetGroup;
+        wordGroups[ti] = group;
+    }
+    await saveCollectionData();
     renderGroupBar();
     renderGroupPanelRow();
 }
@@ -769,8 +785,8 @@ async function renameGroups(oldName){
     if(trimmed === ""||trimmed === oldName){
         return;
     }
-    if(trimmed === "未分组"){
-        alert("不能改名为未分组");
+    if(trimmed === defaultGroupName()){
+        alert("不能改名为"+defaultGroupName());
         return;
     }
     if(groupsOfCurrentType().some(function(g){
@@ -783,7 +799,7 @@ async function renameGroups(oldName){
     if(currentGroup === oldName){
         currentGroup = trimmed;
     }
-    await saveData("collections", "all", wordGroups);
+    await saveCollectionData();
     renderWordsEditor();
     renderGroupPanelRow();
 }
@@ -797,7 +813,7 @@ function openDeleteGroup(name){
     document.getElementById("deleteGroupText").textContent = "分组" + name;
     document.getElementById("deleteGroupHint").textContent = "组内还有"+typeName+"，请选择如何处理";
     document.getElementById("deleteGroupAllBtn").textContent = "删除分组及组内所有"+typeName;
-    document.getElementById("deleteGroupKeepBtn").textContent = "只删除分组、"+typeName+"并入未分组";
+    document.getElementById("deleteGroupKeepBtn").textContent = "只删除分组、"+typeName+"并入"+defaultGroupName();
     document.getElementById("deleteGroupModal").classList.add("show");
    }
    function closeDeleteGroup(){
@@ -812,15 +828,16 @@ document.getElementById("deleteGroupAllBtn").addEventListener("click",async func
         closeDeleteGroup();
         return;
     }
-    //按对象反查它在总库的位置再删
-    const groupPos = wordGroups.indexOf(group);
+    //按对象反查它在所属数据源里的位置再删（拍一拍的视图数组可直接改，字卡要动 wordGroups）
+    const source = currentCollectionType === PAT_TYPE ? patGroupsView() : wordGroups;
+    const groupPos = source.indexOf(group);
     if(groupPos !== -1){
-        wordGroups.splice(groupPos,1);
+        source.splice(groupPos,1);
     }
     if(currentGroup === deletingGroupName){
-        currentGroup = "未分组";
+        currentGroup = defaultGroupName();
     }
-    await saveData("collections", "all", wordGroups);
+    await saveCollectionData();
     closeDeleteGroup();
     renderWordsEditor();
     renderGroupPanelRow();
@@ -834,9 +851,11 @@ document.getElementById("deleteGroupKeepBtn").addEventListener("click",async fun
         return;
     }
     const groupType = group.type || "wordCard";
-    const ungrouped = wordGroups.find(function(g){
-        return g.name === "未分组" && (g.type || "wordCard") === groupType;
-    });
+    const ungrouped = currentCollectionType === PAT_TYPE
+        ? groupsOfCurrentType().find(function(g){ return g.name === defaultGroupName(); })
+        : wordGroups.find(function(g){
+            return g.name === defaultGroupName() && (g.type || "wordCard") === groupType;
+        });
     if(ungrouped){
         group.words.forEach(function(word){
             if(ungrouped.words.indexOf(word) === -1){
@@ -844,12 +863,16 @@ document.getElementById("deleteGroupKeepBtn").addEventListener("click",async fun
             }
         });
     }
-    //字卡已并入未分组，这个分组本身也要删掉
-    wordGroups.splice(wordGroups.indexOf(group),1);
-    if(currentGroup === deletingGroupName){
-        currentGroup = "未分组";
+    //卡片已并入默认分组，这个分组本身也要删掉
+    const source = currentCollectionType === PAT_TYPE ? patGroupsView() : wordGroups;
+    const groupPos = source.indexOf(group);
+    if(groupPos !== -1){
+        source.splice(groupPos,1);
     }
-    await saveData("collections", "all", wordGroups);
+    if(currentGroup === deletingGroupName){
+        currentGroup = defaultGroupName();
+    }
+    await saveCollectionData();
     closeDeleteGroup();
     renderWordsEditor();
     renderGroupPanelRow();
@@ -858,12 +881,199 @@ document.getElementById("deleteGroupKeepBtn").addEventListener("click",async fun
     document.getElementById("deleteGroupCancelBtn").addEventListener("click",function(){
         closeDeleteGroup();
     });
+
+// ===== 2.9 拍一拍数据层 =====
+//pats 仓库里是 {id,text,group,time}，界面沿用字卡那套「分组 → 词」结构：
+//这里把记录拼成同样的视图，下面的分组 / 移动 / 删除 / 弹窗逻辑全部共用，不再复制一份
+const PAT_TYPE = "patTap";
+const PAT_DEFAULT_GROUP = "未分类";
+let patGroupCache = null;//拍一拍分组视图，界面直接改它，保存时再写回 pats 与 tapGroups
+
+function newPatId(){
+    return "pat_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,8);
+}
+
+//记录 + tapGroups → 视图：分组顺序按 tapGroups，记录里的分组名找不到就兜底补一个
+function buildPatGroupsView(){
+    const names = (appSettings.tapGroups || []).slice();
+    if(names.indexOf(PAT_DEFAULT_GROUP) === -1){
+        names.unshift(PAT_DEFAULT_GROUP);
+    }
+    const groups = names.map(function(name){
+        return {name:name, words:[], type:PAT_TYPE};
+    });
+    patRecords.forEach(function(record){
+        if(!record || typeof record.text !== "string" || record.text === ""){
+            return;
+        }
+        const groupName = record.group || PAT_DEFAULT_GROUP;
+        let group = groups.find(function(g){ return g.name === groupName; });
+        if(!group){
+            group = {name:groupName, words:[], type:PAT_TYPE};
+            groups.push(group);
+        }
+        if(group.words.indexOf(record.text) === -1){
+            group.words.push(record.text);
+        }
+    });
+    return groups;
+}
+
+function patGroupsView(){
+    if(!patGroupCache){
+        patGroupCache = buildPatGroupsView();
+    }
+    return patGroupCache;
+}
+
+//设置 / 导入改了 tapGroups 后重建视图
+function resetPatGroupsCache(){
+    patGroupCache = null;
+}
+
+//视图 → 记录：id / 创建时间按文案沿用，删掉的卡片自然消失
+function syncPatsFromView(){
+    const byText = {};
+    patRecords.forEach(function(record){
+        if(record && typeof record.text === "string" && !byText[record.text]){
+            byText[record.text] = record;
+        }
+    });
+    const view = patGroupsView();
+    const next = [];
+    view.forEach(function(group){
+        group.words.forEach(function(text){
+            const old = byText[text];
+            next.push({
+                id: old && old.id ? old.id : newPatId(),
+                text: text,
+                group: group.name,
+                time: old && old.time ? old.time : new Date().toLocaleString(),
+            });
+        });
+    });
+    patRecords = next;
+    appSettings.tapGroups = view.map(function(group){ return group.name; });
+}
+
+//拍一拍落库：记录进 pats，分组顺序进 settings.tapGroups
+async function savePatRecords(){
+    syncPatsFromView();
+    await saveData("pats", "all", patRecords);
+    await saveSettings();
+}
+
+//当前类型落库：字卡走 collections，拍一拍走 pats + tapGroups
+async function saveCollectionData(){
+    if(currentCollectionType === PAT_TYPE){
+        await savePatRecords();
+        return;
+    }
+    await saveData("collections", "all", wordGroups);
+}
+
+//卡片上的展示文案：占位符 {a}/{b} 显示成 A / B
+function patCardText(text){
+    return String(text || "").replace(/\{a\}/g,"A").replace(/\{b\}/g,"B");
+}
+
+//界面上取卡片文字：拍一拍显示 A/B，其余原样
+function cardDisplayText(word){
+    return currentCollectionType === PAT_TYPE ? patCardText(word) : word;
+}
+
+//默认分组名：字卡是未分组，拍一拍是未分类
+function defaultGroupNameOfType(typeKey){
+    return typeKey === PAT_TYPE ? PAT_DEFAULT_GROUP : "未分组";
+}
+
+function defaultGroupName(){
+    return defaultGroupNameOfType(currentCollectionType);
+}
+
+//按当前类型新建一个分组并挂到对应的数据源上
+function addGroupToCurrentType(name){
+    const group = {name:name, words:[], type:currentCollectionType};
+    if(currentCollectionType === PAT_TYPE){
+        patGroupsView().push(group);
+    }else{
+        wordGroups.push(group);
+    }
+    return group;
+}
+
+//导入：pats 按 id 去重（没 id 比文案 + 分组），合并进视图
+function mergePatRecords(incoming){
+    if(!Array.isArray(incoming)){
+        return 0;
+    }
+    const view = patGroupsView();
+    let added = 0;
+    incoming.forEach(function(item){
+        if(!item || typeof item.text !== "string"){
+            return;
+        }
+        const text = item.text.trim();
+        if(text === ""){
+            return;
+        }
+        const exist = patRecords.some(function(old){
+            if(!old){
+                return false;
+            }
+            if(item.id && old.id){
+                return old.id === item.id;
+            }
+            return old.text === text && (old.group || "") === (item.group || "");
+        }) || view.some(function(g){ return g.words.indexOf(text) !== -1; });
+        if(exist){
+            return;
+        }
+        const groupName = typeof item.group === "string" && item.group.trim() !== "" ? item.group.trim() : PAT_DEFAULT_GROUP;
+        let group = view.find(function(g){ return g.name === groupName; });
+        if(!group){
+            group = {name:groupName, words:[], type:PAT_TYPE};
+            view.push(group);
+        }
+        group.words.push(text);
+        patRecords.push({
+            id: item.id || newPatId(),
+            text: text,
+            group: groupName,
+            time: item.time || new Date().toLocaleString(),
+        });
+        added++;
+    });
+    return added;
+}
+
+//导入：文件里单独带了 tapGroups 就并集进来（未分类始终第一）
+function mergeTapGroups(names){
+    if(!Array.isArray(names)){
+        return 0;
+    }
+    const view = patGroupsView();
+    let added = 0;
+    names.forEach(function(name){
+        if(typeof name !== "string"){
+            return;
+        }
+        const trimmed = name.trim();
+        if(trimmed === "" || view.some(function(g){ return g.name === trimmed; })){
+            return;
+        }
+        view.push({name:trimmed, words:[], type:PAT_TYPE});
+        added++;
+    });
+    return added;
+}
+
     //词库类型表
     //key:分组类型,value:分组对象
     const COLLECTION_TYPES = {
         wordCard:{name:"字卡", ready:true},
         dictWord:{name:"词典拼句",ready:false},
-        patTap:{name:"拍一拍",ready:false},
+        patTap:{name:"拍一拍",ready:true},//2.9 拍一拍管理页复用本页，数据源换成 pats
         sticker:{name:"表情包",ready:false},
     };
     let currentCollectionType = "wordCard";
@@ -916,8 +1126,12 @@ function normalizeUngroupedGroups(list){
     return result;
 }
 
-//确保某个类型有且只有一个“未分组”：缺了就补上、排到该类型最前，并写库
+//确保某个类型有且只有一个“未分组 / 未分类”：缺了就补上、排到该类型最前，并写库
 async function ensureUngroupedForType(typeKey){
+    if(typeKey === PAT_TYPE){
+        patGroupsView();//视图建出来就天然带「未分类」，不用写库
+        return;
+    }
     const exists = wordGroups.some(function(g){
         return g.name === "未分组" && (g.type || "wordCard") === typeKey;
     });
@@ -928,15 +1142,128 @@ async function ensureUngroupedForType(typeKey){
     wordGroups = normalizeUngroupedGroups(wordGroups);//合并现有分组，不重复、不丢字卡
     await saveData("collections", "all", wordGroups);
 }
-//当前类型的所有组：老数据没有type的按字卡算
+//当前类型的所有组：老数据没有type的按字卡算；拍一拍走独立视图
 function groupsOfCurrentType(){
+    if(currentCollectionType === PAT_TYPE){
+        return patGroupsView();
+    }
     return wordGroups.filter(function(g){
         return (g.type || "wordCard") === currentCollectionType;
     });
 }
 //按名字在当前类型里找组，找不到返回undefined
 function findGroupByName(name){
-    return wordGroups.find(function(g){
-        return g.name === name && (g.type || "wordCard") === currentCollectionType;
+    return groupsOfCurrentType().find(function(g){
+        return g.name === name;
     });
 }
+
+// ===== 2.9 拍一拍新增 / 编辑弹窗 =====
+//插入 A / B 时在字母两侧写入零宽空格，保存时只把成对的标记换成 {a}/{b}；
+//文案里本来就有的 A / B 没有标记，不会被替换
+const PAT_TOKEN_A = "\u200BA\u200B";
+const PAT_TOKEN_B = "\u200BB\u200B";
+let editingPatText = "";//空串表示新增，有值表示正在编辑这条（按库里文案定位）
+
+//库里 → 弹窗：{a}/{b} 还原成带标记的 A / B
+function patStoredToDraft(text){
+    return String(text || "").replace(/\{a\}/g, PAT_TOKEN_A).replace(/\{b\}/g, PAT_TOKEN_B);
+}
+
+//弹窗 → 库里：成对标记换成占位符，残留的零宽空格清掉
+function patDraftToStored(draft){
+    let text = String(draft || "");
+    text = text.replace(/\u200BA\u200B/g, "{a}").replace(/\u200BB\u200B/g, "{b}");
+    return text.replace(/\u200B/g, "");
+}
+
+//定位这条文案在哪个分组
+function groupNameOfPat(text){
+    const group = groupsOfCurrentType().find(function(g){
+        return g.words.indexOf(text) !== -1;
+    });
+    return group ? group.name : defaultGroupName();
+}
+
+function openPatModal(text){
+    editingPatText = text || "";
+    const isEdit = editingPatText !== "";
+    document.getElementById("patModalTitle").textContent = isEdit ? "编辑拍一拍" : "新增拍一拍";
+    const input = document.getElementById("patTextInput");
+    input.value = isEdit ? patStoredToDraft(editingPatText) : "";
+
+    const select = document.getElementById("patGroupSelect");
+    select.innerHTML = "";
+    groupsOfCurrentType().forEach(function(group){
+        const option = document.createElement("option");
+        option.value = group.name;
+        option.textContent = group.name;
+        select.appendChild(option);
+    });
+    //新增默认落「未分类」；编辑回到这条所在的分组
+    select.value = isEdit ? groupNameOfPat(editingPatText) : defaultGroupName();
+
+    document.getElementById("patModal").classList.add("show");
+    setTimeout(function(){ input.focus(); },0);
+}
+
+function closePatModal(){
+    document.getElementById("patModal").classList.remove("show");
+    editingPatText = "";
+}
+
+//在光标处插入 A / B：标记包住字母，光标落在标记后面，继续打字不会插进标记里
+function insertPatToken(letter){
+    const input = document.getElementById("patTextInput");
+    const start = input.selectionStart === null ? input.value.length : input.selectionStart;
+    const end = input.selectionEnd === null ? start : input.selectionEnd;
+    const token = "\u200B" + letter + "\u200B";
+    input.value = input.value.slice(0,start) + token + input.value.slice(end);
+    const caret = start + token.length;
+    input.setSelectionRange(caret, caret);
+    input.focus();
+}
+
+async function savePatFromModal(){
+    const text = patDraftToStored(document.getElementById("patTextInput").value).trim();
+    if(text === ""){
+        alert("请输入拍一拍内容");
+        return;
+    }
+    //编辑时允许保留自己原来的文案，但不能和别的卡片重名
+    const duplicate = groupsOfCurrentType().some(function(g){
+        return g.words.indexOf(text) !== -1 && text !== editingPatText;
+    });
+    if(duplicate){
+        alert("拍一拍["+patCardText(text)+"]已存在");
+        return;
+    }
+    const groupName = document.getElementById("patGroupSelect").value || defaultGroupName();
+    const target = findGroupByName(groupName) || addGroupToCurrentType(groupName);
+    if(editingPatText !== ""){
+        const oldGroup = groupsOfCurrentType().find(function(g){
+            return g.words.indexOf(editingPatText) !== -1;
+        });
+        //同组、文案没改就原地不动，避免卡片被挪到组尾
+        if(oldGroup && !(text === editingPatText && oldGroup === target)){
+            oldGroup.words.splice(oldGroup.words.indexOf(editingPatText),1);
+        }
+    }
+    if(target.words.indexOf(text) === -1){
+        target.words.push(text);
+    }
+    editingPatText = "";
+    await saveCollectionData();
+    closePatModal();
+    currentGroup = target.name;
+    renderWordsEditor();
+}
+
+document.getElementById("patInsertABtn").addEventListener("click",function(){
+    insertPatToken("A");
+});
+document.getElementById("patInsertBBtn").addEventListener("click",function(){
+    insertPatToken("B");
+});
+document.getElementById("patSaveBtn").addEventListener("click",savePatFromModal);
+document.getElementById("patCancelBtn").addEventListener("click",closePatModal);

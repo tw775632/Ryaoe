@@ -163,10 +163,14 @@
             </div>
 
             <div id="remarkModal" class="modalMask"><!--2.58 更改备注：点顶栏标题弹出-->
-                <div class="remarkDialog">
-                    <div class="remarkDialogTitle">更改备注</div>
-                    <input id="remarkInput" type="text" placeholder="写点备注，留空就显示「备注区」">
-                    <div class="remarkDialogFoot btn-row">
+                <div class="remarkDialog dlg dlg--b dlg--narrow">
+                    <div class="dlg-head">
+                        <div class="dlg-title">更改备注</div>
+                    </div>
+                    <div class="dlg-body">
+                        <input id="remarkInput" type="text" placeholder="写点备注，留空就显示「备注区」">
+                    </div>
+                    <div class="dlg-foot btn-row">
                                                 <button id="remarkCancelBtn" class="btn-text" type="button">取消</button>
                         <button id="remarkSaveBtn" class="btn-text" type="button">保存</button>
                     </div>
@@ -174,11 +178,15 @@
             </div>
 
             <div id="backupReminderModal" class="modalMask"><!--2.58 备份提醒：进站检查一次，当天备份或关过就不再弹-->
-                <div class="backupReminderDialog">
-                    <button id="backupReminderCloseBtn" class="iconOnlyBtn btn-icon is-ghost is-sm" type="button" aria-label="关闭"><span
-                            class="btnIcon" data-icon="X"></span></button><!--关闭：记下当天，今天不再弹-->
-                    <div id="backupReminderTitle" class="backupReminderTitle"></div><!--标题：距上次备份 X 天 / 还没备份过-->
-                    <div id="backupReminderActions"></div><!--按钮区：由 BACKUP_REMINDER_ACTIONS 生成-->
+                <div class="backupReminderDialog dlg dlg--b dlg--narrow">
+                    <div class="dlg-head">
+                        <div id="backupReminderTitle" class="dlg-title"></div><!--标题：距上次备份 X 天 / 还没备份过-->
+                        <button id="backupReminderCloseBtn" class="iconOnlyBtn btn-icon is-ghost is-sm dlg-close" type="button" aria-label="关闭"><span
+                                class="btnIcon" data-icon="X"></span></button><!--关闭：记下当天，今天不再弹-->
+                    </div>
+                    <div class="dlg-body">
+                        <div id="backupReminderActions"></div><!--按钮区：由 BACKUP_REMINDER_ACTIONS 生成-->
+                    </div>
                 </div>
             </div>
             <!--fragments填写页面-->
@@ -204,17 +212,21 @@
 
             <!--2.67 标签管理：改名 / 删除（#未分类 不允许改名与删除）-->
             <div id="fragmentTagModal" class="modalMask">
-                <div class="modalBox">
-                    <h3>编辑标签</h3>
-                    <div class="modalRow btn-row">
-                        <label>标签：
-                            <select id="fragmentTagSelect"></select>
-                        </label>
+                <div class="dlg dlg--b">
+                    <div class="dlg-head">
+                        <div class="dlg-title">编辑标签</div>
                     </div>
-                    <div class="modalRow btn-row">
-                        <input id="fragmentTagNameInput" type="text" placeholder="新标签名称，留空则只改名外的操作">
+                    <div class="dlg-body">
+                        <div class="modalRow btn-row">
+                            <label>标签：
+                                <select id="fragmentTagSelect"></select>
+                            </label>
+                        </div>
+                        <div class="modalRow btn-row">
+                            <input id="fragmentTagNameInput" type="text" placeholder="新标签名称，留空则只改名外的操作">
+                        </div>
                     </div>
-                    <div class="modalRow btn-row">
+                    <div class="dlg-foot btn-row">
                                                 <button id="fragmentTagDeleteBtn" class="btn-text btn--danger" type="button">删除</button>
                         <button id="fragmentTagCancelBtn" class="btn-text" type="button">取消</button>
                         <button id="fragmentTagConfirmBtn" class="btn-text" type="button">确认</button>
@@ -250,29 +262,33 @@
 
             <!--2.75 提问弹窗：选择题 / 打分题-->
             <div id="questionModal" class="modalMask">
-                <div class="modalBox" id="questionDialog">
-                    <h3 class="questionTitle">peer 想要为你解答：</h3>
-                    <div class="modalRow">
-                        <textarea id="questionTextInput" rows="2" placeholder="写下你的问题"></textarea>
+                <div class="dlg dlg--b dlg--narrow" id="questionDialog">
+                    <div class="dlg-head">
+                        <div class="dlg-title">peer 想要为你解答：</div>
                     </div>
-                    <div class="questionModeRow">
-                        <button id="questionChoiceBtn" type="button" class="questionModeBtn active">选择题</button>
-                        <button id="questionScoreBtn" type="button" class="questionModeBtn">打分题</button>
-                    </div>
-                    <div id="questionChoicePanel">
-                        <textarea id="questionOptionsInput" rows="4" placeholder="一行一个选项，空行忽略"></textarea>
-                        <div class="questionMaxPickRow">
-                            <span>最多选择</span>
-                            <button id="questionMaxPickMinus" type="button" class="questionPickBtn" aria-label="减少">−</button>
-                            <span id="questionMaxPickValue">1</span>
-                            <button id="questionMaxPickPlus" type="button" class="questionPickBtn" aria-label="增加">+</button>
-                            <span>条选项</span>
+                    <div class="dlg-body">
+                        <div class="modalRow">
+                            <textarea id="questionTextInput" rows="2" placeholder="写下你的问题"></textarea>
+                        </div>
+                        <div class="questionModeRow">
+                            <button id="questionChoiceBtn" type="button" class="questionModeBtn active">选择题</button>
+                            <button id="questionScoreBtn" type="button" class="questionModeBtn">打分题</button>
+                        </div>
+                        <div id="questionChoicePanel">
+                            <textarea id="questionOptionsInput" rows="4" placeholder="一行一个选项，空行忽略"></textarea>
+                            <div class="questionMaxPickRow">
+                                <span>最多选择</span>
+                                <button id="questionMaxPickMinus" type="button" class="questionPickBtn" aria-label="减少">−</button>
+                                <span id="questionMaxPickValue">1</span>
+                                <button id="questionMaxPickPlus" type="button" class="questionPickBtn" aria-label="增加">+</button>
+                                <span>条选项</span>
+                            </div>
+                        </div>
+                        <div id="questionScorePanel" style="display:none">
+                            <div class="questionScoreGrid" id="questionScoreGrid"></div><!--1~10 方块：纯装饰-->
                         </div>
                     </div>
-                    <div id="questionScorePanel" style="display:none">
-                        <div class="questionScoreGrid" id="questionScoreGrid"></div><!--1~10 方块：纯装饰-->
-                    </div>
-                    <div class="modalRow btn-row">
+                    <div class="dlg-foot btn-row">
                                                 <button id="questionCancelBtn" class="btn-text" type="button">取消</button>
                         <button id="questionSendBtn" class="btn-text" type="button">发送</button>
                     </div>
@@ -531,10 +547,12 @@
 
     <!-- 2.851 通话（纯装饰，不碰摄像头 / 麦克风、不申请任何权限）：先选「拨打通话 / 取消」 -->
     <div id="callStartModal" class="modalMask">
-        <div class="modalBox">
-                        <div class="modalRow btn-row--stack">
+        <div class="dlg dlg--b">
+            <div class="dlg-body">
+                <div class="modalRow btn-row--stack">
                 <button id="callCancelBtn" class="btn-text" type="button">取消</button>
                 <button id="callStartBtn" class="btn-text" type="button">拨打通话</button>
+                </div>
             </div>
         </div>
     </div>
@@ -583,35 +601,76 @@
                 class="btnIcon" data-icon="expand"></span></button>
     </div>
 
-    <div id="cardModal" class="modalMask">
-        <div class="modalBox">
-            <h3 id="cardModalTitle">新增字卡</h3>
-            <textarea id="cardTitleInput" placeholder="每行一条字卡，回车换行"></textarea>
-            <div class="modalRow btn-row">
-                <label>分组：
-                    <select id="cardGroupSelect"></select>
-                </label>
-            </div>
+    <!-- 2.9 拍一拍发送面板：双击 peer 头像拉出，无遮罩、贴底，标题与分组行常驻 -->
+    <div id="patPanel" class="patPanel">
+        <div class="patPanelHead">
+            <div class="patPanelTitle">拍一拍</div>
+            <button id="patPanelCloseBtn" class="iconOnlyBtn dlg-close" type="button" aria-label="关闭"
+                title="关闭"><span class="btnIcon" data-icon="X"></span></button>
+        </div>
+        <div id="patPanelGroups" class="patPanelGroups"></div>
+        <div id="patPanelList" class="patPanelList"></div>
+    </div>
 
-            <div class="modalRow btn-row">
+    <div id="cardModal" class="modalMask">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title" id="cardModalTitle">新增字卡</div>
+            </div>
+            <div class="dlg-body">
+                <textarea id="cardTitleInput" placeholder="每行一条字卡，回车换行"></textarea>
+                <div class="modalRow btn-row">
+                    <label>分组：
+                        <select id="cardGroupSelect"></select>
+                    </label>
+                </div>
+            </div>
+            <div class="dlg-foot btn-row">
                                 <button id="modalCancelBtn" class="btn-text"> 取消</button><!--取消按钮-->
                 <button id="modalSaveBtn" class="btn-text"> 保存</button><!--保存按钮-->
             </div>
         </div>
     </div>
+    <!-- 2.9 拍一拍：新增 / 编辑共用，插入 A / B 在保存时转成 {a} / {b} -->
+    <div id="patModal" class="modalMask">
+        <div class="dlg dlg--b" id="patDialog">
+            <div class="dlg-head">
+                <div class="dlg-title" id="patModalTitle">新增拍一拍</div>
+            </div>
+            <div class="dlg-body">
+                <textarea id="patTextInput" rows="2" placeholder="例如：A 拍了拍 B 的头"></textarea>
+                <div class="patFormRow">
+                    <label>分组：
+                        <select id="patGroupSelect"></select>
+                    </label>
+                    <button id="patInsertABtn" class="patTokenBtn" type="button">插入A</button>
+                    <button id="patInsertBBtn" class="patTokenBtn" type="button">插入B</button>
+                </div>
+            </div>
+            <div class="dlg-foot btn-row">
+                <button id="patCancelBtn" class="btn-text" type="button">取消</button>
+                <button id="patSaveBtn" class="btn-text" type="button">保存</button>
+            </div>
+        </div>
+    </div>
+
     <div id="moveModal" class="modalMask">
-        <div class="modalBox">
-            <h3 id="moveModalTitle">分组字卡</h3>
-            <p id="moveCardName"></p>
-            <div class="modalRow btn-row">
-                <label>移到分组：
-                    <select id="moveGroupSelect"></select>
-                </label>
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title" id="moveModalTitle">分组字卡</div>
             </div>
-            <div class="modalRow btn-row">
-                <input id="newGroupNameInput" type="text" placeholder="新分组名称">
+            <div class="dlg-body">
+                <p id="moveCardName"></p>
+                <div class="modalRow btn-row">
+                    <label>移到分组：
+                        <select id="moveGroupSelect"></select>
+                    </label>
+                </div>
+                <div class="modalRow btn-row">
+                    <input id="newGroupNameInput" type="text" placeholder="新分组名称">
+                </div>
             </div>
-            <div class="modalRow btn-row">
+            <div class="dlg-foot btn-row">
                                 <button id="moveCancelBtn" class="btn-text"> 取消</button><!--取消按钮-->
                 <button id="moveConfirmBtn" class="btn-text"> 确认</button><!--确认按钮-->
             </div>
@@ -619,12 +678,16 @@
     </div>
 
     <div id="exportModal" class="modalMask">
-        <div class="modalBox">
-            <h3>导出全部数据</h3>
-            <p>这次导出会包括</p>
-            <ul id="exportItemsList"></ul>
-            <p class="modalHint">轻量化导出不含聊天图片、表情包、头像与背景图</p>
-                        <div class="modalRow btn-row">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">导出全部数据</div>
+            </div>
+            <div class="dlg-body">
+                <p>这次导出会包括</p>
+                <ul id="exportItemsList"></ul>
+                <p class="modalHint">轻量化导出不含聊天图片、表情包、头像与背景图</p>
+            </div>
+            <div class="dlg-foot btn-row">
                 <button id="exportCancelBtn" class="btn-text"> 取消</button><!--取消按钮-->
                 <button id="exportConfirmBtn" class="btn-text" type="button">导出</button><!--导出按钮-->
             </div>
@@ -632,43 +695,59 @@
     </div>
 
     <div id="importStatModal" class="modalMask">
-        <div class="modalBox">
-            <h3>导入完成</h3>
-            <p id="importStatWords"></p>
-            <p id="importStatGroups"></p>
-            <div class="modalRow btn-row">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">导入完成</div>
+            </div>
+            <div class="dlg-body">
+                <p id="importStatWords"></p>
+                <p id="importStatGroups"></p>
+            </div>
+            <div class="dlg-foot btn-row">
                 <button id="importStatCloseBtn" class="btn-text">确认</button>
             </div>
         </div>
     </div>
 
     <div id="importAllStatModal" class="modalMask">
-        <div class="modalBox">
-            <h3>导入成功</h3>
-            <div id="importAllStatText"></div>
-            <div class="modalRow btn-row">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">导入成功</div>
+            </div>
+            <div class="dlg-body">
+                <div id="importAllStatText"></div>
+            </div>
+            <div class="dlg-foot btn-row">
                 <button id="importAllStatCloseBtn" class="btn-text">确认</button>
             </div>
         </div>
     </div>
 
     <div id="groupPanelModal" class="modalMask">
-        <div class="modalBox">
-            <h3>分组管理</h3>
-            <p class="modalHint">点分组名切换：↑↓调整顺序</p>
-            <div id="groupPanelRows"></div>
-            <div class="modalRow btn-row">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">分组管理</div>
+            </div>
+            <div class="dlg-body">
+                <p class="modalHint">点分组名切换：↑↓调整顺序</p>
+                <div id="groupPanelRows"></div>
+            </div>
+            <div class="dlg-foot btn-row">
                 <button id="groupPanelCloseBtn" class="btn-text"> 关闭</button><!--关闭按钮-->
             </div>
         </div>
     </div>
 
     <div id="deleteGroupModal" class="modalMask">
-        <div class="modalBox">
-            <h3>删除分组</h3>
-            <p id="deleteGroupText"></p>
-            <p class="modalHint" id="deleteGroupHint">组内还有字卡，请选择如何处理</p>
-                        <div class="modalRow btn-row--stack">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">删除分组</div>
+            </div>
+            <div class="dlg-body">
+                <p id="deleteGroupText"></p>
+                <p class="modalHint" id="deleteGroupHint">组内还有字卡，请选择如何处理</p>
+            </div>
+            <div class="dlg-foot btn-row btn-row--stack">
                 <button id="deleteGroupAllBtn" class="btn-text btn--danger"> 删除分组及组内所有字卡</button><!--删除分组及组内所有字卡按钮-->
                 <button id="deleteGroupKeepBtn" class="btn-text btn--danger"> 只删除分组、字卡并入未分组</button><!--只删除分组、字卡并入未分组按钮-->
                 <button id="deleteGroupCancelBtn" class="btn-text"> 取消</button><!--取消按钮-->
@@ -680,26 +759,30 @@
 
     <!-- 2.852 免打扰时间：开始 / 结束两个整点滚轮并排，复用 2.61 提醒寄信那套滚轮 -->
     <div id="dndModal" class="modalMask">
-        <div class="modalBox">
-            <h3>免打扰时间</h3>
-            <p class="modalHint">免打扰期间不主动来电；窗口结束后顺延 1–10 分钟再触发。开始和结束相同表示不启用。</p>
-            <div class="dndWheels">
-                <div class="dndWheelCol">
-                    <div id="dndStartWheel" class="wheel dndWheel">
-                        <div class="wheelBand"></div>
-                        <div id="dndStartTrack" class="wheelTrack"></div>
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">免打扰时间</div>
+            </div>
+            <div class="dlg-body">
+                <p class="modalHint">免打扰期间不主动来电；窗口结束后顺延 1–10 分钟再触发。开始和结束相同表示不启用。</p>
+                <div class="dndWheels">
+                    <div class="dndWheelCol">
+                        <div id="dndStartWheel" class="wheel dndWheel">
+                            <div class="wheelBand"></div>
+                            <div id="dndStartTrack" class="wheelTrack"></div>
+                        </div>
+                        <div class="dndWheelLabel">开始</div>
                     </div>
-                    <div class="dndWheelLabel">开始</div>
-                </div>
-                <div class="dndWheelCol">
-                    <div id="dndEndWheel" class="wheel dndWheel">
-                        <div class="wheelBand"></div>
-                        <div id="dndEndTrack" class="wheelTrack"></div>
+                    <div class="dndWheelCol">
+                        <div id="dndEndWheel" class="wheel dndWheel">
+                            <div class="wheelBand"></div>
+                            <div id="dndEndTrack" class="wheelTrack"></div>
+                        </div>
+                        <div class="dndWheelLabel">结束</div>
                     </div>
-                    <div class="dndWheelLabel">结束</div>
                 </div>
             </div>
-            <div class="noteModalActions btn-row">
+            <div class="dlg-foot btn-row">
                 <button id="dndCancelBtn" class="btn-text" type="button">取消</button>
                 <button id="dndSaveBtn" class="btn-text" type="button">确定</button>
             </div>
@@ -708,14 +791,18 @@
 
     <!-- 2.61 提醒寄信：0–23 点滚轮，中间高亮带就是当前选中项 -->
     <div id="letterReminderModal" class="modalMask"><!--2.852 修复：这里的外层遮罩被误删，导致弹窗游离到 body 流里常驻可见-->
-        <div class="modalBox">
-            <h3>提醒寄信</h3>
-            <p class="modalHint">选一个整点：过了这个点再进「寄出的信」，会自动打开信纸</p>
-            <div id="letterReminderWheel" class="wheel"><!--滚轮容器：高 5 行，上下各留 2 行，首尾也能停到中间-->
-                <div class="wheelBand"></div><!--中间高亮带：固定不动，只做视觉，不吃点击-->
-                <div id="letterReminderTrack" class="wheelTrack"></div><!--24 项由 JS 填充-->
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">提醒寄信</div>
             </div>
-            <div class="noteModalActions btn-row">
+            <div class="dlg-body">
+                <p class="modalHint">选一个整点：过了这个点再进「寄出的信」，会自动打开信纸</p>
+                <div id="letterReminderWheel" class="wheel"><!--滚轮容器：高 5 行，上下各留 2 行，首尾也能停到中间-->
+                    <div class="wheelBand"></div><!--中间高亮带：固定不动，只做视觉，不吃点击-->
+                    <div id="letterReminderTrack" class="wheelTrack"></div><!--24 项由 JS 填充-->
+                </div>
+            </div>
+            <div class="dlg-foot btn-row">
                 <button id="letterReminderCancelBtn" class="btn-text" type="button">取消</button><!--取消：不改动-->
                 <button id="letterReminderSaveBtn" class="btn-text" type="button">确定</button><!--确定：写入设置并刷新设置行-->
             </div>
@@ -723,10 +810,14 @@
     </div>
 
     <div id="noteModal" class="modalMask">
-        <div class="modalBox">
-            <h3>请输入注释</h3>
-            <textarea id="noteInput" rows="4"></textarea>
-            <div class="noteModalActions btn-row">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">请输入注释</div>
+            </div>
+            <div class="dlg-body">
+                <textarea id="noteInput" rows="4"></textarea>
+            </div>
+            <div class="dlg-foot btn-row">
                 <button id="noteCancelBtn" class="btn-text">取消</button><!--取消：不改动-->
                 <button id="noteConfirmBtn" class="btn-text">确认</button><!--确认：写入/更新；空内容=删除-->
             </div>
@@ -734,10 +825,14 @@
     </div>
 
     <div id="nameModal" class="modalMask">
-        <div class="modalBox">
-            <h3 id="nameModalTitle">修改称呼</h3>
-            <input id="nameModalInput" type="text" maxlength="8" placeholder="1–8 个字符">
-            <div class="noteModalActions btn-row">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title" id="nameModalTitle">修改称呼</div>
+            </div>
+            <div class="dlg-body">
+                <input id="nameModalInput" type="text" maxlength="8" placeholder="1–8 个字符">
+            </div>
+            <div class="dlg-foot btn-row">
                 <button id="nameModalCancelBtn" class="btn-text">取消</button><!--取消：不改动-->
                 <button id="nameModalConfirmBtn" class="btn-text">确认</button><!--确认：走 setDisplayNames 保存并同步各处-->
             </div>
@@ -745,9 +840,11 @@
     </div>
 
     <div id="backgroundChoiceModal" class="modalMask"><!--2.63 已有背景时的小窗：选择图片 / 恢复默认 / 取消-->
-        <div class="modalBox">
-            <h3 id="backgroundChoiceTitle">当前聊天背景</h3>
-                        <div class="modalRow btn-row--stack">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title" id="backgroundChoiceTitle">当前聊天背景</div>
+            </div>
+            <div class="dlg-foot btn-row btn-row--stack">
                 <button id="backgroundResetBtn" class="btn-text btn--danger" type="button">恢复默认</button><!--删掉固定 id 记录并立刻还原-->
                 <button id="backgroundCancelBtn" class="btn-text" type="button">取消</button><!--不改动-->
                 <button id="backgroundChooseBtn" class="btn-text" type="button">选择图片</button><!--重新拉起选图-->
@@ -757,34 +854,38 @@
 
     <!--2.8 纪念日弹窗：自定义文本 + 手搓年/月/日三列滚轮-->
     <div id="anniversaryModal" class="modalMask">
-        <div class="modalBox">
-            <h3>设定纪念日</h3>
-            <div id="anniversaryTextRow">
-                <input id="anniversaryTextInput" type="text" maxlength="15" placeholder="写一句纪念的话，15 字以内">
-                <button id="anniversaryPickBtn" class="btn-mix" type="button"><span class="btnIcon"
-                        data-icon="calendar-heart"></span>设定纪念日</button><!--点它才展开下面的日期滚轮-->
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">设定纪念日</div>
             </div>
-            <div id="anniversaryWheelArea"><!--三列各自吸附滚动：年 / 月 / 日-->
-                <div class="anniversaryWheelWrap">
-                    <div id="anniversaryYearWheel" class="anniversaryWheel">
-                        <div id="anniversaryYearTrack" class="wheelTrack"></div>
-                    </div>
-                    <div class="wheelBand"></div><!--中间高亮带：在滚动容器外面，不跟着滚走-->
+            <div class="dlg-body">
+                <div id="anniversaryTextRow">
+                    <input id="anniversaryTextInput" type="text" maxlength="15" placeholder="写一句纪念的话，15 字以内">
+                    <button id="anniversaryPickBtn" class="btn-mix" type="button"><span class="btnIcon"
+                            data-icon="calendar-heart"></span>设定纪念日</button><!--点它才展开下面的日期滚轮-->
                 </div>
-                <div class="anniversaryWheelWrap">
-                    <div id="anniversaryMonthWheel" class="anniversaryWheel">
-                        <div id="anniversaryMonthTrack" class="wheelTrack"></div>
+                <div id="anniversaryWheelArea"><!--三列各自吸附滚动：年 / 月 / 日-->
+                    <div class="anniversaryWheelWrap">
+                        <div id="anniversaryYearWheel" class="anniversaryWheel">
+                            <div id="anniversaryYearTrack" class="wheelTrack"></div>
+                        </div>
+                        <div class="wheelBand"></div><!--中间高亮带：在滚动容器外面，不跟着滚走-->
                     </div>
-                    <div class="wheelBand"></div>
-                </div>
-                <div class="anniversaryWheelWrap">
-                    <div id="anniversaryDayWheel" class="anniversaryWheel">
-                        <div id="anniversaryDayTrack" class="wheelTrack"></div>
+                    <div class="anniversaryWheelWrap">
+                        <div id="anniversaryMonthWheel" class="anniversaryWheel">
+                            <div id="anniversaryMonthTrack" class="wheelTrack"></div>
+                        </div>
+                        <div class="wheelBand"></div>
                     </div>
-                    <div class="wheelBand"></div>
+                    <div class="anniversaryWheelWrap">
+                        <div id="anniversaryDayWheel" class="anniversaryWheel">
+                            <div id="anniversaryDayTrack" class="wheelTrack"></div>
+                        </div>
+                        <div class="wheelBand"></div>
+                    </div>
                 </div>
             </div>
-            <div class="noteModalActions btn-row">
+            <div class="dlg-foot btn-row">
                                 <button id="anniversaryCancelBtn" class="btn-text" type="button">取消</button><!--不改动-->
                 <button id="anniversaryConfirmBtn" class="btn-text" type="button">确认</button><!--写入设置并重绘小组件-->
             </div>
@@ -793,9 +894,11 @@
 
     <!--2.8 已有小组件图片时的小窗：更换图片 / 恢复默认 / 取消-->
     <div id="homeWidgetChoiceModal" class="modalMask">
-        <div class="modalBox">
-            <h3>小组件图片</h3>
-                        <div class="modalRow btn-row--stack">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">小组件图片</div>
+            </div>
+            <div class="dlg-foot btn-row btn-row--stack">
                 <button id="homeWidgetResetBtn" class="btn-text btn--danger" type="button">恢复默认</button><!--删掉固定 id 记录并立刻还原浅灰占位-->
                 <button id="homeWidgetCancelBtn" class="btn-text" type="button">取消</button><!--不改动-->
                 <button id="homeWidgetChooseBtn" class="btn-text" type="button">更换图片</button><!--重新拉起选图-->
@@ -876,6 +979,7 @@
     <script src="js/features/chat/chat-render.js"></script>
     <script src="js/features/chat/chat-notes.js"></script>
     <script src="js/features/chat/chat-reply.js"></script>
+    <script src="js/features/chat/chat-pat-panel.js"></script> <!--2.9 拍一拍发送面板：双击 peer 头像-->
     <script src="js/features/chat/chat-compose.js"></script>
     <script src="js/features/chat/chat-image.js"></script>
     <!-- 信箱功能 -->

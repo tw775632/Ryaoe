@@ -41,6 +41,7 @@ document.getElementById("importFile").addEventListener("change", async function 
             chat: { imported: false, days: 0, count: 0 },
             fragments: { imported: false, count: 0 },
             letters: { imported: false, count: 0 },//2.576 信件：导入了几封
+            pats: { imported: false, count: 0, groups: 0 },//2.9 拍一拍
             settings: false,
         };
 
@@ -110,9 +111,25 @@ document.getElementById("importFile").addEventListener("change", async function 
         if (data.settings !== undefined) {
             appSettings = normalizeSettings(data.settings);
             await saveSettings();
+            resetPatGroupsCache();//2.9 分组名随设置一起换了，拍一拍视图重建
             renderSettingsForm();//按当前设置回填
             applyKeepAliveState();//2.59 导入的开关状态立刻生效（老备份缺键 → 关闭）
             importSummary.settings = true;
+        }
+        //2.9 拍一拍：记录按 id 去重合并；分组名单独带了的并集进来（未分类始终第一）
+        let patGroupsAdded = 0;
+        if (Array.isArray(data.tapGroups)) {
+            patGroupsAdded = mergeTapGroups(data.tapGroups);
+        }
+        let patsAdded = 0;
+        if (Array.isArray(data.pats) && data.pats.length > 0) {
+            patsAdded = mergePatRecords(data.pats);
+        }
+        if (patsAdded > 0 || patGroupsAdded > 0) {
+            await savePatRecords();
+            importSummary.pats.imported = true;
+            importSummary.pats.count = patsAdded;
+            importSummary.pats.groups = patGroupsAdded;
         }
         //2.58 导入媒体仓库：按 id 合并，已有的跳过
         //轻量化文件没有 media 字段，跳过这里即可，图片消息会显示占位而不是报错
@@ -329,6 +346,25 @@ document.getElementById("importWordsFile").addEventListener("change", function (
         return;
     }
     readJsonFile(file, async function (data) {
+        //2.9 在拍一拍页导入：只认 pats 与 tapGroups，按 id 去重合并
+        if (currentCollectionType === PAT_TYPE) {
+            const patsAdded = mergePatRecords(data.pats || (Array.isArray(data) ? data : []));
+            const groupsAdded = mergeTapGroups(data.tapGroups);
+            if (patsAdded === 0 && groupsAdded === 0) {
+                alert("文件里没有拍一拍数据");
+                fileInput.value = "";
+                return;
+            }
+            await savePatRecords();
+            renderWordsEditor();
+            document.getElementById("importStatWords").textContent =
+                "拍一拍：新增 " + patsAdded + " 个";
+            document.getElementById("importStatGroups").textContent =
+                "分组：新增 " + groupsAdded + " 个";
+            document.getElementById("importStatModal").classList.add("show");
+            fileInput.value = "";
+            return;
+        }
         const incomingGroups = normalizeGroupList(data);
         if (incomingGroups.length === 0) {
             alert("文件里没有字卡数据");
@@ -433,6 +469,12 @@ function renderImportAllStat(summary) {
     if (summary.fragments && summary.fragments.imported) {//2.576 时光碎片：和落库一起补上统计行
         const line = document.createElement("p");
         line.textContent = "时光碎片：导入 " + summary.fragments.count + " 条";
+        box.appendChild(line);
+    }
+
+    if (summary.pats && summary.pats.imported) {//2.9 拍一拍
+        const line = document.createElement("p");
+        line.textContent = "拍一拍：导入 " + summary.pats.count + " 条，分组 " + summary.pats.groups + " 个";
         box.appendChild(line);
     }
 

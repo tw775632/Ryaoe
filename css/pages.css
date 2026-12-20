@@ -1733,11 +1733,7 @@
                 padding: 8px;
             }
 
-            /* 2.851 通话入口小窗：两个整行按钮 */
-            #callStartModal .modalBox {
-                padding: 8px 16px;
-            }
-
+            /* 2.851 通话入口小窗：两个整行按钮（2.9 内边距改由 .dlg-body 提供） */
             #callStartModal .modalRow button {
 
                 border-radius: 8px;
@@ -2561,16 +2557,7 @@
                 /* 百分比相对弹窗高度，键盘弹起后自动变矮，不再被键盘盖住 */
             }
 
-            /* 小弹窗：上限从 80vh（不跟键盘缩）改成相对可视区高度，内容超出在框内滚动，不顶出屏幕 */
-            #noteModal .modalBox,
-            #cardModal .modalBox,
-            #moveModal .modalBox,
-            #nameModal .modalBox,
-            #letterReminderModal .modalBox,
-            #remarkModal .remarkDialog {
-                max-height: 80%;
-                overflow-y: auto;
-            }
+            /* 2.9 小弹窗的高度与滚动改由 .dlg 外壳统一处理（head / foot 常驻、只有 body 滚） */
 
             /* 2.57.3 信箱外观：返回键去掉边框（热区仍由 .iconOnlyBtn 保证 40px） */
             #mailboxBackBtn {
@@ -3575,20 +3562,168 @@
                 margin-top: 0;
             }
 
-            /* 提问弹窗 */
+            /* 提问弹窗：几何交给 .dlg 外壳（宽 320 由 .dlg--narrow 给），这里只保留中性灰底 */
             #questionDialog {
-                width: 100%;
-                max-width: 320px;
-                padding: 16px;
-                box-sizing: border-box;
                 background: linear-gradient(var(--fill-subtle), var(--fill-subtle)) var(--surface);
                 /* 2.9 提问主题色：弹窗底改中性灰，与碎片弹窗同一档 */
             }
 
-            .questionTitle {
-                margin: 0 0 10px;
+            /* ===== 2.9 拍一拍新增 / 编辑弹窗 ===== */
+            /* 几何交给 .dlg 外壳（.dlg--b 宽 338），这里只做中性灰底、surface 输入框与两个胶囊小键 */
+            #patDialog {
+                background: linear-gradient(var(--fill-subtle), var(--fill-subtle)) var(--surface);
+                /* 与碎片、提问弹窗同一档中性灰 */
+            }
+
+            #patTextInput {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 6px 8px;
+                border: 1px solid var(--ui-border);
+                border-radius: 6px;
+                background: var(--surface);
+                /* 框内 surface */
+                font-size: 13px;
+                line-height: 1.4;
+                color: var(--text);
+                resize: none;
+                overflow-y: auto;
+            }
+
+            .patFormRow {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin: 10px 0 0;
+            }
+
+            .patFormRow label {
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+
+            #patGroupSelect {
+                max-width: 100%;
+            }
+
+            .patTokenBtn {
+                flex: 0 0 auto;
+                padding: 4px 12px;
+                border: 1px solid var(--ui-border);
+                border-radius: 999px;
+                /* 胶囊型 */
+                background: var(--surface);
+                color: var(--text);
+                font-size: 12px;
+                line-height: 1.5;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            /* ===== 2.9 拍一拍发送面板（双击 peer 头像拉出） ===== */
+            /* 无遮罩；宽度沿用弹窗习惯 338（两侧留边）；贴底位置由 JS 按输入栏顶边 +20 计算 */
+            .patPanel {
+                position: fixed;
+                left: 50%;
+                bottom: 0;
+                transform: translateX(-50%);
+                width: 338px;
+                max-width: calc(100% - 32px);
+                display: none;
+                flex-direction: column;
+                box-sizing: border-box;
+                border-radius: var(--radius-lg);
+                background: var(--surface-raised);
+                box-shadow: var(--shadow-panel);
+                /* 无遮罩，靠比弹窗重一档的阴影托起 */
+                z-index: 25;
+                overflow: hidden;
+            }
+
+            .patPanel.show {
+                display: flex;
+            }
+
+            .patPanelHead {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: flex-start;
+                gap: var(--space-2);
+                padding: var(--space-4) var(--space-5) 0;
+            }
+
+            .patPanelTitle {
+                flex: 1 1 auto;
+                min-width: 0;
+                font-size: 17px;
+                font-weight: 400;
+                line-height: 1.4;
+                color: var(--text-strong);
+            }
+
+            /* 分组行：全部 → 未分类 → 其他，横向滑动；常驻不随卡片滚动 */
+            .patPanelGroups {
+                flex: 0 0 auto;
+                display: flex;
+                flex-wrap: nowrap;
+                gap: 8px;
+                overflow-x: auto;
+                overflow-y: hidden;
+                padding: 10px var(--space-5) 4px;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .patPanelGroups .groupBtn {
+                font-size: 13px;
+            }
+
+            /* 卡片区：只有这里滚动；高度由 JS 按「3 张卡 + 2 个 8px 间距 + 上下内边距」设死 */
+            .patPanelList {
+                flex: 0 0 auto;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                box-sizing: border-box;
+                padding: 8px var(--space-5) var(--space-5);
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .patPanelList.is-empty {
+                justify-content: center;
+            }
+
+            /* 点整张卡片发送：几何与字卡卡片完全一致，只改光标与文字对齐 */
+            .patPanelCard {
+                flex: 0 0 auto;
+                width: 100%;
+                box-sizing: border-box;
+                text-align: left;
+                font-family: inherit;
+                font-size: 15px;
+                color: var(--text);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .patPanelEmpty {
+                margin: 0;
+                text-align: center;
+                color: var(--text-muted);
                 font-size: 14px;
-                color: #333;
+            }
+
+            /* 发送后聊天区轻抖：只动消息区，很短很轻 */
+            @keyframes patChatShake {
+                0%, 100% { transform: translateY(0); }
+                25% { transform: translateY(-2px); }
+                50% { transform: translateY(1px); }
+                75% { transform: translateY(-1px); }
+            }
+
+            #chatArea.patShake {
+                animation: patChatShake 200ms ease-in-out;
             }
 
             #questionTextInput,

@@ -104,6 +104,29 @@ function newPeerMessageId(){
     return "msg_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,8);
 }
 
+//2.9 peer 拍一拍：概率集中在这里；抽不到 / pats 为空都退回普通回复
+const PEER_PAT_RATE = 0.05;
+
+//把 {a}/{b} 按发送方向换成当时的称呼（a = 发送者，b = 对方），存成快照
+function renderPatSnapshot(text, who){
+    const self = displayNameOf(who);
+    const other = displayNameOf(who === "user" ? "peer" : "user");
+    return String(text || "").replace(/\{a\}/g, self).replace(/\{b\}/g, other);
+}
+
+//一批回复的批尾追加：命中概率且库里有拍一拍才追加，返回这一批有没有拍一拍
+function maybeAppendPat(items){
+    if(!Array.isArray(items) || patRecords.length === 0){
+        return false;
+    }
+    if(Math.random() >= PEER_PAT_RATE){
+        return false;
+    }
+    const record = patRecords[Math.floor(Math.random() * patRecords.length)];
+    items.push({ kind: "pat", value: record });//必须是最后一条
+    return true;
+}
+
 //一批回复真正落地：第一条先等 min–max 随机延时，后续每条间隔 0.5–1.5 秒
 //2.6 batch = { id, notified }：这条批次的标识与「通知过没有」
 //2.70 batch.fragmentId 有值表示「这批是某块碎片的回复」：写 replyFragId、不生成引用
@@ -113,7 +136,23 @@ async function runReplyBatch(items, batch){
     }
     await sleep(randomSeconds(appSettings.minDelay, appSettings.maxDelay) * 1000);
     for(let i = 0; i < items.length; i++){
-        if(items[i].kind === "tarotCard"){
+        if(items[i].kind === "pat"){
+            //2.9 拍一拍：文案在发送这一刻就替换成称呼快照，之后改卡片不影响历史
+            const patMsg = {
+                who:"peer",
+                type:"pat",
+                text:renderPatSnapshot(items[i].value.text, "peer"),
+                patId:items[i].value.id,
+                time:new Date().toLocaleString()
+            };
+            messagesData.push(patMsg);
+            await saveData("messages","all",messagesData);
+            try{
+                appendMessage(patMsg);
+            }catch(error){
+                console.error("拍一拍渲染失败", error);
+            }
+        }else if(items[i].kind === "tarotCard"){
             await drawTarotCard(items[i].value, batch.fragmentId);//正逆位仍由它自己 50% 决定
         }else{
             const peerMsg = { who:"peer",text:items[i].value, time:new Date().toLocaleString() };
@@ -149,7 +188,8 @@ function scheduleReplyBatch(items, fragmentId){
     if(items.length === 0){//空批次不提示，也不占队
         return replyChain;
     }
-    const batch = { id:nextPeerBatchId(), notified:false, fragmentId:fragmentId || "" };//2.6 每批一个 id，tag 用它区分不同批
+    const hasPat = maybeAppendPat(items);//2.9 5% 在批尾追加一条拍一拍（没命中 / 库为空都不触发）
+    const batch = { id:nextPeerBatchId(), notified:false, fragmentId:fragmentId || "", hasPat:hasPat };//2.6 每批一个 id，tag 用它区分不同批；hasPat 决定通知文案
     showTyping();//这一批开始排队就显示提示
     replyChain = replyChain.then(function(){
         return runReplyBatch(items, batch);

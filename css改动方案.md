@@ -390,45 +390,66 @@ remark / backupReminder / fragments / fragmentTag / question / callStart / card 
 4. **两条渲染路径一致性实测**：`renderMessages()` 全量重绘 90.00×160.00，`appendMessage()` 增量追加 90.00×160.00 → 完全一致；长牌名（命运之轮 / 权杖侍从 / 星币国王）均单行、无溢出。
 
 
-## 九、弹窗外壳候选（2.9，待用户拍板，尚未套用）
+## 九、弹窗外壳（2.9，B 版已落地）
 
-**状态：只新增了一套骨架类，现有 28 个浮层一个都没套用**，宽高 / 圆角 / 内边距均未改动。
+**状态：2026-12-21 按用户拍板的 B 版落地到 19 个白色弹窗**——16 个 338 宽 + 3 个 320 窄版（提问 / 备注 / 备份提醒，宽度不变）。A / C 两套候选留档未用；`#fragmentsModal`、信件两窗、`#callModal`、`#fragmentDetailModal`、`#imageViewer`、`#callBall`、`#composerSheet` 按用户要求不套。
 
-### 9.1 结构（components.css，新类，不改写 .modalBox）
+### 9.1 结构
 
-`.dlg` 盒子 / `.dlg-head` 标题行（左标题 + 右上关闭键）/ `.dlg-title` / `.dlg-body` 内容区 / `.dlg-foot` 按钮区（内含 `.btn-row`）。
+`.dlg`（盒子）/ `.dlg-head`（标题行，右上关闭键住这里）/ `.dlg-title` / `.dlg-body`（唯一滚动区）/ `.dlg-foot`（按钮区，内含 `.btn-row`）。head 16 24 0、body 8 24 24、foot 0 24 24，foot 与 body 之间另有 12 间距。
 
-三套候选只差「宽度 / 圆角 / 标题字号」，用自定义属性切换，内边距与行为完全一致：
-
-| 候选 | 宽度 | 圆角 | 标题 | 内边距（head / body / foot） |
+| 变体 | 宽度 | 圆角 | 标题 | 用在 |
 |---|---|---|---|---|
-| .dlg--a | 338 | 12（--radius-md） | 15 / 600 | 16 20 0 / 8 20 20 / 0 20 20 |
-| .dlg--b | 338 | 16（--radius-lg） | 17 / 600 | 同 A |
-| .dlg--c | 320 | 12（--radius-md） | 15 / 600 | 同 A |
+| `.dlg--b` | 338 | 16（--radius-lg） | 17 / 400 | 16 个白窗 |
+| `.dlg--b.dlg--narrow` | 320 | 16 | 17 / 400 | question / remark / backupReminder |
 
-foot 与 body 之间另有 12（--space-3）分隔间距。token 里没有 15 / 17 字号，这两处沿用现有弹窗标题的字面值。
+`.dlg--narrow` 只覆盖 `--dlg-width`，其余外壳规格与 B 完全相同。窄屏保护 `max-width: calc(100% - 32px)`，高度上限 `max-height: calc(var(--app-height, 100dvh) - 48px)`。
 
-**标题字重**：`.dlg-title` 的 font-weight 由 600 改为 **400（普通字重）**，三套候选共用同一条规则一起生效；字号不变（A / C 15、B 17）。待用户确认此字重。
+### 9.2 逐弹窗实测（375×812，计算样式）
 
-### 9.2 行为（三套一致）
+全部弹窗：圆角 **16px**、标题 **17px / 400**、head 内边距 `16px 24px 0px`、body 内边距 `8px 24px 24px`。
 
-- `max-height: calc(var(--app-height, 100dvh) - 48px)`：高度上限跟着 --app-height 走，键盘上推后自动收缩。
-- 只有 `.dlg-body` 滚动（`overflow-y:auto` + `min-height:0`），head / foot 是 `flex:0 0 auto` 常驻，所以内容再长，标题和按钮区都不会被顶走。
-- 关闭键住在 head 里，body 滚动时位置不变，实测滚动 168px 前后 top 完全一致。
-- 窄屏保护：`max-width: calc(100% - 32px)`，375 视口下 338 正常落地，320 视口下所有候选都收到 288。
+| 弹窗 | 宽×高 | 标题 | head 高 | body 滚动区（滚动高/可视高） | 关闭键 |
+|---|---|---|---|---|---|
+| fragmentTag | 338×199.8 | 编辑标签 | 40 | 84 / 84 | 原无 |
+| callStart | 338×120 | 无标题 | 0（无 head） | 120 / 120 | 原无 |
+| card | 338×299.8 | 新增字卡 | 40 | 184 / 184 | 原无 |
+| move | 338×227.8 | 分组字卡 | 40 | 112 / 112 | 原无 |
+| export | 338×298.7 | 导出全部数据 | 40 | 183 / 183 | 原无 |
+| importStat | 338×203.8 | 导入完成 | 40 | 88 / 88 | 原无 |
+| importAllStat | 338×147.8 | 导入成功 | 40 | 32 / 32 | 原无 |
+| groupPanel | 338×240.5 | 分组管理 | 40 | 125 / 125 | 原无 |
+| deleteGroup | 338×275.7 | 删除分组 | 40 | 64 / 64 | 原无 |
+| dnd | 338×451.4 | 免打扰时间 | 40 | 336 / 336 | 原无 |
+| letterReminder | 338×419.4 | 提醒寄信 | 40 | 304 / 304 | 原无 |
+| note | 338×266.8 | 请输入注释 | 40 | 151 / 151 | 原无 |
+| name | 338×189.8 | 修改称呼 | 40 | 74 / 74 | 原无 |
+| backgroundChoice | 338×211.8 | 当前聊天背景 | 40 | 无 body（head + foot） | 原无 |
+| anniversary | 338×201.8 | 设定纪念日 | 40 | 86 / 86 | 原无 |
+| homeWidgetChoice | 338×211.8 | 小组件图片 | 40 | 无 body（head + foot） | 原无 |
+| question | **320**×382.2 | peer 想要为你解答： | 40 | 266 / 266 | 原无 |
+| remark | **320**×183.8 | 更改备注 | 40 | 66 / 66 | 原无 |
+| backupReminder | **320**×185.6 | 还没有备份过数据，今天备份一下吧（两行） | 64 | 120 / 120 | **在 head 内，28×28，点击可关** |
 
-### 9.3 现有白色弹窗套用后的宽度变化（只读对照，未改）
+- head 高：只有标题时 16 + 23.8 ≈ **40**；标题 + 关闭键时 16 + (28−2) = **42**；备份提醒标题 17px 排两行，head 变 64（文案未改）。
+- 全项目只有 backupReminder 原本带 ×（在 body 里），本轮移进 head（id `#backupReminderCloseBtn`、事件不变，实测点击后弹窗关闭）。其余弹窗原本没有关闭键，按「不动事件绑定」**没有新增 ×**；callStart 既无标题也无 ×，因此不设 head。
+- 按钮区实测：所有 `.btn-text` 高 40、完整落在 foot 内、无换行；横排每键 72 宽，deleteGroup 三键等宽 216 竖排。
 
-| 现在宽 | 弹窗 | 套 A（338） | 套 B（338） | 套 C（320） |
-|---|---|---|---|---|
-| 338 | fragmentTag / callStart / card / move / export / importStat / importAllStat / groupPanel / deleteGroup / dnd / letterReminder / note / name / backgroundChoice / anniversary / homeWidgetChoice（16 个） | 不变 | 不变 | 窄 18 |
-| 320 | question / remark / backupReminder（3 个） | 宽 18 | 宽 18 | 不变 |
+### 9.3 滚动与矮屏
 
-不进这套骨架的浮层（各有专属外观）：fragments（米色 320）、letterWrite / letterRead（信纸 345）、callModal（323）、fragmentDetail（287 透明卡片）、来电弹窗。
+- 滚动：groupPanel 注入 20 行后盒子封顶 **764**（812−48），body 765 > 648 可滚，head 顶边与盒子顶边始终同为 24，foot 未被顶出。
+- `--app-height` / 真视口 375×400 抽测 6 个：fragmentTag 338×200（100–300）、question 320×352（24–376，body 可滚）、card 338×300（50–350）、move 338×228（86–314）、note 338×267（67–333）、deleteGroup 338×276（62–338）——全部整盒在屏、foot 底边不超 400。
 
-### 9.4 预览页
+### 9.4 改动清单
 
-`外观预览.html` 新增「弹窗外壳」分区（紧跟「按钮模板」之后），每套候选展示 无输入 / 单行输入 / 长文案 三种形态；长文案那格用 `--app-height: 380px` 演示内容区滚动。该分区为了按真实 375 宽演示，抵消了预览页自身的左右内边距并隐藏了本页滚动条占位，均为预览页内 scoped 写法，不进入线上样式。
+- `index.html`：19 个弹窗改成 `.dlg dlg--b`（3 个加 `dlg--narrow`），标题 h3 → `.dlg-title`（保留原 id），字段进 `.dlg-body`，按钮行进 `.dlg-foot btn-row`（竖排保留 `btn-row--stack`）；id / 文案 / 按钮顺序 / 事件绑定未动。
+- `components.css`：`.dlg` 注释改为「已落地」，新增 `.dlg--narrow`；`.remarkDialog` / `.backupReminderDialog` 只留原有描边与底色（几何交给外壳）；删掉 `.remarkDialogTitle` / `.remarkDialogFoot` / `.backupReminderTitle`，`#backupReminderCloseBtn` 去掉绝对定位；`#remarkModal` / `#backupReminderModal` 遮罩去掉 24px 内边距（否则 320 会被压到 295）。
+- `pages.css`：删掉 `#noteModal .modalBox` 等 6 条 max-height 80% 覆盖、`#callStartModal .modalBox` 的 padding、`#questionDialog` 的宽度与 padding（中性灰底保留）、`.questionTitle`。
+- **颜色零改动**：备注 / 备份的描边与底色 token、提问的 #F2F2F2 底、碎片玫瑰、信件褐、塔罗紫全部原样。
+
+### 9.5 预览页
+
+`外观预览.html` 的「弹窗外壳」分区保留（A / B / C 三套对照 + 三种内容形态），仅为预览，不参与线上样式。
 
 ## 十、主题色（2.9）
 
@@ -731,3 +752,64 @@ const take = pool.length <= cap ? pool.length : 1 + Math.floor(Math.random() * c
 > 已定（2026-12-20）：选中态字色按用户决定换成深蓝 `#2A3E8C`，对比度 1.47:1 → **5.65:1**；`--feature-question-on-accent` 保留但不再用于选中态。实测三处选中态均为底 `rgb(137,207,240)` + 字 `rgb(42,62,140)`，控制台 0 error。
 
 **验证**：headless Edge + CDP（375×812）读计算样式与截图（`q2b-card-choice` 等）；控制台 **0 error**，全项目 `!important` 仍为 **0**。
+
+## 十二、拍一拍（2.9）
+
+> 覆盖数据层、编辑入口、新增/编辑弹窗、peer 5%、通知、聊天渲染，以及双击 peer 头像拉出的发送面板。
+
+### 12.1 新增样式
+
+| 位置 | 文件 | 规则 |
+|---|---|---|
+| 聊天区拍一拍系统字 | `css/components.css` | `#messages .msgPat`：`align-self:center`、`max-width:80%`、`margin:4px 0`、`text-align:center`、字号 `var(--quote-font-size)`（11.25px）、行高 `var(--quote-line-height)`、色 `var(--text-muted)`、`overflow-wrap:anywhere`；不带头像、不套气泡、无时间戳 |
+| 拍一拍弹窗底 | `css/pages.css` | `#patDialog`：`background: linear-gradient(var(--fill-subtle), var(--fill-subtle)) var(--surface)`，与碎片 / 提问弹窗同一档中性灰 |
+| 输入框 | `css/pages.css` | `#patTextInput`：宽 100%、内边距 `6px 8px`、`1px solid var(--ui-border)`、圆角 6px、框内 `var(--surface)`、13px / 1.4、`resize:none`、可纵向滚动 |
+| 选组 + 插入键一行 | `css/pages.css` | `.patFormRow`：`flex`、`align-items:center`、`gap:8px`、`margin:10px 0 0`；`label` 占满剩余宽度 |
+| 插入 A / B 胶囊键 | `css/pages.css` | `.patTokenBtn`：`padding:4px 12px`、`1px solid var(--ui-border)`、`border-radius:999px`、框内 `var(--surface)`、12px、`cursor:pointer` |
+| 面板阴影 token | `css/tokens.css` | `--shadow-panel: 0 6px 24px rgba(0,0,0,.22), 0 1px 4px rgba(0,0,0,.14)`，比 `--shadow-raised`（`0 4px 16px rgba(0,0,0,.10)`）重一档 |
+| 发送面板 | `css/pages.css` | `.patPanel`：`position:fixed`、水平居中、宽 338、`max-width:calc(100% - 32px)`、圆角 16、`background:var(--surface-raised)`、`box-shadow:var(--shadow-panel)`、`z-index:25`、无遮罩；底边由 JS 按输入栏顶边 +20 设置 |
+| 标题与 × | `css/pages.css` | `.patPanelHead`：`padding:16px 20px 0`；`.patPanelTitle`：17px / 400；× 复用 `.iconOnlyBtn.dlg-close` |
+| 分组行 | `css/pages.css` | `.patPanelGroups`：横向 `overflow-x:auto`、`gap:8px`、`padding:10px 20px 4px`；分组键复用 `.groupBtn`（13px）；常驻不滚 |
+| 卡片区 | `css/pages.css` | `.patPanelList`：`flex column`、`gap:8px`、`padding:8px 20px 16px`、`overflow-y:auto`、`overscroll-behavior:contain`；高度由 JS 设为 `3×43 + 2×8 + 24 = 169px` |
+| 面板卡片 | `css/pages.css` | `.patPanelCard`：复用 `.cardBtn` 的 10px 内边距 / 8px 圆角 / 1px 边框，只加 `width:100%`、左对齐、`cursor:pointer` |
+| 空态 | `css/pages.css` | `.patPanelEmpty`：14px、`var(--text-muted)`、居中；`.patPanelList.is-empty` 垂直居中 |
+| 发送抖动 | `css/pages.css` | `#chatArea.patShake`：`patChatShake 200ms ease-in-out`，位移仅 0 → -2 → +1 → -1 → 0，只动消息区 |
+
+未新增任何 `!important`（全项目仍为 0）。
+
+### 12.2 实测（375×812，headless Edge 计算样式）
+
+| 项 | 实测 |
+|---|---|
+| 弹窗底 background-image | `linear-gradient(rgba(0,0,0,0.05), rgba(0,0,0,0.05))`，与 `#questionDialog` **完全一致** |
+| 输入框底 | `rgb(255,255,255)`（surface） |
+| 弹窗结构 | `.dlg.dlg--b`（宽 338）→ head / body / foot；标题 17px / 400；底部两个 `.btn-text` |
+| 拍一拍消息 | `text-align:center`、色 `rgba(0,0,0,0.45)`、父节点 `msgItem msgItemPeer`，无 `.msgAvatar` / `.msgRow` / `.msgTime` |
+| 管理页卡片 | 复用 `.cardBtn`：卡片文字 `A 拍了拍 B`（库内 `{a} 拍了拍 {b}`），右侧铅笔 / 分组 / 删除三键 |
+| 类型条 | 「拍一拍」`disabled:false`，点击后 `.active`，分组条默认「未分类」 |
+
+### 12.3 发送面板实测（375×812）
+
+| 项 | 实测 |
+|---|---|
+| 面板宽 / 两侧留边 | **338** / 左右各 **18.5** |
+| 底边距输入栏 | **20px**（`inputArea` 顶边 − 面板底边） |
+| 遮罩 | `.modalMask.show` 数量 **0**，面板单独悬浮 |
+| 阴影 / 圆角 | `rgba(0,0,0,.22) 0 6px 24px, rgba(0,0,0,.14) 0 1px 4px` / **16px** |
+| 分组行顺序 | **全部 / 未分类 / 工作 / 空组**，默认选中「全部」 |
+| 卡片 | 高 **43**、圆角 **8**、内边距 **10**（与字卡卡片同值） |
+| 卡片区可视高 | **169**（`3×43 + 2×8 + 24`），完整可见 **3 张** |
+| 8 张时可滚 | `scrollHeight 432 > clientHeight 169`；滚到底后标题 top **469→469**、分组行 top **523→523**，位移 **0** |
+| 空态 | 灰字「还没有拍一拍，去添加一些吧」，卡片数 0 |
+| 打开 / 关闭 | 双击开；单击、拖动、长按都不开；× 关、点外部关、点内部不关 |
+| 发送后 | `messages +1`，`{who:"user",type:"pat",text:"user 拍了拍 peer 的第1下"}`；灰字居中对齐、无头像 / 时间戳；`patShake` 命中；刷新后仍在 |
+
+### 12.4 截图
+
+- 新增弹窗（插入 A / B 后、保存前）：`tap-modal.png`
+- 拍一拍管理页：`tap-page.png`
+- 聊天区拍一拍系统字：`tap-chat.png`
+- 发送面板（全部 / 工作 / 空态）：`tap-panel-all.png` / `tap-panel-group.png` / `tap-panel-empty.png`
+- 发送后的聊天区：`tap-send-chat.png`
+
+（截图与实测脚本在 `%TEMP%\rraoe-29\`；`tap-*` 成品已复制到 `.screenshots/拍一拍/`。）

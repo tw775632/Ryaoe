@@ -9,7 +9,8 @@ function openDB() {
         // 媒体写入静默失败，迁移每次启动重跑并反复导备份）
         //2.59 版本升到 7：补建 audios 仓库（后台静音保活的静音音频）
         //8：添加了fragments仓库
-        const request = indexedDB.open("chatAppDB",8);
+        //9：添加了pats仓库（拍一拍文案）
+        const request = indexedDB.open("chatAppDB",9);
 
         request.onupgradeneeded = function(event){
             const db = event.target.result;
@@ -44,6 +45,10 @@ function openDB() {
             //8：添加了fragments仓库
             if(!db.objectStoreNames.contains("fragments")){
                 db.createObjectStore("fragments");//object store:fragments
+            }
+            //9：拍一拍仓库，只新增，不动既有仓库与数据
+            if(!db.objectStoreNames.contains("pats")){
+                db.createObjectStore("pats");//object store:pats
             }
         };
         request.onsuccess = function(event){

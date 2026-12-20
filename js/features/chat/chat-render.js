@@ -39,7 +39,7 @@ function buildMsgItem(msg, state) {
         dayLine.textContent = formatMsgDay(msgDate);
         item.appendChild(dayLine);
     }
-    if (showTime && msg.type !== "question") {//2.751 提问卡片不显示时间戳
+    if (showTime && msg.type !== "question" && msg.type !== "pat") {//2.751 提问卡片不显示时间戳；2.9 拍一拍是系统字，也不标时间
         const timeLine = document.createElement("div");
         timeLine.className = "msgTime";
         timeLine.textContent = clock;
@@ -60,6 +60,9 @@ function buildMsgItem(msg, state) {
     const avatar = document.createElement("div");
     avatar.className = "msgAvatar " + (isUser ? "msgAvatarUser" : "msgAvatarPeer");
     applyAvatarImage(avatar, msg.who);//有头像铺图片，没有仍是灰方块
+    if (!isUser && typeof bindPeerAvatarPat === "function") {
+        bindPeerAvatarPat(avatar);//2.9 双击 peer 头像拉出拍一拍面板
+    }
 
     const stack = document.createElement("div");
     stack.className = "msgStack " + (isUser ? "msgStackUser" : "msgStackPeer");
@@ -201,6 +204,11 @@ function buildMsgItem(msg, state) {
         contentEl = document.createElement("div");
         contentEl.className = "msgFragmentGone";
         contentEl.textContent = msg.text || "[这次曾经是一块时光碎片]";
+    } else if (msg.type === "pat") {
+        //2.9 拍一拍：居中灰色系统字，text 是发送时替换好称呼的快照
+        contentEl = document.createElement("div");
+        contentEl.className = "msgPat";
+        contentEl.textContent = msg.text || "";
     } else if (msg.type === "question") {
         //2.75 提问卡片：整条气泡宽、固定 6 行，问题一行，下方是状态 / 结果
         contentEl = document.createElement("div");
@@ -231,7 +239,7 @@ function buildMsgItem(msg, state) {
     }
 
     //碎片卡片、墓碑与提问卡片：不接长按，不出任何编辑栏
-    if (msg.type === "fragment" || msg.type === "fragmentGone" || msg.type === "question") {
+    if (msg.type === "fragment" || msg.type === "fragmentGone" || msg.type === "question" || msg.type === "pat") {
         contentEl.style.touchAction = "pan-y";
     } else {
         contentEl.style.touchAction = "pan-x pan-y";
@@ -241,8 +249,8 @@ function buildMsgItem(msg, state) {
         bindNoteLongPress(contentEl, msg, tapPreview);
     }
 
-    if (msg.type === "fragmentGone") {
-        item.appendChild(contentEl);//墓碑：不带头像、居中
+    if (msg.type === "fragmentGone" || msg.type === "pat") {
+        item.appendChild(contentEl);//墓碑 / 拍一拍：不带头像、居中
     } else if (msg.type === "question") {
         item.appendChild(contentEl);//2.751 提问卡片：不带头像、不套 row，靠 CSS 居中
     } else if (isUser) {

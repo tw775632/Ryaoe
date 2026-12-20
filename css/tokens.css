@@ -48,6 +48,8 @@
     --surface-raised: #FFFFFF;
     /* 6.3-9：白 + 轻阴影（不用 tertiarySystemBackground，避免与 surface 重复） */
     --shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.10);
+    --shadow-panel: 0 6px 24px rgba(0, 0, 0, 0.22), 0 1px 4px rgba(0, 0, 0, 0.14);
+    /* 2.9 拍一拍面板：无遮罩，靠比弹窗重一档的阴影托起 */
 
     /* ================= 5. 圆角 radius ================= */
     --radius-sm: 8px;

@@ -56,6 +56,10 @@ const savedGroups = await loadData("collections","all");
         wordGroups = ensureGroupTypes(wordGroups);
         //每个类型各自保留一个“未分组”，排在本类型最前面
         wordGroups = normalizeUngroupedGroups(wordGroups);
+        //2.9 拍一拍：记录单独存在 pats 仓库，分组名在 settings.tapGroups
+        const savedPats = await loadData("pats","all");
+        patRecords = Array.isArray(savedPats) ? savedPats : [];
+        resetPatGroupsCache();//按读出的记录与分组重建视图
         renderWordsEditor();
 
   //把读出来的消息从重新显示到页面上

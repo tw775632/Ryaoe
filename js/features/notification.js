@@ -14,6 +14,11 @@ const NOTIFICATION_TYPES = {
         title: "{chatTitle}",
         body: "来电，快去接听吧",
     },
+    //2.9 peerPat：这一批回复里带了拍一拍，正文用固定文案
+    peerPat: {
+        title: "{chatTitle}",
+        body: "拍了拍你",
+    },
 };
 
 //系统页「消息通知」行的状态文字：键与 notificationStatus() 的返回一一对应
@@ -157,7 +162,8 @@ async function notifyPeerBatchOnce(batch){
     batch.notifying = true;//2.9 异步期间挡住重入（补发与首次发送可能挨着到）
     let sent = false;
     try{
-        sent = await postNotification("peerMessage", batch.id);
+        //2.9 这一批里有拍一拍就用「拍了拍你」，否则仍是「发来了消息」；tag 与一次性标记不变
+        sent = await postNotification(batch.hasPat ? "peerPat" : "peerMessage", batch.id);
     }catch(error){
         console.info("[通知] 发送异常：", error);//通知失败不致命，记一条就够
         sent = false;

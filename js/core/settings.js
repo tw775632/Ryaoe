@@ -50,6 +50,24 @@ function normalizeFragmentTags(raw){
     return result;
 }
 
+//2.9 拍一拍分组规整：只留字符串、trim、去重、去空；「未分类」强制存在并排第一
+//老备份里没有这个字段（raw 不是数组）时整体回落到默认值
+function normalizeTapGroups(raw){
+    const source = Array.isArray(raw) ? raw : defaultSettings.tapGroups;
+    const list = [];
+    source.forEach(function(name){
+        if(typeof name !== "string"){
+            return;
+        }
+        const trimmed = name.trim();
+        if(trimmed === "" || trimmed === "未分类" || list.indexOf(trimmed) !== -1){
+            return;
+        }
+        list.push(trimmed);
+    });
+    return ["未分类"].concat(list);//第一位固定
+}
+
 //2.8 纪念日日期：解析成 {year,month,day}；格式不对或日期不存在（如 2 月 30 号）都返回 null
 function parseAnniversaryDate(raw){
     if(typeof raw !== "string"){
@@ -147,6 +165,7 @@ function normalizeSettings(saved){
     result.dndStartHour = normalizeHourSetting(saved && typeof saved === "object" ? saved.dndStartHour : undefined, defaultSettings.dndStartHour);
     result.dndEndHour = normalizeHourSetting(saved && typeof saved === "object" ? saved.dndEndHour : undefined, defaultSettings.dndEndHour);
     result.fragmentTags = normalizeFragmentTags(saved && typeof saved === "object" ? saved.fragmentTags : null);//2.67 标签库
+    result.tapGroups = normalizeTapGroups(saved && typeof saved === "object" ? saved.tapGroups : null);//2.9 拍一拍分组
     return result;
 }
 //数据里 who 仍是 "user"/"peer"，界面显示统一走这里；改名只影响显示

@@ -6,23 +6,13 @@
             #remarkModal {
                 align-items: center;
                 justify-content: center;
-                padding: 24px;
+                /* 2.9 遮罩不再留 24px 内边距：宽度交给 .dlg--narrow 的 320，贴边由 .dlg 的 max-width 兜住 */
             }
 
+            /* 2.9 只留描边与底色，几何交给 .dlg 外壳 */
             .remarkDialog {
-                width: 100%;
-                max-width: 320px;
-                padding: 16px;
-                box-sizing: border-box;
                 border: 1px solid var(--remark-dialog-border);
-                border-radius: 12px;
                 background: var(--remark-dialog-bg);
-            }
-
-            .remarkDialogTitle {
-                margin-bottom: 12px;
-                font-size: 15px;
-                color: #333;
             }
 
             #remarkInput {
@@ -40,56 +30,20 @@
                 color: var(--remark-placeholder);
             }
 
-            .remarkDialogFoot {
-                display: flex;
-                justify-content: flex-end;
-                gap: 8px;
-                margin-top: 12px;
-            }
-
-            .remarkDialogFoot button {
-                border-radius: 8px;
-                background: #fff;
-                font-size: 14px;
-                cursor: pointer;
-            }
-
-
             /* 2.58 备份提醒：与备注弹窗同一套白底圆角，标题在上、按钮由配置数组生成 */
-            #backupReminderModal {
-                padding: 24px;
-            }
+            /* 2.9 备份提醒的遮罩与几何走 .dlg 外壳（遮罩不留内边距，宽度交给 .dlg--narrow 的 320） */
 
-            /* 2.63 背景图小窗：三个按钮纵向排列、占满整行，外观沿用白底细描边 */
-            #backgroundChoiceModal .modalRow {
-                margin: 8px auto;
-            }
-
-            #backgroundChoiceModal .modalRow button {
-
-                border-radius: 8px;
-                background: #fff;
-                font-size: 14px;
-                cursor: pointer;
-            }
+            /* 2.9 背景图小窗的三个按钮改由 .dlg-foot + .btn-row--stack 负责，旧的 .modalRow 覆盖已退场 */
 
             /* 2.9 按钮分配：恢复默认的颜色改由 .btn--danger 提供，这条 ID 覆盖已移除 */
 
+            /* 2.9 只留描边与底色，几何交给 .dlg 外壳（宽 320 不变） */
             .backupReminderDialog {
-                position: relative;
-                width: 100%;
-                max-width: var(--backup-dialog-width);
-                padding: 18px 16px 16px;
-                box-sizing: border-box;
                 border: 1px solid var(--remark-dialog-border);
-                border-radius: 12px;
                 background: var(--remark-dialog-bg);
             }
 
             #backupReminderCloseBtn {
-                position: absolute;
-                top: 2px;
-                right: 2px;
                 color: var(--ui-muted);
                 background: transparent;
                 /* 去掉按钮默认灰底与描边，只留 X */
@@ -97,19 +51,14 @@
                 box-shadow: none;
             }
 
-            .backupReminderTitle {
-                padding-right: 34px;
-                /* 给右上角 X 留位置 */
-                font-size: 15px;
-                line-height: 1.5;
-                color: #333;
-            }
+            /* 标题改由 .dlg-title 统一（17px / 400），这条 15px 的旧规则退场 */
 
             #backupReminderActions {
                 display: flex;
                 flex-wrap: wrap;
                 gap: 8px;
-                margin-top: 16px;
+                margin-top: 0;
+                /* 2.9 标题与按钮的间距交给 .dlg-body 的内边距 */
             }
 
             .noteModalActions {
@@ -381,6 +330,19 @@
                 background: linear-gradient(var(--fill-subtle), var(--fill-subtle)) var(--surface);
                 /* 6.3-4/5：底 fill-subtle + 白衬底 */
                 border: 1px solid var(--fill-strong);
+                color: var(--text-muted);
+                overflow-wrap: anywhere;
+            }
+
+            /* 2.9 拍一拍消息：居中灰色系统字，不带头像、不套气泡 */
+            #messages .msgPat {
+                align-self: center;
+                max-width: 80%;
+                margin: 4px 0;
+                box-sizing: border-box;
+                text-align: center;
+                font-size: var(--quote-font-size);
+                line-height: var(--quote-line-height);
                 color: var(--text-muted);
                 overflow-wrap: anywhere;
             }
@@ -677,7 +639,7 @@
             }
 
 
-            /* ===== 2.9 弹窗外壳候选（仅预览，现有弹窗尚未套用） ===== */
+            /* ===== 2.9 弹窗外壳（B 版已落到现有弹窗） ===== */
             /* 结构：.dlg 盒子 / .dlg-head 标题行（左标题 + 右上关闭键）/ .dlg-title / .dlg-body 内容区 / .dlg-foot 按钮区
                三套候选只差「宽度 / 圆角 / 标题字号」，内边距与行为三套一致：
                head 16 20 0、body 8 20 20、foot 0 20 20；foot 与 body 之间另有 12 的分隔间距。
@@ -743,7 +705,7 @@
                 margin: -2px -6px 0 0;
             }
 
-            /* 三套候选：token 里没有 15 / 17 字号，沿用现有弹窗标题的字面值 */
+            /* 落地版：A / C 两套候选留档，现有弹窗统一走 .dlg--b（宽 338） */
             .dlg--a {
                 --dlg-width: 338px;
                 --dlg-radius: var(--radius-md);
@@ -760,4 +722,9 @@
                 --dlg-width: 320px;
                 --dlg-radius: var(--radius-md);
                 --dlg-title-size: 15px;
+            }
+
+            /* 2.9 窄版：提问 / 备注 / 备份提醒宽度保持 320，其余外壳规格同 B 版 */
+            .dlg--narrow {
+                --dlg-width: 320px;
             }

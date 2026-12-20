@@ -21,6 +21,7 @@ const defaultSettings = {
     anniversaryText:"",//2.8 纪念日自定义文本，最多 15 个字符
     dndStartHour:23,//2.852 免打扰开始整点（0–23）；start === end 视为不启用
     dndEndHour:8,//2.852 免打扰结束整点（0–23）；start > end 表示跨天
+    tapGroups:["未分类"],//2.9 拍一拍分组：与字卡分组无关，未分类必须始终存在且排第一
 };
 let appSettings = Object.assign({},defaultSettings);
 //词库
@@ -43,7 +44,7 @@ let mediaMap = {};//id → 媒体对象，渲染时按 mediaId 直接取
 const CHAT_IMAGE_KEY_PREFIX = "img_";
 let chatImageMap = {};//图片 id → dataURL，渲染时同步取（启动时一次性读进内存）
 let currentGroup = "未分组";//默认为未分组
-let currentGroupByType = {wordCard:"未分组"};//每个类型各自记住自己选中的分组
+let currentGroupByType = {wordCard:"未分组", patTap:"未分类"};//每个类型各自记住自己选中的分组
 
 //同一个字符串既是 images 仓库的老键名，也是 media 里的固定 id：位置固定，迁移天然幂等
 const AVATAR_KEYS = {user:"avatar_user", peer:"avatar_peer"};
@@ -61,4 +62,7 @@ const NAME_SETTING_KEYS = ["userName","peerName","peerRemark","lastBackupAt","ba
 const FLAG_SETTING_KEYS = ["keepAliveEnabled"];
 
 //2.67 数组类设置：Number(array) 会得出 0 / NaN，必须跳过数字那套，单独按字符串数组规整
-const LIST_SETTING_KEYS = ["fragmentTags"];
+const LIST_SETTING_KEYS = ["fragmentTags","tapGroups"];//2.9 tapGroups：拍一拍分组名数组
+
+//2.9 拍一拍：记录放 pats 仓库，形如 {id, text, group, time}；text 内用 {a}/{b} 占位符
+let patRecords = [];
