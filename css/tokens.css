@@ -252,7 +252,8 @@
     --backup-dialog-width: 320px;
     --backup-action-border: var(--icon-red);
     --backup-action-color: var(--icon-red);
-    --sticker-size: 96px;
+    --sticker-size: 120px;
+    /* 2.9 表情包：统一 120px，无气泡大图 */
 
     /* -- 碎片填写弹窗 -- */
     --fragments-placeholder: var(--text-faint);

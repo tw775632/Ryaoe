@@ -131,6 +131,21 @@ document.getElementById("importFile").addEventListener("change", async function 
             importSummary.pats.count = patsAdded;
             importSummary.pats.groups = patGroupsAdded;
         }
+        //2.9 emoji 库：按值去重合并，只加不覆盖本地
+        if (Array.isArray(data.emojis) && data.emojis.length > 0) {
+            let emojiAdded = 0;
+            data.emojis.forEach(function (value) {
+                if (typeof value !== "string" || value === "" || emojiList.indexOf(value) !== -1) {
+                    return;
+                }
+                emojiList.push(value);
+                emojiAdded++;
+            });
+            if (emojiAdded > 0) {
+                await saveEmojiList();
+                renderEmojiManager();
+            }
+        }
         //2.58 导入媒体仓库：按 id 合并，已有的跳过
         //轻量化文件没有 media 字段，跳过这里即可，图片消息会显示占位而不是报错
         if (Array.isArray(data.media) && data.media.length > 0) {

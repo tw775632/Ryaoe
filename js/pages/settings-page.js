@@ -1,7 +1,5 @@
 //每个设置项的步长与可点范围；范围之外仍由 normalizeSettings 兜底
 const settingSteps = {
-    minCount:    {step:1,   min:1,  max:10},
-    maxCount:    {step:1,   min:1,  max:10},
     waitSeconds: {step:0.5, min:0,  max:10},
     questionWaitSeconds: {step:1, min:3, max:60},//2.75 提问等待：3–60 秒，步长 1 秒
     minDelay:    {step:0.5, min:0,  max:60},
@@ -12,8 +10,6 @@ const settingSteps = {
 function renderSettingsForm(){
     document.getElementById("minDelayInput").value = appSettings.minDelay;
     document.getElementById("maxDelayInput").value = appSettings.maxDelay;
-    document.getElementById("maxCountValue").textContent = appSettings.maxCount;
-    document.getElementById("minCountValue").textContent = appSettings.minCount;
     document.getElementById("waitValue").textContent = appSettings.waitSeconds;
     document.getElementById("questionWaitValue").textContent = appSettings.questionWaitSeconds;//2.75 提问等待时间
     renderDisplayCopy();//设置页与按钮上的显示名
@@ -24,7 +20,7 @@ function renderSettingsForm(){
     renderDndRow();//2.852 通用页「免打扰时间」的区间跟着设置回填
 }
 
-//点一次加减：算新值 -> normalizeSettings 校正（最少≤最多、最快≤最慢）-> 回填 -> 立刻存
+//点一次加减：算新值 -> normalizeSettings 校正（最快≤最慢）-> 回填 -> 立刻存
 async function changeSetting(key,delta){
     const rule = settingSteps[key];
     if(!rule){//2.75 防御：没有配置步长的键直接忽略，别让误绑的 .stepBtn 报 TypeError

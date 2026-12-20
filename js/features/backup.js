@@ -10,6 +10,7 @@ const BACKUP_STORES = [
     {store:"media",       key:"media", lite:false},
     {store:"fragments",   key:"fragments"},
     {store:"pats",        key:"pats"},//2.9 拍一拍文案（分组名随 settings.tapGroups 一起走）
+    {store:"emojis",      key:"emojis"},//2.9 自定义 emoji 库
 ];
 
 //2.59 可再生、不备份的仓库：静音音频随时能重新生成，备份里不带它，自检也不算漏项
@@ -52,6 +53,7 @@ function buildBackupPayload(options){
         fragments:fragmentsData,//2.65 碎片内容源
         pats:patRecords,//2.9 拍一拍文案
         tapGroups:appSettings.tapGroups,//2.9 拍一拍分组（另存一份，导入时好合并）
+        emojis:emojiList,//2.9 自定义 emoji 库
     };
     if(opts.lite){
         payload.lite = true;//标记：这份文件不含媒体，导入后缺图显示占位

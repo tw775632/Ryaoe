@@ -1,58 +1,49 @@
 // ===== IndexedDB =====
 let dbInstance = null;
 
+//2.574 修复：版本升到 6，让「已经是 5 但没有 media 仓库」的老库在升级时补建
+//（老库若在缓存到旧 db.js 时升到了 5，之后一直按 5 打开就不会再走升级，media 永远缺失，
+// 媒体写入静默失败，迁移每次启动重跑并反复导备份）
+//2.59 版本升到 7：补建 audios 仓库（后台静音保活的静音音频）
+//8：添加了fragments仓库
+//9：添加了pats仓库（拍一拍文案）
+//10：修复「版本号已经是 9 但 pats 仓库缺失」的库：写入被静默跳过，拍一拍刷新后消失
+//11：新增 emojis 仓库（自定义 emoji 库），只补建仓库，不动既有数据
+const DB_VERSION = 11;
+//所有必须存在的仓库：升级时只补缺的，不动已有数据
+const DB_STORES = ["messages","collections","diaries","images","settings","letters","media","audios","fragments","pats","emojis"];
+
+function createMissingStores(db){
+    DB_STORES.forEach(function(name){
+        if(!db.objectStoreNames.contains(name)){
+            db.createObjectStore(name);
+        }
+    });
+}
+
 //open the database
-function openDB() {
+//version 可选：发现仓库缺失时用 db.version + 1 再开一次，确保补建
+function openDB(version) {
+    const targetVersion = typeof version === "number" ? version : DB_VERSION;
     return new Promise(function(resolve,reject){
-        //2.574 修复：版本升到 6，让「已经是 5 但没有 media 仓库」的老库在升级时补建
-        //（老库若在缓存到旧 db.js 时升到了 5，之后一直按 5 打开就不会再走升级，media 永远缺失，
-        // 媒体写入静默失败，迁移每次启动重跑并反复导备份）
-        //2.59 版本升到 7：补建 audios 仓库（后台静音保活的静音音频）
-        //8：添加了fragments仓库
-        //9：添加了pats仓库（拍一拍文案）
-        const request = indexedDB.open("chatAppDB",9);
+        const request = indexedDB.open("chatAppDB",targetVersion);
 
         request.onupgradeneeded = function(event){
-            const db = event.target.result;
-            //create the object store,add a new type,plus version number+1
-            if(!db.objectStoreNames.contains("messages")){
-                db.createObjectStore("messages");//object store:messages
-            }
-            if(!db.objectStoreNames.contains("collections")){
-                db.createObjectStore("collections");//object store:collections
-            }
-            if(!db.objectStoreNames.contains("diaries")){
-                db.createObjectStore("diaries");//object store:diaries
-            }
-            if(!db.objectStoreNames.contains("images")){
-                db.createObjectStore("images");//object store:images
-            }
-            if(!db.objectStoreNames.contains("settings")){
-                db.createObjectStore("settings");//object store:settings
-            }
-            //2.57.1 信箱：只补建缺失的仓库，老库升级不动原有数据
-            if(!db.objectStoreNames.contains("letters")){
-                db.createObjectStore("letters");//object store:letters
-            }
-            //2.58 媒体仓库：图片/表情包单独存，消息里只留 mediaId
-            if(!db.objectStoreNames.contains("media")){
-                db.createObjectStore("media");//object store:media
-            }
-            //2.59 音频仓库：后台静音保活的静音音频（可再生，不进备份）
-            if(!db.objectStoreNames.contains("audios")){
-                db.createObjectStore("audios");//object store:audios
-            }
-            //8：添加了fragments仓库
-            if(!db.objectStoreNames.contains("fragments")){
-                db.createObjectStore("fragments");//object store:fragments
-            }
-            //9：拍一拍仓库，只新增，不动既有仓库与数据
-            if(!db.objectStoreNames.contains("pats")){
-                db.createObjectStore("pats");//object store:pats
-            }
+            createMissingStores(event.target.result);//create missing object stores,plus version number+1
         };
         request.onsuccess = function(event){
-            dbInstance = event.target.result;//get the database object,save all the object store
+            const db = event.target.result;
+            //2.9.1 自检：版本号够了但仓库缺失时，升一版补建，别让写入静默失败
+            const missing = DB_STORES.some(function(name){
+                return !db.objectStoreNames.contains(name);
+            });
+            if(missing){
+                const nextVersion = db.version + 1;
+                db.close();
+                resolve(openDB(nextVersion));
+                return;
+            }
+            dbInstance = db;//get the database object,save all the object store
             resolve(dbInstance);//tell the promise that the database is opened
         };
         request.onerror = function(event){

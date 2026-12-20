@@ -60,6 +60,11 @@ const savedGroups = await loadData("collections","all");
         const savedPats = await loadData("pats","all");
         patRecords = Array.isArray(savedPats) ? savedPats : [];
         resetPatGroupsCache();//按读出的记录与分组重建视图
+        //2.9 emoji 库：只接受非空字符串；老库没有这个仓库时就是空数组
+        const savedEmojis = await loadData("emojis","all");
+        emojiList = Array.isArray(savedEmojis) ? savedEmojis.filter(function(value){
+            return typeof value === "string" && value !== "";
+        }) : [];
         renderWordsEditor();
 
   //把读出来的消息从重新显示到页面上

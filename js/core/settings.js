@@ -121,7 +121,7 @@ function normalizeHourSetting(raw,fallback){
     return Math.min(23, Math.max(0, Math.round(value)));
 }
 
-//读到的设置和默认值合并：缺项补默认，越界拉回范围，保证最多不少于最少
+//读到的设置和默认值合并：缺项补默认，越界拉回范围
 function normalizeSettings(saved){
     const result = Object.assign({},defaultSettings);
     if(saved && typeof saved === "object"){
@@ -150,11 +150,6 @@ function normalizeSettings(saved){
         //2.8 老备份没有这两项时 normalize 收到 undefined，回落成空（= 未设定）
         result.anniversaryDate = normalizeAnniversaryDate(saved.anniversaryDate);
         result.anniversaryText = normalizeAnniversaryText(saved.anniversaryText);
-    }
-    result.minCount = Math.min(10, Math.max(1, Math.round(result.minCount)));
-    result.maxCount = Math.min(10, Math.max(1, Math.round(result.maxCount)));
-    if(result.maxCount < result.minCount){//最多不能少于最少
-        result.maxCount = result.minCount;
     }
     result.waitSeconds = Math.min(10, Math.max(0, result.waitSeconds));//等待上限 10 秒，和界面一致
     result.questionWaitSeconds = Math.min(60, Math.max(3, Math.round(result.questionWaitSeconds || defaultSettings.questionWaitSeconds)));//2.75 提问等待夹在 3–60 的整秒

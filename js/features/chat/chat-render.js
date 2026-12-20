@@ -104,11 +104,17 @@ function buildMsgItem(msg, state) {
             if (msg.type === "image") {
                 imageTapSrc = src;//2.582 轻点开大图用这张
             }
+        } else if (msg.type === "sticker") {
+            //2.9 表情包引用不到（导入缺图 / 被清理）：只给一个小灰块，不铺气泡、不报错
+            contentEl = document.createElement("div");
+            contentEl.className = "msgSticker msgStickerMissing " + (isUser ? "msgMediaUser" : "msgMediaPeer");
+            contentEl.textContent = "?";
+            contentEl.title = "表情包不在本机";
         } else {
-            //媒体不在本机（例如导入了轻量化备份）：给个占位提示，不报错
+            //聊天图片不在本机（例如导入了轻量化备份）：给个占位提示，不报错
             contentEl = document.createElement("div");
             contentEl.className = "msgBubble " + (isUser ? "msgBubbleUser" : "msgBubblePeer") + " msgMediaMissing";
-            contentEl.textContent = "这张" + (msg.type === "sticker" ? "表情包" : "图片") + "不在本机（轻量化备份不含媒体）";
+            contentEl.textContent = "这张图片不在本机（轻量化备份不含媒体）";
         }
         stack.appendChild(contentEl);
     } else if (msg.type === "tarotCard") {

@@ -731,7 +731,7 @@ const take = pool.length <= cap ? pool.length : 1 + Math.floor(Math.random() * c
 - 取 1~`cap` 的整数，`Math.random()` 均匀 → 每条概率相同；`cap` 超出选项数时取全部；`cap=1` 与原逻辑等价。
 - 抽样不重复（洗牌后 `slice(0, take)`）。
 - 200 次实测（5 选项 / X=3）：**1 条 77 次、2 条 54 次、3 条 69 次**；选项 2 个 / X=5 → 2 条；X=1 → 恒 1 条；50 次无重复。
-- 单选 / 打分分支未动，`minCount / maxCount` 语义未动。
+- 单选 / 打分分支未动；回复条数设置已在 2.9 移除，与本分支无关。
 
 **E. 碎片卡片标签（聊天页）**
 
@@ -755,7 +755,7 @@ const take = pool.length <= cap ? pool.length : 1 + Math.floor(Math.random() * c
 
 ## 十二、拍一拍（2.9）
 
-> 覆盖数据层、编辑入口、新增/编辑弹窗、peer 5%、通知、聊天渲染，以及双击 peer 头像拉出的发送面板。
+> 覆盖数据层、编辑入口、新增/编辑弹窗、peer 3%、通知、聊天渲染，以及双击 peer 头像拉出的发送面板。
 
 ### 12.1 新增样式
 
@@ -813,3 +813,145 @@ const take = pool.length <= cap ? pool.length : 1 + Math.floor(Math.random() * c
 - 发送后的聊天区：`tap-send-chat.png`
 
 （截图与实测脚本在 `%TEMP%\rraoe-29\`；`tap-*` 成品已复制到 `.screenshots/拍一拍/`。）
+
+## 十三、表情包（2.9，user 端）
+
+> user 端完整链路：smile 入口、上拉栏（仅发送）、字卡页管理（导入 / 删除）、缺图占位；peer 附带表情为每条普通消息独立 20%，见第十四节。
+
+### 13.1 新增 / 改动样式
+
+| 位置 | 文件 | 规则 |
+|---|---|---|
+| 上拉栏外壳 | `css/pages.css` | `#stickerSheet`：`position:fixed` 贴底、`height:calc(var(--app-height,100dvh) * 0.5)`、白底、上方圆角 `var(--ui-radius)`、`box-shadow:0 -2px 10px rgba(0,0,0,.15)`、`transform:translateY(100%)` 收起、`z-index:21`；与 `#composerSheet` 共用 `#composerMask` |
+| 标题行 | `css/pages.css` | `.stickerSheetHead`：`flex`、`gap:8px`；`.stickerSheetTitle`：15px、`var(--text-strong)`；上拉栏只留标题，导入键已移到字卡页管理面板 |
+| 网格 | `css/pages.css` | `#stickerGrid`：`grid`、`repeat(4,1fr)`、`gap:8px`、`overflow-y:auto`、`overflow-x:hidden`、`overscroll-behavior:contain`；空态切 `flex` 居中 |
+| 缩略图 | `css/pages.css` | `.stickerTile`：`aspect-ratio:1/1`；`.stickerTileBtn`：铺满、1px `var(--ui-border)`、圆角 `var(--radius-sm)`、框内 `var(--surface)`、图片 `object-fit:contain` |
+| 删除键 | `css/pages.css` | `.stickerDelete`：缩略图右上角内嵌 3px、20×20 圆钮、半透明白底；只出现在字卡页管理面板，不溢出网格 |
+| 空态 | `css/pages.css` | `.stickerEmpty`：14px、`var(--text-muted)`、居中 |
+| 消息尺寸 | `css/tokens.css` | `--sticker-size`：**96px → 120px**，全项目表情消息统一 120 |
+| 缺图占位 | `css/pages.css` | `#messages .msgStickerMissing`：**48×48** 小灰块、`var(--fill-subtle)` 底、1px `var(--fill-strong)` 边、圆角 `var(--msg-radius)`、灰「?」；不铺 120 大图、不套气泡 |
+
+未新增任何 `!important`（全项目仍为 0）。
+
+### 13.2 实测（375×812）
+
+| 项 | 实测 |
+|---|---|
+| 面板高度 | **406px / 812px = 0.5**，比现有功能面板高 |
+| 开 / 收 | smile 键开（遮罩 + 面板）；点上方遮罩收起；点标题 / 网格内部不收起 |
+| 空态 | 上拉栏「还没有表情包，去字卡页导入一些吧」；管理面板「还没有表情包，点右上角导入一些吧」，缩略图 0 |
+| 网格 | `gridTemplateColumns` = `78px 78px 78px 78px`，一行 **4 个**；24 张时 `scrollHeight 508 > clientHeight 334`，可纵向滚；`scrollWidth = clientWidth = 336`，无横向滚动 |
+| 导入去重 | 导入 24 张 → `media` 24 条；再导入同一张 → 仍 24 条 |
+| 发送 | 3 次同一张：`messages` 3 条 `type:"sticker"`、`mediaId` 相同；`media` 前后都是 **24 条 / 4872 字节**，未复制图片 |
+| 渲染 | 消息图 **120×120**，无 `.msgBubble`；全量与增量显示一致 |
+| 删除被引用 | `media` 条目保留并 `frozen:true`；管理面板 24 → **23** 张；聊天里 3 张仍正常显示 |
+| 删除未引用 | `media` 24 → **23**，对应 id 真正消失；管理面板 23 → **22** |
+| 缺图占位 | 伪造 `mediaId:"m_missing_2_9"` → `.msgStickerMissing` 显示「?」，尺寸 **48×48**，其它 3 张不受影响 |
+| 刷新 | 3 张表情图 + 1 个占位都在；`media` 23 条 |
+| 导出再导入 | 清空 `media` / `messages` 后导入备份：`media` 恢复 **23** 条、表情图 **3** 张、占位 **1** 个 |
+
+### 13.3 截图
+
+- 空态面板：`sticker-empty.png`
+- 有内容面板（一行 4 个、可滚）：`sticker-panel.png`
+- 聊天区 120px 表情包：`sticker-chat.png`
+- 缺图占位（48×48 灰块）：`sticker-missing.png`
+
+（截图与实测脚本在 `%TEMP%\rraoe-29\`；`sticker-*` 成品已复制到 `.screenshots/表情包/`。）
+
+## 十四、2.9 手感参数与「回复条数」设置移除
+
+> 只调常数与接线，不改结构；`!important` 仍为 0。
+
+### 14.1 参数
+
+| 项 | 旧 | 新 | 位置 |
+|---|---|---|---|
+| 拍一拍 | 5% | **3%** | `chat-reply.js` `PEER_PAT_RATE` |
+| 回复条数 | `minCount`–`maxCount` 区间随机 | **1 条 75% / 2 条 20% / 3 条 5%** | `chat-reply.js` `REPLY_COUNT_BANDS` / `pickReplyCount()` |
+| peer 附带表情 | 无 | 每条普通 peer 消息独立 **20%**，后接一条 `type:"sticker"` | `chat-reply.js` `PEER_STICKER_RATE` / `maybeAppendSticker()` |
+| 来电 | 30–90 分钟直接拨 | 每 **15–60 分钟检查**，命中后 **25%** 真拨（等效 1–4 小时） | `peer-proactive.js` `incomingCall.minMs/maxMs/runRate` |
+
+- `runRate` 判定放在忙线、免打扰之后：待机检查不拨、不弹任何东西；忙线仍 `+15 分钟` 再叠加随机间隔；免打扰仍顺延到窗口结束 + 1–10 分钟；仍只有一个 timer。
+- 表情追加顺序固定为「原消息 → 表情」，全量 `renderMessages()` 与增量 `appendMessage()` 都按 `messagesData` 顺序；拍一拍是系统事件，不附带表情。
+
+### 14.2 「回复条数」设置移除
+
+| 位置 | 处理 |
+|---|---|
+| `index.html` `#settingChat` | 删除「回复条数」标题 + 最少 / 最多两行（连同 `stepBtn` / `stepValue`） |
+| `settings-page.js` | 删除 `settingSteps.minCount/maxCount` 与两行回填 |
+| `state.js` `defaultSettings` | 删除 `minCount` / `maxCount` |
+| `core/settings.js` | 删除 `maxCount ≥ minCount` 的归一化 |
+| `chat-reply.js` | `pickReplyCount()` 不再读设置，直接按 75/20/5 返回 |
+| 旧数据 | `normalizeSettings` 只遍历 `defaultSettings` 的键，旧 `minCount/maxCount` 自动忽略，不需要迁移，也不影响分布 |
+
+### 14.3 实测
+
+| 项 | 实测 |
+|---|---|
+| 300 次条数 | **229 / 54 / 17** = 76.3% / 18.0% / 5.7%（另一次 220 / 65 / 15、225 / 56 / 19） |
+| 拍一拍 | 300 次 **6** 次（2%，波动内）；900 次复核 **27** 次（**3.0%**），三段 10 / 8 / 9，全部批尾 |
+| 表情附带 | 300 条命中 **62**（**20.7%**），消息在前 / 表情在后 **0 错位**；空库 300 次 **0**；同图连发 3 次 `media` 仍 1 条 |
+| 全量 vs 增量 | 362 条统计序列 `data === dom`；真实批次 `TS`，刷新后 `TS` |
+| 来电间隔 | 60 次抽样 **16.1–59.9 分钟**，均值 **35.7** |
+| 真拨比例 | 60 次到点检查，真拨 **15** 次 = **25%** |
+| 免打扰 / 忙线 | 半夜到点 0 拨、due 顺延；忙线 0 拨、due 后移 **42 分钟**（15 + 随机 27） |
+| 设置页 | 「回复条数」标题与两行消失；速度行到下一个标题间距 **12px**，与「信箱」段同值，无塌陷 |
+| 旧 settings | 写入 `minCount:7/maxCount:9` 后刷新：`appSettings` 无这两个键、启动 **0 error**、分布仍 75/20/5 |
+| 控制台 / `!important` | **0 error** / **0** |
+
+### 14.4 截图
+
+- 带表情的 peer 回复：`tune-reply-sticker.png`
+- 来电弹窗：`tune-incoming-call.png`
+- 设置页聊天区（条数设置已移除）：`settings-chat.png`
+
+（`tune-*` 与 `settings-chat.png` 已复制到 `.screenshots/手感参数/` 与 `.screenshots/表情包/`。）
+
+## 十五、2.9.1 拍一拍持久化修复、管理入口与 emoji 库
+
+### 15.1 拍一拍刷新丢失（根因与修复）
+
+| 项 | 内容 |
+|---|---|
+| 根因 | 设备上的库版本号已经是 9、但没有 `pats` 仓库。`indexedDB.open(...,9)` 版本号没变，不触发 `onupgradeneeded`；`saveData` 对缺失仓库只 `console.warn` 后静默返回，卡片只存在内存里 |
+| 证据 | 启动 `hasPats:false`；新增后界面有卡片，`loadData("pats","all")` 为 **null**，控制台「仓库不存在，写入已跳过：pats」；刷新后 `patRecords: []` |
+| 修复 | `DB_VERSION` 升到 **10**（本轮加 emoji 后 **11**）；`DB_STORES` 统一列出必需仓库；`openDB` 打开后自检，缺仓库就关连接并按 `db.version + 1` 再开一次，强制升级补建 |
+| 复测 | 同一个 v9 缺 `pats` 的库启动 → **v11**，`pats` / `emojis` 都有；新增 / 编辑 / 删除后刷新：库内容依次为 1 条 / 改名后 1 条 / `[]`，界面同步 |
+
+### 15.2 表情包 / emoji 管理入口
+
+| 位置 | 文件 | 规则 |
+|---|---|---|
+| 类型条 | `collections.js` | 「表情包」「emoji」`ready:true`，与字卡 / 拍一拍并列；`isMediaManageType()` 分流 |
+| 管理面板 | `css/pages.css` | `.mediaManage` 默认 `display:none`，选中时 `.is-active` 且 `flex:1`；`#collectionsPage.mediaManageMode` 隐藏 `#topBar`、分组条、搜索、多选、`#cardList`、`#wordTools` |
+| 面板标题 | `css/pages.css` | `.mediaManageHead`：`flex`、`gap:8px`、`padding:10px 16px 6px`；`.mediaManageTitle`：15px、`var(--text-strong)` |
+| 管理网格 | `css/pages.css` | `.manageGrid`：`repeat(4,1fr)`、`gap:8px`、`overflow-y:auto`、`overflow-x:hidden`、`padding:4px 16px 20px`；空态 `flex` 居中 |
+| emoji 卡片 | `css/pages.css` | `.emojiTile`：`aspect-ratio:1/1`、1px `var(--ui-border)`、圆角 `var(--radius-sm)`、`var(--surface)` 底、28px 字符、删除键复用 `.stickerDelete` |
+| 上拉栏 | `index.html` / `chat-stickers.js` | 只保留标题与网格；导入键、删除键全部移除，点图只发送 |
+| 管理入口 | `chat-stickers.js` | 上拉栏与字卡页共用 `renderStickerGrid()`：`canSend` 决定点击发送，`withDelete` 决定是否出删除键 |
+| emoji 入口 | `emoji.js` | `+` 添加 1–2 个字符、`×` 删除；空态「还没有 emoji，点右上角添加」 |
+
+### 15.3 实测（375×812）
+
+| 项 | 实测 |
+|---|---|
+| 管理页 | 选「表情包」：`mediaManageMode:true`、`#cardList` 与分组条 `display:none`、管理面板 2 张缩略图；导入 2 张 → `media` 2 条 |
+| 上拉栏 | `importBtn:false`、`.stickerDelete:0`、缩略图 2；点图发送后收起，`messages` 多 1 条贴纸 |
+| 删除保护 | 删被引用 → `frozen:1`、面板剩 1、聊天仍显示；再删未引用 → 面板 0、空态出现，`media` 只剩冻结的 1 条 |
+| emoji 管理 | 添加 `🌙` / `✨` → 库 `["🌙","✨"]`、2 张卡片；空态与删除均正常 |
+| emoji 20% | 300 次命中 **60**（20.0%）；前缀 **29** / 后缀 **31**；库空 300 次 **0** |
+| 真实文本 | `"🌙怎么啦"`（peer，前缀）；刷新后仍是这句 |
+| emoji 双重入库 | ① `emojis` 库 2 条，样例 `🌙` / `✨`；② 聊天文本 `"🌙怎么啦"`；刷新后两者都在 |
+| 旧 `settings.js` | 全仓只有 `index.html` 引用 `js/core/settings.js`；删除根目录副本后加载 **0 error**，设置页可改值（`minDelay 1 → 1.25` 并落库） |
+| 控制台 / `!important` | **0 error** / **0** |
+
+### 15.4 截图
+
+- 表情包管理页：`manage-sticker.png`
+- emoji 管理页：`manage-emoji.png`
+- 上拉栏（只有发送）：`sheet-send-only.png`
+- peer 带 emoji 的真实消息：`chat-emoji.png`
+
+（`manage-*` / `sheet-send-only.png` / `chat-emoji.png` 已复制到 `.screenshots/管理入口/`。）

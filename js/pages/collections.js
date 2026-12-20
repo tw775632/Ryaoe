@@ -30,9 +30,22 @@ function switchCollectionType(typeKey){
     if(typeKey === currentCollectionType){
         return;
     }
-    //离开前，把当前类型看到的分组记下来
-    currentGroupByType[currentCollectionType] = currentGroup;
+    //离开前，把当前类型看到的分组记下来（管理页没有分组，不记）
+    if(!isMediaManageType(currentCollectionType)){
+        currentGroupByType[currentCollectionType] = currentGroup;
+    }
     currentCollectionType = typeKey;
+    //切类型时清掉搜索、高亮、多选状态
+    searchKeyword = "";
+    highlightWord = "";
+    document.getElementById("searchInput").value = "";
+    selectMode = false;
+    pickedWords = [];
+    if(isMediaManageType(typeKey)){
+        runSearch();
+        renderWordsEditor();
+        return;
+    }
     currentGroup = currentGroupByType[typeKey] || defaultGroupNameOfType(typeKey);
     //目标类型还没有“未分组 / 未分类”时补一个并写库，刷新后仍在
     ensureUngroupedForType(typeKey);
@@ -40,12 +53,6 @@ function switchCollectionType(typeKey){
     if(!findGroupByName(currentGroup)){
         currentGroup = defaultGroupName();
     }
-    //切类型时清掉搜索、高亮、多选状态
-    searchKeyword = "";
-    highlightWord = "";
-    document.getElementById("searchInput").value = "";
-    selectMode = false;
-    pickedWords = [];
     runSearch();
     renderWordsEditor();
 }
@@ -170,6 +177,19 @@ function renderCardList(){
 }
 function renderWordsEditor(){
     renderTypeBar();
+    const mediaMode = isMediaManageType(currentCollectionType);
+    document.getElementById("collectionsPage").classList.toggle("mediaManageMode", mediaMode);
+    document.getElementById("stickerManage").classList.toggle("is-active", currentCollectionType === "sticker");
+    document.getElementById("emojiManage").classList.toggle("is-active", currentCollectionType === "emoji");
+    if(mediaMode){
+        if(currentCollectionType === "sticker"){
+            renderStickerManager();
+        }else{
+            renderEmojiManager();
+        }
+        checkIcons();//管理面板里的删除键也是动态图标
+        return;
+    }
     renderGroupBar();
     renderCardList();
     hydrateIcons(document.getElementById("cardList"));//字卡上的 X 等动态图标
@@ -1074,8 +1094,14 @@ function mergeTapGroups(names){
         wordCard:{name:"字卡", ready:true},
         dictWord:{name:"词典拼句",ready:false},
         patTap:{name:"拍一拍",ready:true},//2.9 拍一拍管理页复用本页，数据源换成 pats
-        sticker:{name:"表情包",ready:false},
+        sticker:{name:"表情包",ready:true},//2.9 管理页：导入 / 查看 / 删除
+        emoji:{name:"emoji",ready:true},//2.9 emoji 库：添加 / 删除，只给 peer 回复用
     };
+
+//表情包与 emoji 不走分组视图，由各自的管理面板接管字卡区
+function isMediaManageType(typeKey){
+    return typeKey === "sticker" || typeKey === "emoji";
+}
     let currentCollectionType = "wordCard";
 
 //当前类型的中文名：界面文案统一从这里取，避免把“字卡”写死
@@ -1128,6 +1154,9 @@ function normalizeUngroupedGroups(list){
 
 //确保某个类型有且只有一个“未分组 / 未分类”：缺了就补上、排到该类型最前，并写库
 async function ensureUngroupedForType(typeKey){
+    if(isMediaManageType(typeKey)){
+        return;//表情包 / emoji 没有分组，别往字卡分组里造空组
+    }
     if(typeKey === PAT_TYPE){
         patGroupsView();//视图建出来就天然带「未分类」，不用写库
         return;
@@ -1144,6 +1173,9 @@ async function ensureUngroupedForType(typeKey){
 }
 //当前类型的所有组：老数据没有type的按字卡算；拍一拍走独立视图
 function groupsOfCurrentType(){
+    if(isMediaManageType(currentCollectionType)){
+        return [];
+    }
     if(currentCollectionType === PAT_TYPE){
         return patGroupsView();
     }

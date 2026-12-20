@@ -3,8 +3,6 @@ const pages = document.querySelectorAll(".page")
 const barBtn = document.querySelectorAll(".barBtn");
 
 const defaultSettings = {
-    minCount:1,
-    maxCount:3,
     waitSeconds:1,
     minDelay:1,
     maxDelay:4,
@@ -66,3 +64,5 @@ const LIST_SETTING_KEYS = ["fragmentTags","tapGroups"];//2.9 tapGroups：拍一�
 
 //2.9 拍一拍：记录放 pats 仓库，形如 {id, text, group, time}；text 内用 {a}/{b} 占位符
 let patRecords = [];
+//2.9 emoji 库：只存字符串，用户自己添加；peer 回复时按 20% 拼到文字前后
+let emojiList = [];

@@ -105,7 +105,26 @@ function newPeerMessageId(){
 }
 
 //2.9 peer 拍一拍：概率集中在这里；抽不到 / pats 为空都退回普通回复
-const PEER_PAT_RATE = 0.05;
+const PEER_PAT_RATE = 0.03;
+//2.9 peer 表情包：每条普通回复独立掷 20%，命中在这条后面追加一条独立表情消息
+const PEER_STICKER_RATE = 0.20;
+//2.9 peer emoji：每条文字回复独立掷 20%，命中拼到文字前 / 后（各 50%），只改文本本身
+const PEER_EMOJI_RATE = 0.20;
+
+//把 emoji 拼到这条文字前面或后面；库空 / 没命中都原样返回
+function maybeDecorateEmoji(text){
+    if(!Array.isArray(emojiList) || emojiList.length === 0){
+        return text;
+    }
+    if(Math.random() >= PEER_EMOJI_RATE){
+        return text;
+    }
+    const value = emojiList[Math.floor(Math.random() * emojiList.length)];
+    if(typeof value !== "string" || value === ""){
+        return text;
+    }
+    return Math.random() < 0.5 ? value + text : text + value;
+}
 
 //把 {a}/{b} 按发送方向换成当时的称呼（a = 发送者，b = 对方），存成快照
 function renderPatSnapshot(text, who){
@@ -124,6 +143,60 @@ function maybeAppendPat(items){
     }
     const record = patRecords[Math.floor(Math.random() * patRecords.length)];
     items.push({ kind: "pat", value: record });//必须是最后一条
+    return true;
+}
+
+//2.9 参考站三档分布：1 条 75% / 2 条 20% / 3 条 5%
+const REPLY_COUNT_BANDS = [
+    { limit: 0.75, count: 1 },
+    { limit: 0.95, count: 2 },
+    { limit: 1.00, count: 3 },
+];
+function pickReplyCount(){
+    const roll = Math.random();
+    let count = 3;
+    for(let i = 0; i < REPLY_COUNT_BANDS.length; i++){
+        if(roll < REPLY_COUNT_BANDS[i].limit){
+            count = REPLY_COUNT_BANDS[i].count;
+            break;
+        }
+    }
+    return count;
+}
+
+//表情池：只取 media 里未冻结的表情包；空库不掷骰子
+function peerStickerPool(){
+    if(!Array.isArray(mediaData)){
+        return [];
+    }
+    return mediaData.filter(function(item){
+        return item && item.kind === MEDIA_KIND_STICKER && item.data && !item.frozen;
+    });
+}
+
+//给刚落地的一条 peer 消息追加表情：独立掷 20%，命中才写一条 type:"sticker"
+async function maybeAppendSticker(){
+    const pool = peerStickerPool();
+    if(pool.length === 0){
+        return false;
+    }
+    if(Math.random() >= PEER_STICKER_RATE){
+        return false;
+    }
+    const record = pool[Math.floor(Math.random() * pool.length)];
+    const stickerMsg = {
+        who:"peer",
+        type:"sticker",
+        mediaId:record.id,
+        time:new Date().toLocaleString()
+    };
+    messagesData.push(stickerMsg);
+    await saveData("messages","all",messagesData);
+    try{
+        appendMessage(stickerMsg);//2.9 紧跟在原消息后面，全量与增量顺序一致
+    }catch(error){
+        console.error("表情包渲染失败", error);
+    }
     return true;
 }
 
@@ -154,8 +227,10 @@ async function runReplyBatch(items, batch){
             }
         }else if(items[i].kind === "tarotCard"){
             await drawTarotCard(items[i].value, batch.fragmentId);//正逆位仍由它自己 50% 决定
+            await maybeAppendSticker();//2.9 塔罗也算一条 peer 消息，后面独立掷一次表情
         }else{
-            const peerMsg = { who:"peer",text:items[i].value, time:new Date().toLocaleString() };
+            //2.9 emoji 只改写文本本身：命中后拼在文字前或后，不新增消息类型
+            const peerMsg = { who:"peer",text:maybeDecorateEmoji(items[i].value), time:new Date().toLocaleString() };
             if(batch.fragmentId){
                 peerMsg.replyFragId = batch.fragmentId;//2.70 挂到碎片上
                 peerMsg.id = newPeerMessageId();//能单独定位，便于注释
@@ -172,6 +247,7 @@ async function runReplyBatch(items, batch){
             }catch(error){
                 console.error("消息渲染失败", error);//渲染出错要看得见，但不能连带吞掉下面的通知
             }
+            await maybeAppendSticker();//2.9 表情独立追加在这条消息之后，不改原消息
         }
         if(i === 0){
             notifyPeerBatchOnce(batch);//2.6 这一批的第一条真正落地：后台就通知一次，后续不再通知
@@ -188,7 +264,7 @@ function scheduleReplyBatch(items, fragmentId){
     if(items.length === 0){//空批次不提示，也不占队
         return replyChain;
     }
-    const hasPat = maybeAppendPat(items);//2.9 5% 在批尾追加一条拍一拍（没命中 / 库为空都不触发）
+    const hasPat = maybeAppendPat(items);//2.9 3% 在批尾追加一条拍一拍（没命中 / 库为空都不触发）
     const batch = { id:nextPeerBatchId(), notified:false, fragmentId:fragmentId || "", hasPat:hasPat };//2.6 每批一个 id，tag 用它区分不同批；hasPat 决定通知文案
     showTyping();//这一批开始排队就显示提示
     replyChain = replyChain.then(function(){
@@ -206,7 +282,7 @@ function scheduleFragmentReplyBatch(fragmentId){
     if(!fragmentId){
         return;
     }
-    const count = randomInt(appSettings.minCount, appSettings.maxCount);
+    const count = pickReplyCount();//2.9 三段分布：1/2/3 条
     const items = pickReplies(count);
     if(items.length === 0){//池子空就不回，也不弹提示
         return;
@@ -263,7 +339,7 @@ function launchPendingBatch(){
     clearPendingTimers(batch);
     pendingBatch = null;
 
-    const count = randomInt(appSettings.minCount, appSettings.maxCount);
+    const count = pickReplyCount();//2.9 三段分布：1/2/3 条
     const items = pickReplies(count);
     if(items.length === 0){//池子空就直接结束，这一批没显示过提示
         return;

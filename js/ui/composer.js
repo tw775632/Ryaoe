@@ -22,6 +22,9 @@ let composerDragStartTime = 0;
 
 //面板开合：同一套 DOM 只切 class，连点也不会叠出多个遮罩
 function openComposerSheet(){
+    if(typeof closeStickerSheet === "function"){
+        closeStickerSheet();//2.9 两个上拉栏互斥，别叠在一起
+    }
     document.getElementById("composerMask").classList.add("show");
     document.getElementById("composerSheet").classList.add("show");
     document.getElementById("input").blur();//收起键盘，别和面板叠在一起
@@ -264,9 +267,11 @@ document.getElementById("composerPlusBtn").addEventListener("click",function(){
         openComposerSheet();
     }
 });
-document.getElementById("composerMask").addEventListener("click",closeComposerSheet);
-document.getElementById("emojiBtn").addEventListener("click",function(){
-    alert("表情包还没做");//输入行的表情包入口，先占位
+document.getElementById("composerMask").addEventListener("click",function(){
+    closeComposerSheet();
+    if(typeof closeStickerSheet === "function"){
+        closeStickerSheet();//2.9 表情包上拉栏共用同一层遮罩
+    }
 });
 document.getElementById("recordBtn").addEventListener("click",function(){
     alert("Recording 还没做");//语音条预留入口，先占位

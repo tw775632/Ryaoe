@@ -7,8 +7,10 @@ const PEER_ACTIVE_BEHAVIORS = {
     incomingCall: {
         key: "incomingCall",
         label: "peer 来电",
-        minMs: 30 * 60 * 1000,//30 分钟
-        maxMs: 90 * 60 * 1000,//90 分钟
+        minMs: 15 * 60 * 1000,//15 分钟检查一次
+        maxMs: 60 * 60 * 1000,//60 分钟检查一次
+        //2.9 检查不弹任何东西；命中后只有 25% 真的拨，等效 1–4 小时一次
+        runRate: 0.25,
         isBusy: function(){
             return typeof isPeerCallBusy === "function" && isPeerCallBusy();//通话中 / 呼叫中 / 来电弹窗开着
         },
@@ -115,6 +117,11 @@ function flushPeerBehaviors(){
         }
         if(insideDnd){
             peerActiveDue[key] = applyDndToTime(now);//半夜到点：顺延到窗口结束 + 缓冲
+            return;
+        }
+        //2.9 到点只是「检查」：runRate 没命中就静默排下一次，不拨、不弹任何东西
+        if(typeof behavior.runRate === "number" && Math.random() >= behavior.runRate){
+            schedulePeerBehavior(key, now);
             return;
         }
         const started = behavior.run();

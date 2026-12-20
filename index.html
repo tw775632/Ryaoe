@@ -343,6 +343,27 @@
 
                 <div id="cardList"></div><!--分组列表-->
 
+                <!-- 2.9 表情包管理：导入 / 查看 / 删除（删除仍走有引用则冻结的保护） -->
+                <div id="stickerManage" class="mediaManage">
+                    <div class="mediaManageHead">
+                        <span class="mediaManageTitle">表情包</span>
+                        <button id="stickerManageImportBtn" class="iconOnlyBtn" type="button"
+                            aria-label="导入表情包" title="导入表情包"><span class="btnIcon"
+                                data-icon="square-arrow-up-enter"></span></button>
+                    </div>
+                    <div id="stickerManageGrid" class="manageGrid"></div>
+                </div>
+
+                <!-- 2.9 emoji 库管理：只给 peer 回复用，user 端不发送 -->
+                <div id="emojiManage" class="mediaManage">
+                    <div class="mediaManageHead">
+                        <span class="mediaManageTitle">emoji</span>
+                        <button id="emojiAddBtn" class="iconOnlyBtn" type="button" aria-label="添加 emoji"
+                            title="添加 emoji"><span class="btnIcon" data-icon="plus"></span></button>
+                    </div>
+                    <div id="emojiManageGrid" class="manageGrid"></div>
+                </div>
+
                 <div id="wordTools">
 
                     <button id="exportWordsBtn" class="iconOnlyBtn" aria-label="导出字卡"><span class="btnIcon"
@@ -411,30 +432,6 @@
                         </div>
                         <span class="settingUnit">秒</span>
                     </div>
-                    <h3 class="settingTitle">回复条数</h3>
-                    <div class="settingRow">
-                        <span class="settingLabel">最少回复条数</span>
-                        <div class="stepper">
-                            <button class="stepBtn" data-key="minCount" data-delta="-1" type="button"
-                                aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
-                            <span class="stepValue" id="minCountValue">1</span>
-                            <button class="stepBtn" data-key="minCount" data-delta="1" type="button"
-                                aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
-                        </div>
-                        <span class="settingUnit">条</span>
-                    </div>
-                    <div class="settingRow">
-                        <span class="settingLabel">最多回复条数</span>
-                        <div class="stepper">
-                            <button class="stepBtn" data-key="maxCount" data-delta="-1" type="button"
-                                aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
-                            <span class="stepValue" id="maxCountValue">3</span>
-                            <button class="stepBtn" data-key="maxCount" data-delta="1" type="button"
-                                aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
-                        </div>
-                        <span class="settingUnit">条</span>
-                    </div>
-
                     <h3 class="settingTitle" id="waitSettingLabel">听 user 说完</h3>
                     <div class="settingRow">
                         <span class="settingLabel">等待秒数</span>
@@ -527,6 +524,15 @@
     <!--注意不设 muted：音频本身全零静音，设 muted 有些系统不算「正在播放音频」，起不到保活作用-->
     <audio id="keepAliveAudio" loop playsinline preload="auto"></audio>
     <div id="composerSheet"></div><!--底部面板外壳：按钮由 COMPOSER_SHEET_ITEMS 生成-->
+    <!-- 2.9 表情包上拉栏：只负责发送；导入与管理在字卡编辑页 -->
+    <div id="stickerSheet">
+        <div class="stickerSheetHead">
+            <div class="stickerSheetTitle">表情包</div>
+        </div>
+        <div id="stickerGrid"></div>
+    </div>
+    <input id="stickerFileInput" type="file" accept="image/*" multiple
+        style="display:none"><!--2.9 表情包导入：可多选，选完清 value-->
     <input id="chatImageFileInput" type="file" accept="image/*"
         style="display:none"><!--2.581 聊天发图：由「图片」功能键触发，不设 multiple-->
     <input id="chatBackgroundFileInput" type="file" accept="image/*"
@@ -1004,6 +1010,8 @@
     <script src="js/features/notification.js"></script>
     <!-- 上拉栏、分页手势、选图、视口高度：依赖前面所有模块，加载即初始化面板 -->
     <script src="js/ui/composer.js"></script>
+    <script src="js/features/chat/chat-stickers.js"></script> <!--2.9 表情包上拉栏、管理入口、发送与删除保护-->
+    <script src="js/features/chat/emoji.js"></script> <!--2.9 emoji 库：添加 / 删除，peer 回复时拼接-->
 
 
     <!-- 启动：必须最后加载，内部按 openDB → 备份自检 → 读库 → 渲染 → 通知 → 备份提醒 顺序执行 -->

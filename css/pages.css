@@ -1038,6 +1038,22 @@
                 object-fit: contain;
             }
 
+            /* 2.9 表情包引用不到：小灰块占位，不铺 120 大图、不报错 */
+            #messages .msgStickerMissing {
+                width: 48px;
+                height: 48px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-sizing: border-box;
+                border: 1px solid var(--fill-strong);
+                border-radius: var(--msg-radius);
+                background: var(--fill-subtle);
+                color: var(--text-muted);
+                font-size: 16px;
+                line-height: 1;
+            }
+
             #messages .msgMediaMissing {
                 color: var(--ui-muted);
                 font-size: 13px;
@@ -1367,6 +1383,203 @@
             #composerSheet.show {
                 transform: translateY(0);
                 visibility: visible;
+            }
+
+            /* ===== 2.9 表情包上拉栏 ===== */
+            /* 与功能面板同一套上拉方式，但高度约占页面一半；面板只负责发送，导入 / 删除在字卡编辑页 */
+            #stickerSheet {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: calc(var(--app-height, 100dvh) * 0.5);
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                box-sizing: border-box;
+                padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+                background: #fff;
+                border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+                box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.15);
+                transform: translateY(100%);
+                visibility: hidden;
+                transition: transform 0.2s ease, visibility 0.2s;
+                z-index: 21;
+            }
+
+            #stickerSheet.show {
+                transform: translateY(0);
+                visibility: visible;
+            }
+
+            .stickerSheetHead {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .stickerSheetTitle {
+                flex: 1 1 auto;
+                min-width: 0;
+                font-size: 15px;
+                color: var(--text-strong);
+            }
+
+            /* 一行 4 个、纵向滚动；空态时改为居中一行灰字 */
+            #stickerGrid {
+                flex: 1 1 auto;
+                min-height: 0;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 8px;
+                align-content: start;
+                overflow-x: hidden;
+                /* 删除键不再溢出到网格外，避免出现横向滚动条 */
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            #stickerGrid.is-empty {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .stickerEmpty {
+                margin: 0;
+                text-align: center;
+                color: var(--text-muted);
+                font-size: 14px;
+            }
+
+            .stickerTile {
+                position: relative;
+                aspect-ratio: 1 / 1;
+            }
+
+            .stickerTileBtn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 100%;
+                height: 100%;
+                padding: 0;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--radius-sm);
+                background: var(--surface);
+                overflow: hidden;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .stickerTileBtn img {
+                display: block;
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+                -webkit-touch-callout: none;
+            }
+
+            /* 删除键：缩略图右上角的小圆钮，点它不会触发发送 */
+            .stickerDelete {
+                position: absolute;
+                top: 3px;
+                right: 3px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 20px;
+                height: 20px;
+                padding: 0;
+                border: 1px solid var(--ui-border);
+                border-radius: 50%;
+                background: rgba(255, 255, 255, 0.92);
+                color: var(--text-muted);
+                font-size: 12px;
+                cursor: pointer;
+                z-index: 1;
+            }
+
+            /* ===== 2.9 表情包 / emoji 管理（字卡编辑页） ===== */
+            /* 管理页接管字卡区：隐藏分组 / 搜索 / 多选 / 字卡工具，只留类型条 + 管理面板 */
+            .mediaManage {
+                display: none;
+                flex: 1 1 auto;
+                min-height: 0;
+                flex-direction: column;
+            }
+
+            .mediaManage.is-active {
+                display: flex;
+            }
+
+            #collectionsPage.mediaManageMode #topBar,
+            #collectionsPage.mediaManageMode #groupBarWrap,
+            #collectionsPage.mediaManageMode #searchArea,
+            #collectionsPage.mediaManageMode #searchResult,
+            #collectionsPage.mediaManageMode #selectTools,
+            #collectionsPage.mediaManageMode #cardList,
+            #collectionsPage.mediaManageMode #wordTools {
+                display: none;
+            }
+
+            .mediaManageHead {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 10px 16px 6px;
+            }
+
+            .mediaManageTitle {
+                flex: 1 1 auto;
+                min-width: 0;
+                font-size: 15px;
+                color: var(--text-strong);
+            }
+
+            /* 一行 4 个，纵向滚动；空态时一行灰字居中 */
+            .manageGrid {
+                flex: 1 1 auto;
+                min-height: 0;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 8px;
+                align-content: start;
+                padding: 4px 16px 20px;
+                overflow-x: hidden;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .manageGrid.is-empty {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            /* 管理页只查看 / 删除，缩略图不承担发送 */
+            .manageGrid .stickerTileBtn {
+                cursor: default;
+            }
+
+            /* emoji 卡片：和表情包缩略图同尺寸，只显示字符本身 */
+            .emojiTile {
+                position: relative;
+                aspect-ratio: 1 / 1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-sizing: border-box;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--radius-sm);
+                background: var(--surface);
+                font-size: 28px;
+                line-height: 1;
+                overflow: hidden;
             }
 
             /* 2.583 分页视口：一屏一页，横向手势自己接管，纵向仍留给页面 */
