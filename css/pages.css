@@ -193,6 +193,35 @@
                 background: #333;
             }
 
+            /* 3.0 主页面轻提示：与聊天区提示胶囊同一套变量（fill-subtle 底 + 1px 边 + 灰字），
+               绝对定位在页面正中，不吃点击、不占布局；显示 / 隐藏只切 .show */
+            .homeHint {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%) scale(0.98);
+                max-width: 80%;
+                padding: 8px 14px;
+                box-sizing: border-box;
+                border-radius: var(--radius-pill);
+                background: linear-gradient(var(--fill-subtle), var(--fill-subtle)) var(--surface);
+                border: 1px solid var(--fill-strong);
+                color: var(--text-muted);
+                font-size: 13px;
+                line-height: 1.4;
+                text-align: center;
+                overflow-wrap: anywhere;
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 160ms ease, transform 160ms ease;
+                z-index: 3;
+            }
+
+            .homeHint.show {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+
             #collectionsPage.active {
                 display: flex;
                 flex-direction: column;
@@ -983,6 +1012,30 @@
                 box-sizing: border-box;
                 /* 宽度上限按 border-box 算，padding/边框不额外撑宽 */
                 min-width: 0;
+            }
+
+            /* 3.0 主动消息红心：贴着气泡右上角，略出边缘，不挡文字 */
+            #messages .msgProactive .msgStack {
+                position: relative;
+            }
+
+            #messages .msgProactiveHeart {
+                position: absolute;
+                top: -7px;
+                right: -7px;
+                width: 12px;
+                height: 12px;
+                color: #e5484d;
+                font-size: 12px;
+                line-height: 1;
+                pointer-events: none;
+                z-index: 1;
+            }
+
+            #messages .msgProactiveHeart svg {
+                display: block;
+                width: 100%;
+                height: 100%;
             }
 
             #messages .msgBubble {

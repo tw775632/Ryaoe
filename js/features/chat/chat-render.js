@@ -268,6 +268,15 @@ function buildMsgItem(msg, state) {
         row.appendChild(stack);
         item.appendChild(row);
     }
+    if (msg.proactive && msg.who === "peer" && !msg.type) {
+        //3.0 主动消息：气泡右上角一颗小红心；普通回复、塔罗、表情包、拍一拍都不带
+        item.classList.add("msgProactive");
+        const heart = document.createElement("span");
+        heart.className = "msgProactiveHeart";
+        heart.dataset.icon = "heart";
+        heart.setAttribute("aria-hidden", "true");
+        stack.appendChild(heart);
+    }
     if (msg.quote) {//2.61 引用框移到气泡/塔罗卡下方（行内顺序：灰字 → 气泡 → 引用框），user / peer 通用
         const quoteEl = document.createElement("div");
         quoteEl.className = "msgQuote " + (isUser ? "msgQuoteUser" : "msgQuotePeer");

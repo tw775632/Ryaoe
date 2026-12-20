@@ -3,12 +3,28 @@ const HOME_APPS = [//2.53-A 主页面：手机桌面式排布
     {name:"聊天", page:"chatPage", icon:"message-circle-more"},
     {name:"信箱", page:"mailboxPage", icon:"mail"},//2.57.1 信箱入口
     {name:"时光碎片", page:"fragmentsPage", icon:"gift"},//时光碎片入口
+    {name:"交流", comingSoon:true, icon:"user-round-star"},//3.0 交流占位入口：点击只弹轻提示，不开页面
 ];
 //2.8 软件区固定两行、每行 4 个：一页 8 格，超出才翻到下一页
 const HOME_COLUMNS = 4;
 const HOME_ROWS_PER_PAGE = 2;
 const HOME_PER_PAGE = HOME_COLUMNS * HOME_ROWS_PER_PAGE;
 let homePageIndex = 0;//当前桌面页
+
+//3.0 轻提示：复用主页面里那颗提示胶囊，显示 1.8 秒后淡出；连续点击只重置计时
+let homeHintTimer = null;
+function showHomeHint(text){
+    const hint = document.getElementById("homeHint");
+    if(!hint){
+        return;
+    }
+    clearTimeout(homeHintTimer);
+    hint.textContent = text;
+    hint.classList.add("show");
+    homeHintTimer = setTimeout(function(){
+        hint.classList.remove("show");
+    }, 1800);
+}
 
 function goHomePage(index){
     const pages = document.querySelectorAll(".homeAppPage");
@@ -46,6 +62,10 @@ function renderHome(){
             btn.appendChild(icon);
             btn.appendChild(name);
             btn.addEventListener("click", function(){
+                if(app.comingSoon){//3.0 占位入口：只给一句轻提示，不跳空页面
+                    showHomeHint("交流功能即将上线");
+                    return;
+                }
                 showPage(app.page);
             });
             pageEl.appendChild(btn);

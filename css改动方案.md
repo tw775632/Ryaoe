@@ -955,3 +955,77 @@ const take = pool.length <= cap ? pool.length : 1 + Math.floor(Math.random() * c
 - peer 带 emoji 的真实消息：`chat-emoji.png`
 
 （`manage-*` / `sheet-send-only.png` / `chat-emoji.png` 已复制到 `.screenshots/管理入口/`。）
+
+## 十六、peer 主动发消息（3.0）
+
+> 只加一颗红心与一条通知类型；消息本体、气泡、时间戳、头像全部沿用现有结构，`!important` 仍为 0。
+
+### 16.1 新增样式
+
+| 位置 | 文件 | 规则 |
+|---|---|---|
+| 主动消息容器 | `css/pages.css` | `#messages .msgProactive .msgStack`：`position: relative`，只给带红心的消息开定位，普通消息不受影响 |
+| 红心 | `css/pages.css` | `#messages .msgProactiveHeart`：`position:absolute`、`top:-7px`、`right:-7px`、`width:12px`、`height:12px`、`color:#e5484d`、`font-size:12px`、`line-height:1`、`pointer-events:none`、`z-index:1` |
+| 红心图标 | `css/pages.css` | `#messages .msgProactiveHeart svg`：`display:block`、`width:100%`、`height:100%`，撑满 12×12 |
+| 图标来源 | `js/data/icons.js` | 复用既有 `heart`（实心、`fill:currentColor`），不新增图标、不改图标库 |
+
+- 红心由 `chat-render.js` 写成 `<span class="msgProactiveHeart" data-icon="heart">`，再由 `hydrateIcons()` 填充 SVG；全量 `renderMessages()` 与增量 `appendMessage()` 命中同一条路径。
+- 显示条件 `msg.proactive && msg.who === "peer" && !msg.type`：普通回复、塔罗卡、表情包、拍一拍都不带。
+- 位置在 `.msgStack` 内绝对定位，向右上溢出气泡边缘 7px，不改变气泡宽高、不压文字、不可点击。
+
+### 16.2 实测（375×812，headless Edge 计算样式）
+
+| 项 | 实测 |
+|---|---|
+| 红心尺寸 / 颜色 | 宽 **12px**、高 **12px**、`rgb(229, 72, 77)` |
+| SVG 填充 | `heart.querySelector('svg')` 为 **true**，`!important` 计数 **0** |
+| 主动文字消息 | 每条 1 颗红心，位于气泡右上（`top:-7 / right:-7`） |
+| 普通回复 | 红心 **0**，消息无 `proactive` 字段 |
+| 主动塔罗 | `proactive:true` 但红心 **0**（`msg.type` 命中排除条件） |
+| 表情包 / 拍一拍 | 红心 **0** |
+| 全量 vs 增量 | 红心数 `full:2` / `incremental:3`，与 `messagesData` 一致 |
+| 刷新后 | 红心 **2** 个仍在（来自 `messages` 仓库，不依赖内存） |
+| 导出再导入 | 备份含 `proactive` 3 条；清空后红心 0；导入后红心恢复 **2** 个 |
+| 控制台 | **0 error** |
+
+### 16.3 截图
+
+- 红心有无对比（主动文字 2 条带红心 / 普通回复与塔罗卡不带）：`proactive-chat.png`
+
+（脚本在 `%TEMP%\rraoe-29\`；成品已复制到 `.screenshots/3.0/`。）
+
+## 十七、交流占位入口（3.0）
+
+> 只加一个桌面图标与一条轻提示，不动现有图标顺序、不新建页面。
+
+### 17.1 新增样式
+
+| 位置 | 文件 | 规则 |
+|---|---|---|
+| 轻提示胶囊 | `css/pages.css` | `.homeHint`：`position:absolute`、水平垂直居中（`left/top:50%` + `translate(-50%,-50%)`）、`max-width:80%`、`padding:8px 14px`、`border-radius:var(--radius-pill)`、`background:linear-gradient(var(--fill-subtle),var(--fill-subtle)) var(--surface)`、`1px solid var(--fill-strong)`、`color:var(--text-muted)`、13px / 1.4、`overflow-wrap:anywhere`、`opacity:0`、`pointer-events:none`、`transition:opacity/transform 160ms`、`z-index:3` |
+| 显示态 | `css/pages.css` | `.homeHint.show`：`opacity:1`、`scale(1)`；隐藏态 `scale(.98)` |
+| 图标 | `js/data/icons.js` | 复用既有 `user-round-star`（人像 + 星星），不新增图标 |
+
+- 与聊天区提示胶囊（`#messages .msgCallToast`）同一套视觉变量：同底色、同描边、同灰字、同全圆角，只是位置改到主页面正中。
+- 图标沿用 `.homeAppIcon`：65×65、圆角 16、1px 描边、SVG 28×28，与聊天 / 信箱 / 时光碎片完全一致；名称沿用 `.homeAppName` 11px。
+- 入口排在 `HOME_APPS` 末位（第 4 格，第一行），现有三个图标顺序不变。
+
+### 17.2 实测（375×812，headless Edge 计算样式）
+
+| 项 | 实测 |
+|---|---|
+| 图标数量 / 顺序 | **4** 个：聊天 / 信箱 / 时光碎片 / **交流** |
+| 交流图标尺寸 | **65×65**、圆角 **16px**、描边 **1px**，与其它三个同值；内含 `svg` |
+| 位置 | 第一行第 4 格（`left 281 / top 529`），未挤动前三个 |
+| 图标自检 | `checkIcons()` 返回 **true**，无未知键、无缺占位 |
+| 点击提示 | 文案「交流功能即将上线」，`.show` 命中、`opacity:1`、**134×36**、圆角 **999px**、字色 `rgba(0,0,0,0.45)`、描边 `rgba(0,0,0,0.2)`、`pointer-events:none` |
+| 不跳页 | 点击后 `.page.active` 仍是 **homePage**，没有空页面 |
+| 自动消失 | 1.8 秒后 `show:false`、`opacity:0` |
+| 控制台 / `!important` | **0 error** / **0** |
+
+### 17.3 截图
+
+- 首页四个图标（含「交流」）：`home-talk.png`
+- 点击后的轻提示胶囊：`home-talk-hint.png`
+
+（脚本在 `%TEMP%\rraoe-29\talk_verify.py`；成品已复制到 `.screenshots/3.0/`。）

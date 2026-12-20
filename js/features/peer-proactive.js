@@ -4,6 +4,20 @@
 // 调度器负责：随机间隔、免打扰顺延、后台回来补一次、定时器清理。业务本身不碰这些。
 
 const PEER_ACTIVE_BEHAVIORS = {
+    //3.0 peer 主动发消息：15–60 分钟检查一次，命中后 25% 真的发；免打扰、忙线、单 timer 都走调度器
+    proactiveMessage: {
+        key: "proactiveMessage",
+        label: "peer 主动发消息",
+        minMs: 15 * 60 * 1000,
+        maxMs: 60 * 60 * 1000,
+        runRate: 0.25,
+        isBusy: function(){
+            return typeof isPeerCallBusy === "function" && isPeerCallBusy();//通话中先不发，等下次检查
+        },
+        run: function(){
+            return typeof runPeerProactiveBatch === "function" ? runPeerProactiveBatch() : false;
+        },
+    },
     incomingCall: {
         key: "incomingCall",
         label: "peer 来电",

@@ -204,6 +204,7 @@ async function maybeAppendSticker(){
 //2.6 batch = { id, notified }：这条批次的标识与「通知过没有」
 //2.70 batch.fragmentId 有值表示「这批是某块碎片的回复」：写 replyFragId、不生成引用
 async function runReplyBatch(items, batch){
+    const proactive = !!batch.proactive;//3.0 主动批次：只发内容，不附带表情 / emoji / 拍一拍
     if(items.length === 0){
         return;
     }
@@ -226,11 +227,17 @@ async function runReplyBatch(items, batch){
                 console.error("拍一拍渲染失败", error);
             }
         }else if(items[i].kind === "tarotCard"){
-            await drawTarotCard(items[i].value, batch.fragmentId);//正逆位仍由它自己 50% 决定
-            await maybeAppendSticker();//2.9 塔罗也算一条 peer 消息，后面独立掷一次表情
+            await drawTarotCard(items[i].value, batch.fragmentId, proactive);//正逆位仍由它自己 50% 决定
+            if(!proactive){
+                await maybeAppendSticker();//2.9 塔罗也算一条 peer 消息，后面独立掷一次表情
+            }
         }else{
-            //2.9 emoji 只改写文本本身：命中后拼在文字前或后，不新增消息类型
-            const peerMsg = { who:"peer",text:maybeDecorateEmoji(items[i].value), time:new Date().toLocaleString() };
+            //2.9 emoji 只改写文本本身：命中后拼在文字前或后，不新增消息类型；3.0 主动批次不改写
+            const text = proactive ? items[i].value : maybeDecorateEmoji(items[i].value);
+            const peerMsg = { who:"peer",text:text, time:new Date().toLocaleString() };
+            if(proactive){
+                peerMsg.proactive = true;//3.0 只有主动消息带标记，普通回复不写这个字段
+            }
             if(batch.fragmentId){
                 peerMsg.replyFragId = batch.fragmentId;//2.70 挂到碎片上
                 peerMsg.id = newPeerMessageId();//能单独定位，便于注释
@@ -247,7 +254,9 @@ async function runReplyBatch(items, batch){
             }catch(error){
                 console.error("消息渲染失败", error);//渲染出错要看得见，但不能连带吞掉下面的通知
             }
-            await maybeAppendSticker();//2.9 表情独立追加在这条消息之后，不改原消息
+            if(!proactive){
+                await maybeAppendSticker();//2.9 表情独立追加在这条消息之后，不改原消息
+            }
         }
         if(i === 0){
             notifyPeerBatchOnce(batch);//2.6 这一批的第一条真正落地：后台就通知一次，后续不再通知
@@ -275,6 +284,34 @@ function scheduleReplyBatch(items, fragmentId){
         hideTyping();//这一批最后一条落地（或出错）后收掉计数
     });
     return replyChain;
+}
+
+//3.0 peer 主动消息：内容池与普通回复完全共用 pickReplies（以后加雷诺曼 / 词典拼句只改那一处）
+//主动批次不追加表情包、不拼 emoji、不在批尾加拍一拍
+function scheduleProactiveBatch(items){
+    if(items.length === 0){
+        return replyChain;
+    }
+    const batch = { id:nextPeerBatchId(), notified:false, fragmentId:"", hasPat:false, proactive:true };
+    showTyping();
+    replyChain = replyChain.then(function(){
+        return runReplyBatch(items, batch);
+    }).catch(function(error){
+        console.error("主动消息批次失败",error);
+    }).then(function(){
+        hideTyping();
+    });
+    return replyChain;
+}
+
+//调度器入口：抽不到内容就返回 false 静默跳过（不弹提示、不发兜底句）
+function runPeerProactiveBatch(){
+    const items = pickReplies(pickReplyCount());
+    if(items.length === 0){
+        return false;
+    }
+    scheduleProactiveBatch(items);
+    return true;
 }
 
 //2.70 碎片回复：发完碎片立刻排一批，条数与延时沿用设置，但**不参与**「听 user 说完」的合并
@@ -365,7 +402,7 @@ document.getElementById("peerSend").addEventListener("click",function() {
 });
 //抽塔罗牌
 //2.70 fragmentId 可选：碎片的回复批次里抽到塔罗，也要挂到那块碎片上且不生成引用
-async function drawTarotCard(card,fragmentId) {
+async function drawTarotCard(card,fragmentId,proactive) {
     const picked = card||tarotDeck[Math.floor(Math.random()*tarotDeck.length)];
     const position = Math.random()<0.5 ? "正位":"逆位";
     const quote = fragmentId ? null : buildPeerQuote();//2.56.2 塔罗回复同样可能带引用
@@ -377,6 +414,9 @@ async function drawTarotCard(card,fragmentId) {
         note:"",
         time:new Date().toLocaleString()
     };
+    if(proactive){
+        tarotMsg.proactive = true;//3.0 主动批次抽到塔罗也留标记（渲染不带红心）
+    }
     if(fragmentId){
         tarotMsg.replyFragId = fragmentId;
         tarotMsg.id = newPeerMessageId();
