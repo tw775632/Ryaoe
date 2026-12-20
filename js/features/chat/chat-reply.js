@@ -41,13 +41,16 @@ function hideTyping(){
 }
 renderTypingState();//初始按常量渲染一次
 
-//从池子里抽 count 条：字卡（当前全部类型）和塔罗拼成一个池，同批不重复
+//从池子里抽 count 条：字卡（当前全部类型）、塔罗、雷诺曼拼成同一个池，同批不重复
 function pickReplies(count){
     const allWords = wordGroups.flatMap(function(group){
             return group.words;
             });
         const pool = allWords.map(function(w){ return {kind:"word",value:w};})
-        .concat(tarotDeck.map(function(c){ return {kind:"tarotCard",value:c};}));
+        .concat(tarotDeck.map(function(c){ return {kind:"tarotCard",value:c};}))
+        //3.1 雷诺曼与塔罗进同一个池，取法与洗牌完全一致；牌库没加载时自动跳过
+        .concat((typeof lenormandDeck !== "undefined" && Array.isArray(lenormandDeck) ? lenormandDeck : [])
+            .map(function(c){ return {kind:"lenormandCard",value:c};}));
     //洗牌：同一批不会抽到同一张；池子不够时按实际数量截断
     for(let i = pool.length - 1; i > 0; i--){
         const j = Math.floor(Math.random() * (i + 1));
@@ -73,6 +76,9 @@ function msgQuoteText(msg){
         return msg.text;
     }
     if(msg.cardName){
+        if(msg.deck === "lenormand"){//3.1 雷诺曼没有正逆位，引用文本用「序号.名称」
+            return (msg.number ? msg.number + "." : "") + msg.cardName;
+        }
         return msg.cardName + " · " + (msg.position || "");
     }
     return "";
@@ -226,8 +232,9 @@ async function runReplyBatch(items, batch){
             }catch(error){
                 console.error("拍一拍渲染失败", error);
             }
-        }else if(items[i].kind === "tarotCard"){
-            await drawTarotCard(items[i].value, batch.fragmentId, proactive);//正逆位仍由它自己 50% 决定
+        }else if(items[i].kind === "tarotCard" || items[i].kind === "lenormandCard"){
+            //3.1 塔罗与雷诺曼共用同一段落卡逻辑，只按 deck 区分字段与卡面；塔罗的正逆位仍由它自己 50% 决定
+            await drawDeckCard(items[i].value, items[i].kind === "lenormandCard" ? "lenormand" : "tarot", batch.fragmentId, proactive);
             if(!proactive){
                 await maybeAppendSticker();//2.9 塔罗也算一条 peer 消息，后面独立掷一次表情
             }
@@ -400,35 +407,47 @@ async function peerSendOne() {
 document.getElementById("peerSend").addEventListener("click",function() {
     peerSendOne();
 });
-//抽塔罗牌
-//2.70 fragmentId 可选：碎片的回复批次里抽到塔罗，也要挂到那块碎片上且不生成引用
-async function drawTarotCard(card,fragmentId,proactive) {
-    const picked = card||tarotDeck[Math.floor(Math.random()*tarotDeck.length)];
-    const position = Math.random()<0.5 ? "正位":"逆位";
-    const quote = fragmentId ? null : buildPeerQuote();//2.56.2 塔罗回复同样可能带引用
-    const tarotMsg = { 
+//抽一张卡：塔罗与雷诺曼共用这套落库 / 追加逻辑，只按 deck 写不同字段
+//2.70 fragmentId 可选：碎片的回复批次里抽到卡，也要挂到那块碎片上且不生成引用
+async function drawDeckCard(card, deck, fragmentId, proactive) {
+    const isLenormand = deck === "lenormand";
+    const source = isLenormand ? lenormandDeck : tarotDeck;
+    const picked = card || source[Math.floor(Math.random() * source.length)];
+    const quote = fragmentId ? null : buildPeerQuote();//2.56.2 卡牌回复同样可能带引用
+    const cardMsg = {
         who:"peer",
-        type:"tarotCard",
+        type:"tarotCard",//3.1 与塔罗同构：靠 deck 字段区分渲染，不新增消息类型
         cardName: picked.name,
-        position: position,
         note:"",
         time:new Date().toLocaleString()
     };
+    if(isLenormand){
+        cardMsg.deck = "lenormand";//3.1 雷诺曼固定正位，多带序号与内嵌扑克
+        cardMsg.number = picked.number;
+        cardMsg.playingCard = picked.playingCard;
+    }else{
+        cardMsg.position = Math.random() < 0.5 ? "正位" : "逆位";
+    }
     if(proactive){
-        tarotMsg.proactive = true;//3.0 主动批次抽到塔罗也留标记（渲染不带红心）
+        cardMsg.proactive = true;//3.0 主动批次抽到卡也留标记（渲染不带红心）
     }
     if(fragmentId){
-        tarotMsg.replyFragId = fragmentId;
-        tarotMsg.id = newPeerMessageId();
+        cardMsg.replyFragId = fragmentId;
+        cardMsg.id = newPeerMessageId();
     }
     if(quote){
-        tarotMsg.quote = quote;
+        cardMsg.quote = quote;
     }
-    messagesData.push(tarotMsg);
+    messagesData.push(cardMsg);
     await saveData("messages","all",messagesData);
     try{
-        appendMessage(tarotMsg);//2.9 只追加这一条，不再重绘全部历史消息
+        appendMessage(cardMsg);//2.9 只追加这一条，不再重绘全部历史消息
     }catch(error){
-        console.error("塔罗卡渲染失败", error);//同上：渲染异常不拖累这一批的通知
+        console.error(isLenormand ? "雷诺曼卡渲染失败" : "塔罗卡渲染失败", error);//同上：渲染异常不拖累这一批的通知
     }
+}
+
+//抽塔罗牌：保留原入口，内部转到共用的抽卡逻辑
+async function drawTarotCard(card,fragmentId,proactive) {
+    return drawDeckCard(card, "tarot", fragmentId, proactive);
 }

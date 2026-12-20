@@ -1357,6 +1357,45 @@
                 overflow-wrap: anywhere;
             }
 
+            /* 3.1 雷诺曼卡：3:4 中性卡，badge 换桃粉；塔罗的 9:16、紫 badge、注释心形都不受影响 */
+            #messages .msgLenormand {
+                aspect-ratio: var(--lenormand-aspect);
+                padding: 6px 4px;
+            }
+
+            #messages .msgLenormand .msgTarotInner {
+                gap: 5px;
+            }
+
+            #messages .msgLenormandBadge {
+                width: var(--lenormand-badge-size);
+                height: var(--lenormand-badge-size);
+                background: var(--lenormand-accent-bg);
+                color: var(--lenormand-accent);
+            }
+
+            #messages .msgLenormandBadge svg {
+                width: 14px;
+                height: 14px;
+            }
+
+            /* 第一行：内嵌扑克；第二行：序号.名称。两行都不换行，最长「22.十字路口」也能整行放下 */
+            #messages .msgLenormand .msgTarotName {
+                font-size: 11px;
+                font-weight: 400;
+                line-height: 1.2;
+                color: var(--text-muted);
+                white-space: nowrap;
+            }
+
+            #messages .msgLenormandName {
+                font-size: 12px;
+                font-weight: 600;
+                line-height: 1.25;
+                color: var(--text-strong);
+                white-space: nowrap;
+            }
+
             .inputMiniBtn {
                 padding: 4px 6px;
                 /* 表情包 / Recording：短按钮，窄屏也放得下 */

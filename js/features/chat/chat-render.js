@@ -119,21 +119,29 @@ function buildMsgItem(msg, state) {
         stack.appendChild(contentEl);
     } else if (msg.type === "tarotCard") {
         //塔罗：卡片形态；尺寸固定 90×160（9:16），不随消息区行高变化
+        //3.1 雷诺曼与塔罗同构：同一段渲染，靠 deck 切比例、badge 与文字行
+        const isLenormand = msg.deck === "lenormand";
         contentEl = document.createElement("div");
-        contentEl.className = "msgTarot";
+        contentEl.className = isLenormand ? "msgTarot msgLenormand" : "msgTarot";
         contentEl.style.width = "90px";
-        contentEl.style.height = "160px";
+        contentEl.style.height = isLenormand ? "120px" : "160px";
 
         const inner = document.createElement("div");
-        inner.className = "msgTarotInner" + (msg.position === "逆位" ? " reversed" : "");
-        const badge = document.createElement("div");//卡内紫色语义标记，图标由 hydrateIcons 填充
-        badge.className = "msgTarotBadge";
-        badge.setAttribute("data-icon", "galaxy");
+        inner.className = "msgTarotInner" + (isLenormand ? "" : (msg.position === "逆位" ? " reversed" : ""));//3.1 雷诺曼不做翻转
+        const badge = document.createElement("div");//卡内语义标记，图标由 hydrateIcons 填充
+        badge.className = isLenormand ? "msgTarotBadge msgLenormandBadge" : "msgTarotBadge";
+        badge.setAttribute("data-icon", isLenormand ? "sparkles" : "galaxy");
         inner.appendChild(badge);
         const nameLine = document.createElement("div");
         nameLine.className = "msgTarotName";
-        nameLine.textContent = msg.cardName;
+        nameLine.textContent = isLenormand ? (msg.playingCard || "") : msg.cardName;//3.1 雷诺曼第一行放内嵌扑克
         inner.appendChild(nameLine);
+        if (isLenormand) {
+            const subLine = document.createElement("div");
+            subLine.className = "msgLenormandName";//第二行：序号.名称
+            subLine.textContent = (msg.number ? msg.number + "." : "") + (msg.cardName || "");
+            inner.appendChild(subLine);
+        }
         contentEl.appendChild(inner);
 
         if (hasNote) {//有注释：右上角紫色心形，卡片不显示注释正文

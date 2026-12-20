@@ -147,6 +147,15 @@
     --tarot-badge-size: 34px;
     /* 卡宽 90 后按规格回 34：牌名 4 字仍单行、不截断 */
 
+    /* -- 3.1 雷诺曼卡（3:4 中性卡；badge 换桃粉，文字仍走中性灰阶） -- */
+    --lenormand-aspect: 3 / 4;
+    --lenormand-accent: #c9786f;
+    /* 桃粉前景：badge 里的 sparkles 图标 */
+    --lenormand-accent-bg: #f9dcd6;
+    /* badge 桃粉底：低饱和浅桃，不刺眼 */
+    --lenormand-badge-size: 28px;
+    /* 卡宽 90 后取 28：两行文字 + badge 在 120 高内排得下 */
+
     /* -- 2.53-A 主页面桌面网格 -- */
     --home-side: 16px;
     --home-icon-size: 65px;
