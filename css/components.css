@@ -392,10 +392,12 @@
                 margin-bottom: 12px;
                 padding: 12px;
                 min-height: var(--frag-card-min-height, 360px);
-                background: var(--frag-card-bg);
-                border: 1px solid var(--frag-card-border);
+                background: var(--surface);
+                /* 2.9 碎片主题色：卡片底改 surface */
+                border: 1px solid var(--fill);
                 border-radius: 8px;
-                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+                /* 2.9 四周淡淡阴影 */
             }
 
             .fragCardImage {
@@ -406,7 +408,8 @@
             }
 
             .fragCardImage.empty {
-                background: var(--frag-tag-bg);
+                background: var(--fill-subtle);
+                /* 2.9 空图占位：中性灰（原米色） */
             }
 
             .fragCardImage img {
@@ -440,8 +443,10 @@
 
             .fragCardTag {
                 font-size: 12px;
-                color: var(--frag-tag-color);
-                background: var(--frag-tag-bg);
+                color: var(--feature-fragment);
+                /* 2.9 标签文字走主题色 */
+                background: var(--feature-fragment-wash);
+                /* 2.9 标签底 10% 玫瑰 */
                 padding: 3px 8px;
                 border-radius: var(--frag-tag-radius);
             }
@@ -500,7 +505,8 @@
                 margin-top: 4px;
                 padding-top: 4px;
                 box-sizing: content-box;
-                border-top: 1px solid rgba(139, 126, 102, 0.18);
+                border-top: 1px solid var(--feature-fragment-tint);
+                /* 2.9 卡片中间分割线：20% 主题色 */
                 overflow: hidden;
                 font-size: 12px;
                 line-height: 1.4;

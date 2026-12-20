@@ -485,7 +485,8 @@ function clearFragmentsPickedImage() {
         return;
     }
     box.classList.remove("hasImage");
-    box.textContent = "点击添加图片";
+    box.innerHTML = '<span class="btnIcon" data-icon="image"></span>';//2.9 占位恢复成 image 图标
+    hydrateIcons(box);
 }
 
 //选完图：非图片 / 读图失败都静默忽略；成功后压进 images 仓库并立刻显示预览

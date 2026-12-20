@@ -51,9 +51,29 @@ function buildQuestionStatusBody(msg){
         body.appendChild(line);
         body.appendChild(buildQuestionScoreRow(result.score));//选中的那个反色
     }else{
+        const picked = Array.isArray(result.picked) ? result.picked : [];
+        const options = Array.isArray(msg.questionOptions) ? msg.questionOptions : [];
+        if(options.length > 0){
+            //2.9 选项卡：字母 badge（A→Z）+ 10px 间距 + 选项文本；选中的 badge 反色
+            const list = document.createElement("div");
+            list.className = "questionOptionList";
+            options.forEach(function(option, index){
+                const row = document.createElement("div");
+                row.className = "questionOption" + (picked.indexOf(option) >= 0 ? " selected" : "");
+                const badge = document.createElement("span");
+                badge.className = "questionOptionBadge";
+                badge.textContent = String.fromCharCode(65 + (index % 26));
+                const optionText = document.createElement("span");
+                optionText.className = "questionOptionText";
+                optionText.textContent = option;
+                row.appendChild(badge);
+                row.appendChild(optionText);
+                list.appendChild(row);
+            });
+            body.appendChild(list);
+        }
         const line = document.createElement("div");
         line.className = "msgQuestionAnswer";
-        const picked = Array.isArray(result.picked) ? result.picked : [];
         line.textContent = displayNameOf("peer") + "：" + picked.join("、");
         body.appendChild(line);
     }
@@ -134,13 +154,14 @@ async function sendQuestionMessage(){
 
 /* ---------- 到点出结果 ---------- */
 
-//选择题：随机抽 X 个不重复选项；打分题：随机 1–10
+//2.9 选择题：在 1~X 里随机取条数（含 1 和 X），再随机抽不重复选项；选项少于 X 时取全部
 function buildQuestionResult(msg){
     if(msg.questionMode === QUESTION_MODE_SCORE){
         return { score: 1 + Math.floor(Math.random() * 10) };
     }
     const pool = Array.isArray(msg.questionOptions) ? msg.questionOptions.slice() : [];
-    const take = Math.min(Math.max(1, msg.questionMaxPick || 1), pool.length);
+    const cap = Math.max(1, msg.questionMaxPick || 1);
+    const take = pool.length <= cap ? pool.length : 1 + Math.floor(Math.random() * cap);
     const picked = [];
     while(picked.length < take && pool.length > 0){
         const index = Math.floor(Math.random() * pool.length);

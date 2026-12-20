@@ -3,7 +3,7 @@ const ICONS = {
         //主页面
 "house-heart": ` 
     <svg xmlns="http://www.w3.org/2000/svg" 
-    width="1em" height="24" 
+    width="1em" height="1em" 
     viewBox="0 0 24 24" 
     fill="none" 
     stroke="currentColor"
@@ -171,19 +171,54 @@ const ICONS = {
 `,
 "lens":`
  <svg xmlns="http://www.w3.org/2000/svg" 
- width="24" height="24" 
+ width="1em" 
+ height="1em" 
  viewBox="0 0 24 24" 
  fill="none" 
  stroke="currentColor" 
  stroke-width="2" 
  stroke-linecap="round" 
  stroke-linejoin="round" >
- <path d="M15.725 7.296h.01"/>
- <path d="M6 12a6 6 0 0 1 6-6"/>
- <circle cx="12" cy="12" r="10"/>
+ <circle class="lens-fill" cx="12" cy="12" r="10" fill="none" stroke="none"/>
+ <circle class="lens-ring" cx="12" cy="12" r="10"/>
+ <g class="lens-glint">
+  <path d="M15.725 7.296h.01"/>
+  <path d="M6 12a6 6 0 0 1 6-6"/>
+ </g>
  </svg>   
 `,
-//字卡编辑页面
+
+"component":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/>
+    <path d="M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z"/>
+    <path d="M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z"/>
+    <path d="M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/>
+    </svg>
+`,
+"square-sparkles":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M15.41 2.49a.6.6 0 0 1 1.18 0l.63 3.334a1.2 1.2 0 0 0 .956.955l3.334.631a.6.6 0 0 1 0 1.18l-3.334.63a1.2 1.2 0 0 0-.955.956l-.631 3.334a.6.6 0 0 1-1.18 0l-.63-3.334a1.2 1.2 0 0 0-.956-.955L10.49 8.59a.6.6 0 0 1 0-1.18l3.334-.63a1.2 1.2 0 0 0 .955-.956z"/>
+    <path d="M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6"/>
+    <path d="M9 13v4"/>
+    </svg>
+`,
         //X
 "X": `
     <svg xmlns="http://www.w3.org/2000/svg" 
