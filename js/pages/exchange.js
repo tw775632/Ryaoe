@@ -3,6 +3,8 @@
 const READING_KIND_CARDS = "cards";
 const READING_KIND_FORGE = "forge";
 let recordDetailId = "";//详情页当前看的是哪一条
+let recordNoteEditing = false;//3.1 注释编辑态：每条右侧出现 pen-line
+let recordNoteEditIndex = -1;//正在编辑注释的那一条（-1 表示没在编辑）
 
 //懒加载：与信件 / 碎片同一套，读过就不再回库
 async function loadReadingsOnce(){
@@ -92,6 +94,9 @@ function renderRecordList(kind,listBox){
         card.appendChild(time);
         card.addEventListener("click",function(){
             recordDetailId = record.id;
+            recordNoteEditing = false;//每次从列表进详情都退出注释编辑态
+            recordNoteEditIndex = -1;
+            document.getElementById("recordDetailNoteBtn").classList.remove("is-on");
             showPage("recordDetailPage");
         });
         listBox.appendChild(card);
@@ -142,21 +147,86 @@ function renderRecordDetail(){
         card.appendChild(deckLine);
     }
 
-    (record.items || []).forEach(function(item){
+    (record.items || []).forEach(function(item, index){
         const row = document.createElement("div");
         row.className = "recordDetailItem";
+        const head = document.createElement("div");
+        head.className = "recordDetailItemHead";
         const question = document.createElement("div");
         question.className = "recordDetailQuestion";
         question.textContent = item.question || "（未填写问题）";
+        head.appendChild(question);
+        if(recordNoteEditing){//编辑态：每条最右侧一个 pen-line
+            const pen = document.createElement("button");
+            pen.type = "button";
+            pen.className = "recordNotePen";
+            pen.dataset.icon = "pen-line";
+            pen.setAttribute("aria-label", "编辑注释");
+            pen.title = "编辑注释";
+            pen.addEventListener("click",function(){
+                recordNoteEditIndex = (recordNoteEditIndex === index) ? -1 : index;
+                renderRecordDetail();
+            });
+            head.appendChild(pen);
+        }
+        row.appendChild(head);
         const result = document.createElement("div");
         result.className = "recordDetailResult";
         result.textContent = item.result || "未完成";
-        row.appendChild(question);
         row.appendChild(result);
+
+        if(recordNoteEditIndex === index){//正在改这条：输入框 + 确认 / 取消
+            const edit = document.createElement("div");
+            edit.className = "recordNoteEdit";
+            const input = document.createElement("input");
+            input.type = "text";
+            input.className = "recordNoteInput";
+            input.placeholder = "写点注释";
+            input.value = item.note || "";//已存在的注释带出原文
+            const ok = document.createElement("button");
+            ok.type = "button";
+            ok.className = "recordNoteOk";
+            ok.textContent = "确认";
+            const cancel = document.createElement("button");
+            cancel.type = "button";
+            cancel.className = "recordNoteCancel";
+            cancel.textContent = "取消";
+            ok.addEventListener("click",function(){
+                saveRecordNote(item,input.value);
+            });
+            cancel.addEventListener("click",function(){
+                recordNoteEditIndex = -1;
+                renderRecordDetail();
+            });
+            edit.appendChild(input);
+            edit.appendChild(ok);
+            edit.appendChild(cancel);
+            row.appendChild(edit);
+        }else if(item.note){//固定显示一行灰色注释
+            const note = document.createElement("div");
+            note.className = "recordNoteText";
+            note.textContent = item.note;
+            row.appendChild(note);
+        }
         card.appendChild(row);
     });
 
     body.appendChild(card);
+    hydrateIcons(body);
+    checkIcons();
+}
+
+//确认注释：写进该条 item 的 note，整份记录重新落库（空内容按删除处理）
+async function saveRecordNote(item, value){
+    const text = String(value || "").trim();
+    if(text === ""){
+        delete item.note;
+    }else{
+        item.note = text;
+    }
+    await saveReadings();
+    recordNoteEditIndex = -1;
+    renderRecordDetail();
 }
 
 /* ---------- 页签与页面跳转 ---------- */
@@ -202,5 +272,15 @@ document.getElementById("recordsBackBtn").addEventListener("click",function(){
     showPage("exchangePage");
 });
 document.getElementById("recordDetailBackBtn").addEventListener("click",function(){
+    recordNoteEditing = false;
+    recordNoteEditIndex = -1;
+    document.getElementById("recordDetailNoteBtn").classList.remove("is-on");
     showPage("recordsPage");
+});
+//注释编辑态开关：进编辑态后每条右侧出现 pen-line
+document.getElementById("recordDetailNoteBtn").addEventListener("click",function(){
+    recordNoteEditing = !recordNoteEditing;
+    recordNoteEditIndex = -1;
+    this.classList.toggle("is-on",recordNoteEditing);
+    renderRecordDetail();
 });

@@ -32,6 +32,7 @@ await loadFragmentsOnce();//2.575 启动就补读时光碎片，之后导出 / �
     if(userNoteCleaned){
         await saveData("messages","all",messagesData);
     }
+    markMessagesReady();//3.1 消息已读完：启动窗口里的提问可以安全入内存并落库了
     //read settings
     const savedSettings = await loadData("settings","all");
             appSettings = normalizeSettings(savedSettings);

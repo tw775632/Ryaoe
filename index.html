@@ -178,8 +178,10 @@
                 <div id="exchangeCardsView" class="exchangeView active"><!--卡牌传讯视图-->
                     <div id="cardsStage"><!--放大方框：右上角两个牌库 badge + 牌堆 / 抽牌展示-->
                         <div id="cardsDeckSwitch">
-                            <button class="cardsDeckBadge active" type="button" data-deck="tarot">塔罗</button>
-                            <button class="cardsDeckBadge" type="button" data-deck="lenormand">雷诺曼</button>
+                            <button class="cardsDeckBadge active" type="button" data-deck="tarot" title="塔罗"
+                                aria-label="塔罗"><span class="btnIcon" data-icon="galaxy"></span></button>
+                            <button class="cardsDeckBadge" type="button" data-deck="lenormand" title="雷诺曼"
+                                aria-label="雷诺曼"><span class="btnIcon" data-icon="sparkles"></span></button>
                         </div>
                         <div id="cardsStageHint">点下方卡框开始抽牌</div>
                         <div id="cardsPile" class="cardsPile"></div><!--牌堆：横向滑动 + 居中吸附选牌-->
@@ -237,7 +239,8 @@
                     <button id="recordDetailBackBtn" class="iconOnlyBtn" type="button" aria-label="返回记录"><span
                             class="btnIcon" data-icon="arrow-left"></span></button>
                     <div class="exchangeSubTitle">详情</div>
-                    <span aria-hidden="true"></span>
+                    <button id="recordDetailNoteBtn" class="btn-icon" type="button" aria-label="注释" title="注释"><span
+                            class="btnIcon" data-icon="pencil"></span></button><!--3.1 注释编辑态开关-->
                 </div>
                 <div id="recordDetailBody"></div>
             </div>

@@ -24,9 +24,10 @@ function createMissingStores(db){
 
 //open the database
 //version 可选：发现仓库缺失时用 db.version + 1 再开一次，确保补建
+let dbOpenPromise = null;//3.1 最近一次 openDB 的 promise：写库前用它等库就绪
 function openDB(version) {
     const targetVersion = typeof version === "number" ? version : DB_VERSION;
-    return new Promise(function(resolve,reject){
+    const promise = new Promise(function(resolve,reject){
         const request = indexedDB.open("chatAppDB",targetVersion);
 
         request.onupgradeneeded = function(event){
@@ -54,28 +55,51 @@ function openDB(version) {
             alert("请关闭其他标签页后刷新本页面");//tell the promise that the database open failed
         };
     });
+    dbOpenPromise = promise;
+    return promise;
+}
+
+//3.1 写库前先确认库就绪：启动窗口 / 补建仓库的重开窗口里 dbInstance 还是 null，
+//早先 saveData 会「仓库不存在，写入已跳过」直接 resolve，提问卡片就这样只留在内存里，刷新即丢
+async function ensureDatabaseReady(){
+    if(dbInstance){
+        return true;
+    }
+    if(dbOpenPromise){
+        try{
+            await dbOpenPromise;
+        }catch(error){
+            console.warn("数据库打开失败，本次写入无法落库", error);
+        }
+    }
+    return !!dbInstance;
 }
 //仓库是否存在：迁移前先问一句，不存在的仓库写不进去，别动数据也别删旧字段
 function hasStore(storeName){
     return !!dbInstance && dbInstance.objectStoreNames.contains(storeName);
 }
 //save :object store\key\value
-function saveData(storeName,key,value){
+//3.1 改成 async：先等库就绪再写，避免启动窗口里静默丢写
+async function saveData(storeName,key,value){
+    await ensureDatabaseReady();
+    if(!hasStore(storeName)){
+        console.warn("仓库不存在，写入已跳过：" + storeName);//别静默吞掉，否则迁移会反复重跑
+        return;
+    }
     return new Promise(function(resolve,reject){
-        if(!hasStore(storeName)){
-            console.warn("仓库不存在，写入已跳过：" + storeName);//别静默吞掉，否则迁移会反复重跑
-            resolve();
-            return;
-        }
         try{
             const tx = dbInstance.transaction(storeName,"readwrite");//start a transaction,readwrite mode
             const store = tx.objectStore(storeName);//get the object store
             const req = store.put(value,key);
             req.onsuccess = function(){resolve();};
-            req.onerror = function(){reject(req.error);};
+            req.onerror = function(){
+                console.error("写库失败：" + storeName, req.error);
+                resolve();//保持既有契约：不抛给调用方
+            };
         }catch(error){
+            console.error("写库异常：" + storeName, error);
             resolve();
-        }   
+        }
     });
 }
 //2.68 删一条记录：images 这种一次性内容用；仓库不存在或出错都静默完成，风格与 saveData 一致

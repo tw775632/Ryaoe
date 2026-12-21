@@ -28,6 +28,28 @@ let wordGroups = [
 ];
 
 let messagesData = [];//消息数据
+//3.1 消息库读完的标志：启动瞬间产生的提问要等这一刻再入内存，
+//否则会被「从库里读到的旧数组」覆盖，出现「问完刷新就没了」
+let messagesReady = false;
+let messagesReadyResolve = null;
+const messagesReadyPromise = new Promise(function(resolve){ messagesReadyResolve = resolve; });
+function markMessagesReady(){
+    messagesReady = true;
+    if(messagesReadyResolve){
+        messagesReadyResolve();
+    }
+}
+//最多等 4 秒：库打不开时也别把提问按钮卡死
+async function waitMessagesReady(){
+    if(messagesReady){
+        return true;
+    }
+    await Promise.race([
+        messagesReadyPromise,
+        new Promise(function(resolve){ setTimeout(resolve,4000); }),
+    ]);
+    return messagesReady;
+}
 //2.58 媒体仓库：图片/表情包单独存（数组放在 media 仓库的 all 键下，和 messages 等保持一致）
 const MEDIA_KIND_IMAGE = "image";
 const MEDIA_KIND_STICKER = "sticker";

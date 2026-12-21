@@ -4323,13 +4323,14 @@
 
             /* ---- 顶部放大方框：宽度约等于弹窗、高约页面 1/4、固定不滚 ---- */
             #forgeStage,
+            /* 3.1 抽卡方框比刀装方框高 10px：塔罗选中态抬高 10px 后仍不顶到框沿 */
             #cardsStage {
                 flex: 0 0 auto;
                 position: relative;
                 width: calc(100% - 20px);
                 max-width: 338px;
-                height: 25%;
-                min-height: 140px;
+                height: calc(25% + 10px);
+                min-height: 150px;
                 margin: 2px auto 10px;
                 box-sizing: border-box;
                 overflow: hidden;
@@ -4549,11 +4550,19 @@
                 min-width: 54px;
                 height: 26px;
                 padding: 0 8px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
                 border: 1px solid transparent;
                 border-radius: var(--radius-pill);
                 font-size: var(--font-11);
                 cursor: pointer;
                 -webkit-tap-highlight-color: transparent;
+            }
+
+            .cardsDeckBadge svg {
+                width: 14px;
+                height: 14px;
             }
 
             .cardsDeckBadge[data-deck="tarot"] {
@@ -4928,6 +4937,81 @@
 
             .recordDetailResult {
                 margin-top: 4px;
+                font-size: var(--font-12);
+                line-height: 1.5;
+                color: var(--text-muted);
+            }
+
+            /* ---- 3.1 记录详情：注释 ---- */
+            #recordDetailNoteBtn.is-on {
+                border-color: var(--text-strong);
+                color: var(--text-strong);
+            }
+
+            .recordDetailItemHead {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .recordDetailItemHead .recordDetailQuestion {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .recordNotePen {
+                flex: 0 0 auto;
+                width: 26px;
+                height: 26px;
+                padding: 0;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border: 1px solid var(--fill);
+                border-radius: 50%;
+                background: var(--surface);
+                color: var(--text-muted);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .recordNotePen svg {
+                width: 13px;
+                height: 13px;
+            }
+
+            .recordNoteEdit {
+                display: flex;
+                gap: 6px;
+                margin-top: 6px;
+            }
+
+            .recordNoteInput {
+                flex: 1;
+                min-width: 0;
+                padding: 6px 8px;
+                border: 1px solid var(--fill-strong);
+                border-radius: var(--radius-sm);
+                background: var(--surface);
+                color: var(--text-strong);
+                font-size: var(--font-12);
+            }
+
+            .recordNoteOk,
+            .recordNoteCancel {
+                flex: 0 0 auto;
+                min-height: 30px;
+                padding: 0 10px;
+                border: 1px solid var(--fill);
+                border-radius: var(--radius-sm);
+                background: var(--surface);
+                color: var(--text-strong);
+                font-size: var(--font-12);
+                cursor: pointer;
+            }
+
+            .recordNoteText {
+                margin-top: 6px;
                 font-size: var(--font-12);
                 line-height: 1.5;
                 color: var(--text-muted);

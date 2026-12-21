@@ -145,6 +145,8 @@ async function sendQuestionMessage(){
         questionResult:null//初始为空，到点再写
     };
 
+    //3.1 等消息库读完再入内存：启动窗口里直接 push 会被随后读到的旧数组覆盖
+    await waitMessagesReady();
     messagesData.push(msg);
     await saveData("messages","all",messagesData);
     renderMessages();

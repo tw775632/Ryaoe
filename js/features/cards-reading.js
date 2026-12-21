@@ -10,7 +10,7 @@ let cardsCenterIndex = -1;          //牌堆里当前居中的那张（从 0 起
 
 //卡背与牌堆的两个可调数字：宽、间距；高度按牌种比例换算
 const CARDS_BACK = { w:78, gap:12, tarotH:139, lenormandH:104 };
-const CARDS_HOLD_MS = 2000;         //抽出后放大展示时长
+const CARDS_HOLD_MS = 1200;         //抽出后放大展示时长
 const CARDS_LEAVE_MS = 380;         //平移消失时长
 
 function cardsWait(ms){
@@ -153,7 +153,7 @@ function renderCardsPile(){
         seq.textContent = card.seq;
         const icon = document.createElement("span");
         icon.className = "btnIcon";
-        icon.dataset.icon = "square-sparkles";
+        icon.dataset.icon = cardsDeck === "lenormand" ? "sparkles" : "galaxy";//牌背符号与牌种 badge 一致
         item.appendChild(seq);
         item.appendChild(icon);
         item.addEventListener("click",function(){
