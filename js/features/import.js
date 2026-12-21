@@ -42,6 +42,7 @@ document.getElementById("importFile").addEventListener("change", async function 
             fragments: { imported: false, count: 0 },
             letters: { imported: false, count: 0 },//2.576 信件：导入了几封
             pats: { imported: false, count: 0, groups: 0 },//2.9 拍一拍
+            readings: { imported: false, count: 0 },//3.1 交流记录
             settings: false,
         };
 
@@ -269,6 +270,39 @@ if(Array.isArray(data.fragments) && data.fragments.length > 0){
                 }
             }
         }
+        //3.1 交流记录：按 id 去重合并进内存 readingsData，再整份落库（readings 仓库的 "all" 键）
+        if (Array.isArray(data.readings) && data.readings.length > 0) {
+            await loadReadingsOnce();
+            let readingAdded = 0;
+            data.readings.forEach(function (item) {
+                if (!item || typeof item !== "object") {
+                    return;
+                }
+                const exist = readingsData.some(function (old) {
+                    return old && old.id === item.id;
+                });
+                if (exist) {
+                    return;
+                }
+                readingsData.push({
+                    id: item.id || newReadingId(),
+                    kind: item.kind === READING_KIND_CARDS ? READING_KIND_CARDS : READING_KIND_FORGE,
+                    title: String(item.title || "").trim() || "未命名记录",
+                    items: Array.isArray(item.items) ? item.items : [],
+                    time: item.time || ""
+                });
+                readingAdded++;
+            });
+            if (readingAdded > 0) {
+                await saveReadings();
+                importSummary.readings.imported = true;
+                importSummary.readings.count = readingAdded;
+                const recordsPage = document.getElementById("recordsPage");
+                if (recordsPage && recordsPage.classList.contains("active")) {
+                    await renderRecordsPage();
+                }
+            }
+        }
         //2.574 导入后同样走一次头像迁移：旧备份里头像只在 images 里，复制进 media 才能按 id 取
         //迁移只复制不删原数据，不导备份；这些文件里没有 media 时头像会回退 images
         await migrateAvatars();
@@ -490,6 +524,12 @@ function renderImportAllStat(summary) {
     if (summary.pats && summary.pats.imported) {//2.9 拍一拍
         const line = document.createElement("p");
         line.textContent = "拍一拍：导入 " + summary.pats.count + " 条，分组 " + summary.pats.groups + " 个";
+        box.appendChild(line);
+    }
+
+    if (summary.readings && summary.readings.imported) {//3.1 交流记录
+        const line = document.createElement("p");
+        line.textContent = "交流记录：导入 " + summary.readings.count + " 条";
         box.appendChild(line);
     }
 

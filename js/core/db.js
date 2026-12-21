@@ -9,9 +9,10 @@ let dbInstance = null;
 //9：添加了pats仓库（拍一拍文案）
 //10：修复「版本号已经是 9 但 pats 仓库缺失」的库：写入被静默跳过，拍一拍刷新后消失
 //11：新增 emojis 仓库（自定义 emoji 库），只补建仓库，不动既有数据
-const DB_VERSION = 11;
+//12：新增 readings 仓库（3.1 交流记录：刀装问答 / 卡牌传讯），同样只补建、不动既有数据
+const DB_VERSION = 12;
 //所有必须存在的仓库：升级时只补缺的，不动已有数据
-const DB_STORES = ["messages","collections","diaries","images","settings","letters","media","audios","fragments","pats","emojis"];
+const DB_STORES = ["messages","collections","diaries","images","settings","letters","media","audios","fragments","pats","emojis","readings"];
 
 function createMissingStores(db){
     DB_STORES.forEach(function(name){

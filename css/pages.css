@@ -1297,8 +1297,9 @@
                 resize: none;
             }
 
-            /* 2.53 塔罗消息：中性卡片，不再套气泡（2026-12-19 去紫底 / 紫边，紫色只留 badge） */
-            #messages .msgTarot {
+            /* 2.53 塔罗消息：中性卡片，不再套气泡（2026-12-19 去紫底 / 紫边，紫色只留 badge）
+               3.1 卡面同时被卡牌传讯的小卡框复用，故不再限定 #messages 作用域 */
+            .msgTarot {
                 flex: 0 0 auto;
                 position: relative;
                 /* 右上角心形标记定位 */
@@ -1315,7 +1316,7 @@
                 padding: 8px 6px;
             }
 
-            #messages .msgTarotInner {
+            .msgTarotInner {
                 width: 100%;
                 height: 100%;
                 display: flex;
@@ -1326,13 +1327,13 @@
                 text-align: center;
             }
 
-            #messages .msgTarotInner.reversed {
+            .msgTarotInner.reversed {
                 transform: rotate(180deg);
                 /* 逆位：整卡内容倒置，容器占位不变 */
             }
 
             /* 卡内唯一保留紫色的语义标记：galaxy 圆 badge */
-            #messages .msgTarotBadge {
+            .msgTarotBadge {
                 width: var(--tarot-badge-size);
                 height: var(--tarot-badge-size);
                 flex-shrink: 0;
@@ -1343,13 +1344,13 @@
                 place-items: center;
             }
 
-            #messages .msgTarotBadge svg {
+            .msgTarotBadge svg {
                 width: 16px;
                 height: 16px;
                 stroke-width: 1.8;
             }
 
-            #messages .msgTarotName {
+            .msgTarotName {
                 font-size: var(--font-13);
                 font-weight: 600;
                 line-height: 1.35;
@@ -1358,29 +1359,29 @@
             }
 
             /* 3.1 雷诺曼卡：3:4 中性卡，badge 换桃粉；塔罗的 9:16、紫 badge、注释心形都不受影响 */
-            #messages .msgLenormand {
+            .msgLenormand {
                 aspect-ratio: var(--lenormand-aspect);
                 padding: 6px 4px;
             }
 
-            #messages .msgLenormand .msgTarotInner {
+            .msgLenormand .msgTarotInner {
                 gap: 5px;
             }
 
-            #messages .msgLenormandBadge {
+            .msgLenormandBadge {
                 width: var(--lenormand-badge-size);
                 height: var(--lenormand-badge-size);
                 background: var(--lenormand-accent-bg);
                 color: var(--lenormand-accent);
             }
 
-            #messages .msgLenormandBadge svg {
+            .msgLenormandBadge svg {
                 width: 14px;
                 height: 14px;
             }
 
             /* 第一行：内嵌扑克；第二行：序号.名称。两行都不换行，最长「22.十字路口」也能整行放下 */
-            #messages .msgLenormand .msgTarotName {
+            .msgLenormand .msgTarotName {
                 font-size: 11px;
                 font-weight: 400;
                 line-height: 1.2;
@@ -1388,7 +1389,7 @@
                 white-space: nowrap;
             }
 
-            #messages .msgLenormandName {
+            .msgLenormandName {
                 font-size: 12px;
                 font-weight: 600;
                 line-height: 1.25;
@@ -4220,4 +4221,725 @@
                 line-height: 1.4;
                 color: var(--frag-tag-color);
                 white-space: nowrap;
+            }
+
+            /* ================================================================
+               3.1 交流：主页 / 刀装问答 / 卡牌传讯 / 记录 / 详情
+               中性灰底 + 既有 token，不引入新主题色（只有牌库 badge 用塔罗紫与雷诺曼桃粉）
+               ================================================================ */
+
+            #exchangePage,
+            #recordsPage,
+            #recordDetailPage {
+                background: var(--surface-sunken);
+            }
+
+            #exchangePage.active,
+            #recordsPage.active,
+            #recordDetailPage.active {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            /* ---- 交流主页顶栏：返回 / 两个页签 / 圆形白底详情键 ---- */
+            #exchangeHeader {
+                flex: 0 0 auto;
+                display: grid;
+                grid-template-columns: 40px 1fr 40px;
+                align-items: center;
+                gap: 8px;
+                padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+            }
+
+            /* 页签：默认白底黑字，选中反色成黑底白字（同信件的寄出 / 收到） */
+            #exchangeTabs {
+                display: flex;
+                gap: 6px;
+                min-width: 0;
+            }
+
+            .exchangeTab {
+                flex: 1;
+                min-height: 34px;
+                border: 1px solid var(--fill);
+                border-radius: 6px;
+                background: var(--surface);
+                color: var(--text-strong);
+                font-size: var(--font-13);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .exchangeTab.active {
+                background: var(--text-strong);
+                color: #FFFFFF;
+                border-color: var(--text-strong);
+            }
+
+            /* 两个视图：切换只换这一块，顶栏不动 */
+            .exchangeView {
+                display: none;
+                flex: 1;
+                min-height: 0;
+                flex-direction: column;
+            }
+
+            .exchangeView.active {
+                display: flex;
+            }
+
+            #exchangeRecordsBtn {
+                flex: 0 0 auto;
+                justify-self: end;
+            }
+
+            /* 返回键：与查找页同一套，去掉按钮默认灰底与描边 */
+            #exchangeHeader .iconOnlyBtn,
+            .exchangeSubHeader .iconOnlyBtn {
+                border: none;
+                background: transparent;
+            }
+
+            /* ---- 子页顶栏：返回 / 居中标题 / 右侧占位 ---- */
+            .exchangeSubHeader {
+                flex: 0 0 auto;
+                display: grid;
+                grid-template-columns: 40px 1fr 40px;
+                align-items: center;
+                gap: 8px;
+                padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+            }
+
+            .exchangeSubTitle {
+                min-width: 0;
+                text-align: center;
+                font-size: var(--font-14);
+                color: var(--text-strong);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            /* ---- 顶部放大方框：宽度约等于弹窗、高约页面 1/4、固定不滚 ---- */
+            #forgeStage,
+            #cardsStage {
+                flex: 0 0 auto;
+                position: relative;
+                width: calc(100% - 20px);
+                max-width: 338px;
+                height: 25%;
+                min-height: 140px;
+                margin: 2px auto 10px;
+                box-sizing: border-box;
+                overflow: hidden;
+                border: 1px solid var(--color-border);
+                border-radius: var(--radius-lg);
+                background: var(--surface);
+                box-shadow: var(--tarot-shadow);
+            }
+
+            /* 光闪过：一条斜向白光扫过一次，动画结束即完全透明 */
+            #forgeStageFlash {
+                position: absolute;
+                left: 0;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                pointer-events: none;
+            }
+
+            #forgeStageFlash::before {
+                content: "";
+                position: absolute;
+                top: -60%;
+                left: -70%;
+                width: 45%;
+                height: 220%;
+                background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+                transform: rotate(16deg);
+                opacity: 0;
+            }
+
+            #forgeStageFlash.run::before {
+                animation: forgeFlash 0.55s ease-out;
+            }
+
+            @keyframes forgeFlash {
+                0% {
+                    opacity: 0;
+                    left: -70%;
+                }
+
+                35% {
+                    opacity: 1;
+                }
+
+                100% {
+                    opacity: 0;
+                    left: 120%;
+                }
+            }
+
+            /* lens：外圈中性、高光白色，只有 lens-fill 会被 JS 上色 */
+            .forgeLens {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                width: 84px;
+                height: 84px;
+                margin: -42px 0 0 -42px;
+                color: var(--fill-strong);
+                opacity: 0;
+                transform: scale(0.7);
+                transition: opacity 0.26s ease, transform 0.26s ease;
+            }
+
+            .forgeLens.show {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            .forgeLens .btnIcon {
+                width: 100%;
+                height: 100%;
+                font-size: 84px;
+            }
+
+            .forgeLens .lens-fill {
+                transition: fill 0.35s ease;
+            }
+
+            /* 3.1 外圈调细：只作用于刀装问答这一处，全局 lens 的描边不动 */
+            .forgeLens .lens-ring {
+                stroke-width: 1.2;
+            }
+
+            .forgeLens .lens-glint {
+                stroke: #FFFFFF;
+            }
+
+            #forgeStageHint {
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: 12px;
+                text-align: center;
+                font-size: var(--font-11);
+                color: var(--text-faint);
+                transition: opacity 0.2s ease;
+            }
+
+            #forgeStage.forging #forgeStageHint,
+            #forgeStage.settled #forgeStageHint {
+                opacity: 0;
+            }
+
+            /* ---- 刀装问答滚动区 ---- */
+            #forgeScroll {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                padding: 0 10px calc(16px + env(safe-area-inset-bottom));
+                box-sizing: border-box;
+            }
+
+            .forgeBox {
+                margin-bottom: 10px;
+                padding: 10px;
+                border: 1px solid var(--fill);
+                border-radius: var(--radius-md);
+                background: var(--surface);
+            }
+
+            .forgeBoxHead {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .forgeBoxIndex {
+                flex: 0 0 auto;
+                font-size: var(--font-13);
+                color: var(--text-muted);
+            }
+
+            .forgeBoxInput {
+                flex: 1;
+                min-width: 0;
+                box-sizing: border-box;
+                padding: 8px 10px;
+                border: 1px solid var(--fill-strong);
+                border-radius: var(--radius-sm);
+                background: var(--surface);
+                color: var(--text-strong);
+                font-size: var(--font-13);
+            }
+
+            .forgeDrawBtn {
+                width: 100%;
+                min-height: 38px;
+                margin-top: 8px;
+                border: 1px solid var(--fill-strong);
+                border-radius: var(--radius-sm);
+                background: var(--surface);
+                color: var(--text-strong);
+                font-size: var(--font-13);
+                font-weight: 400;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            /* 出结果后只改字号与字重，文字保持中性；颜色只出现在 lens 上 */
+            .forgeDrawBtn.is-done {
+                font-size: var(--font-14);
+                font-weight: 600;
+            }
+
+            .forgeDrawBtn.is-running,
+            .forgeDrawBtn.is-locked {
+                cursor: default;
+            }
+
+            .forgeDrawBtn.is-running {
+                color: var(--text-muted);
+            }
+
+            /* ---- 虚线「增加…」与白色「保存记录」：卡牌传讯与刀装问答共用 ---- */
+            .exchangeDashedBtn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                width: 100%;
+                min-height: 44px;
+                margin-bottom: 12px;
+                border: 1px dashed var(--fill-strong);
+                border-radius: var(--radius-md);
+                background: transparent;
+                color: var(--text-muted);
+                font-size: var(--font-13);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .exchangePrimaryBtn {
+                width: 100%;
+                min-height: 44px;
+                border: 1px solid var(--fill);
+                border-radius: var(--radius-md);
+                background: var(--surface);
+                color: var(--text-strong);
+                font-size: var(--font-14);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            /* ---- 卡牌传讯：牌库 badge / 总问题 / 抽牌方框 ---- */
+            #cardsDeckSwitch {
+                position: absolute;
+                top: 8px;
+                right: 8px;
+                display: flex;
+                gap: 6px;
+                z-index: 2;
+            }
+
+            .cardsDeckBadge {
+                min-width: 54px;
+                height: 26px;
+                padding: 0 8px;
+                border: 1px solid transparent;
+                border-radius: var(--radius-pill);
+                font-size: var(--font-11);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .cardsDeckBadge[data-deck="tarot"] {
+                color: var(--tarot-accent);
+                background: var(--tarot-accent-bg);
+            }
+
+            .cardsDeckBadge[data-deck="lenormand"] {
+                color: var(--lenormand-accent);
+                background: var(--lenormand-accent-bg);
+            }
+
+            .cardsDeckBadge.active {
+                border-color: currentColor;
+                font-weight: 600;
+            }
+
+            #cardsStageHint {
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 50%;
+                transform: translateY(-50%);
+                text-align: center;
+                font-size: var(--font-11);
+                color: var(--text-faint);
+            }
+
+            #cardsQuestionRow {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 0 10px 10px;
+            }
+
+            #cardsQuestionInput {
+                flex: 1;
+                min-width: 0;
+                box-sizing: border-box;
+                padding: 9px 10px;
+                border: 1px solid var(--fill-strong);
+                border-radius: var(--radius-sm);
+                background: var(--surface);
+                color: var(--text-strong);
+                font-size: var(--font-13);
+            }
+
+            #cardsQuestionInput::placeholder {
+                color: var(--text-faint);
+            }
+
+            #cardsQuestionRow.is-locked #cardsQuestionInput {
+                background: var(--surface-sunken);
+                color: var(--text-muted);
+            }
+
+            #cardsQuestionConfirmBtn {
+                flex: 0 0 auto;
+                width: auto;
+                min-width: 64px;
+                min-height: 38px;
+                padding: 0 14px;
+            }
+
+            #cardsScroll {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                padding: 0 10px calc(16px + env(safe-area-inset-bottom));
+                box-sizing: border-box;
+            }
+
+            .cardsSpread {
+                margin-bottom: 10px;
+                padding: 10px;
+                border: 1px solid var(--fill);
+                border-radius: var(--radius-md);
+                background: var(--surface);
+            }
+
+            .cardsSpreadHead {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 8px;
+            }
+
+            .cardsSpreadIndex {
+                flex: 0 0 auto;
+                font-size: var(--font-13);
+                color: var(--text-muted);
+            }
+
+            .cardsSpreadName {
+                flex: 1;
+                min-width: 0;
+                padding: 4px 0;
+                border: none;
+                background: transparent;
+                color: var(--text-strong);
+                font-size: var(--font-13);
+            }
+
+            .cardsSlotWrap {
+                display: flex;
+                justify-content: center;
+            }
+
+            .cardsSlot {
+                position: relative;
+                width: 90px;
+                padding: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-sizing: border-box;
+                border: 1px dashed var(--fill-strong);
+                border-radius: var(--radius-sm);
+                background: var(--surface);
+                color: var(--text-faint);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .cardsSlot[data-deck="tarot"] {
+                aspect-ratio: var(--tarot-aspect);
+            }
+
+            .cardsSlot[data-deck="lenormand"] {
+                aspect-ratio: var(--lenormand-aspect);
+            }
+
+            /* 出了牌：虚线框让位给真实卡面，卡片自己带底、边与阴影 */
+            .cardsSlot.is-filled {
+                border: none;
+                border-radius: 0;
+                background: transparent;
+            }
+
+            /* 牌堆抽完：小卡框给一句明确的话，不再给加号 */
+            .cardsSlot.is-empty {
+                color: var(--text-faint);
+                font-size: var(--font-11);
+                cursor: default;
+            }
+
+            /* ---- 3.1 抽卡界面：牌堆（原生横向滚动 + 居中吸附） ---- */
+            #cardsStage.stage-pile #cardsStageHint,
+            #cardsStage.stage-draw #cardsStageHint {
+                display: none;
+            }
+
+            /* 牌堆占满方框（牌种徽章在选牌 / 抽牌时先收起，避免压住牌） */
+            .cardsPile {
+                display: none;
+                position: absolute;
+                top: 6px;
+                right: 0;
+                bottom: 6px;
+                left: 0;
+                align-items: center;
+                gap: var(--cards-back-gap, 12px);
+                padding-inline: calc(50% - var(--cards-back-w, 78px) / 2);
+                overflow-x: auto;
+                overflow-y: hidden;
+                scroll-snap-type: x mandatory;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+            }
+
+            #cardsStage.stage-pile #cardsDeckSwitch,
+            #cardsStage.stage-draw #cardsDeckSwitch {
+                display: none;
+            }
+
+            #cardsStage.stage-pile .cardsPile {
+                display: flex;
+            }
+
+            .cardsPile::-webkit-scrollbar {
+                width: 0;
+                height: 0;
+            }
+
+            /* 卡背：中性底 + 牌种色描边 + 正中图标 + 左上角序号 */
+            .cardsPileItem {
+                flex: 0 0 auto;
+                position: relative;
+                width: var(--cards-back-w, 78px);
+                height: var(--cards-back-h, 139px);
+                box-sizing: border-box;
+                padding: 0;
+                display: grid;
+                place-items: center;
+                border: 1px solid var(--cards-back-border, var(--fill-strong));
+                border-radius: var(--radius-sm);
+                background: var(--surface);
+                color: var(--cards-back-accent, var(--text-faint));
+                scroll-snap-align: center;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+                transition: transform .18s ease, box-shadow .18s ease;
+            }
+
+            .cardsPileItem .btnIcon svg {
+                width: 22px;
+                height: 22px;
+            }
+
+            .cardsPileIndex {
+                position: absolute;
+                top: 4px;
+                left: 5px;
+                font-size: 10px;
+                line-height: 1;
+                color: var(--text-faint);
+            }
+
+            /* 只有居中那张抬高一点点，其余不动 */
+            .cardsPileItem.is-center {
+                transform: translateY(-10px);
+                box-shadow: var(--shadow-raised);
+            }
+
+            /* 描边跟着牌种：塔罗紫 / 雷诺曼桃粉 */
+            .cardsPile[data-deck="tarot"] {
+                --cards-back-border: rgba(124, 58, 237, 0.45);
+                --cards-back-accent: var(--tarot-accent);
+            }
+
+            .cardsPile[data-deck="lenormand"] {
+                --cards-back-border: rgba(201, 120, 111, 0.5);
+                --cards-back-accent: var(--lenormand-accent);
+            }
+
+            /* 抽牌展示层：先放大 2 秒，再平移到方框底边淡出 */
+            .cardsDraw {
+                display: none;
+                position: absolute;
+                top: 6px;
+                right: 0;
+                bottom: 6px;
+                left: 0;
+                align-items: center;
+                justify-content: center;
+                pointer-events: none;
+            }
+
+            #cardsStage.stage-draw .cardsDraw {
+                display: flex;
+            }
+
+            /* 卡面本身 90×160，比牌堆里的 78×139 大一档；逆位沿用同一套倒置规则 */
+            .cardsDrawCard {
+                transition: transform .38s ease, opacity .38s ease;
+            }
+
+            .cardsDrawCard.is-leaving {
+                transform: translateY(120px);
+                opacity: 0;
+            }
+
+            /* 牌种锁死：确认问题后两个 badge 不可切换 */
+            .cardsDeckBadge.is-locked {
+                opacity: .45;
+                cursor: default;
+            }
+
+            /* ---- 记录列表与详情 ---- */
+            #recordsScroll {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                padding: 0 10px calc(16px + env(safe-area-inset-bottom));
+                box-sizing: border-box;
+            }
+
+            .recordsSection + .recordsSection {
+                margin-top: 14px;
+            }
+
+            .recordsHeading {
+                margin: 4px 2px 8px;
+                font-size: var(--font-12);
+                font-weight: 400;
+                color: var(--text-muted);
+            }
+
+            .recordCard {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                width: 100%;
+                box-sizing: border-box;
+                margin-bottom: 8px;
+                padding: 12px;
+                border: 1px solid var(--fill);
+                border-radius: var(--radius-md);
+                background: var(--surface);
+                text-align: left;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .recordCardTitle {
+                display: -webkit-box;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: 2;
+                overflow: hidden;
+                font-size: var(--font-14);
+                line-height: 1.45;
+                color: var(--text-strong);
+                word-break: break-word;
+            }
+
+            .recordCardTime {
+                align-self: flex-end;
+                font-size: 10px;
+                color: var(--frag-tag-color);
+                white-space: nowrap;
+            }
+
+            .recordsEmpty {
+                padding: 24px 0;
+                text-align: center;
+                font-size: var(--font-12);
+                color: var(--fragments-placeholder);
+            }
+
+            #recordDetailBody {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                padding: 0 10px calc(16px + env(safe-area-inset-bottom));
+                box-sizing: border-box;
+            }
+
+            .recordDetailCard {
+                padding: 12px;
+                border: 1px solid var(--fill);
+                border-radius: var(--radius-md);
+                background: var(--surface);
+            }
+
+            .recordDetailTitle {
+                font-size: var(--font-14);
+                line-height: 1.5;
+                color: var(--text-strong);
+                word-break: break-word;
+            }
+
+            .recordDetailTime {
+                margin-top: 6px;
+                text-align: right;
+                font-size: 10px;
+                color: var(--frag-tag-color);
+            }
+
+            .recordDetailItem {
+                margin-top: 10px;
+                padding-top: 10px;
+                border-top: 1px solid var(--fill-subtle);
+            }
+
+            .recordDetailQuestion {
+                font-size: var(--font-13);
+                line-height: 1.5;
+                color: var(--text-strong);
+                word-break: break-word;
+            }
+
+            .recordDetailResult {
+                margin-top: 4px;
+                font-size: var(--font-12);
+                line-height: 1.5;
+                color: var(--text-muted);
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+
+                #forgeStageFlash.run::before {
+                    animation: none;
+                }
+
+                .forgeLens {
+                    transition: none;
+                }
             }

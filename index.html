@@ -163,6 +163,123 @@
                 </div>
             </div>
 
+            <div id="exchangePage" class="page"><!--3.1 交流：信件式页签（卡牌传讯 / 刀装问答），默认卡牌传讯-->
+                <div id="exchangeHeader"><!--顶栏：返回 + 两个页签 + 右侧圆形详情键-->
+                    <button id="exchangeBackBtn" class="iconOnlyBtn" type="button" aria-label="返回主页面"><span
+                            class="btnIcon" data-icon="arrow-left"></span></button>
+                    <div id="exchangeTabs">
+                        <button class="exchangeTab active" type="button" data-tab="cards">卡牌传讯</button><!--默认页签-->
+                        <button class="exchangeTab" type="button" data-tab="forge">刀装问答</button>
+                    </div>
+                    <button id="exchangeRecordsBtn" class="btn-icon" type="button" aria-label="详情"
+                        title="详情"><span class="btnIcon" data-icon="file-text-sparkles"></span></button>
+                </div>
+
+                <div id="exchangeCardsView" class="exchangeView active"><!--卡牌传讯视图-->
+                    <div id="cardsStage"><!--放大方框：右上角两个牌库 badge + 牌堆 / 抽牌展示-->
+                        <div id="cardsDeckSwitch">
+                            <button class="cardsDeckBadge active" type="button" data-deck="tarot">塔罗</button>
+                            <button class="cardsDeckBadge" type="button" data-deck="lenormand">雷诺曼</button>
+                        </div>
+                        <div id="cardsStageHint">点下方卡框开始抽牌</div>
+                        <div id="cardsPile" class="cardsPile"></div><!--牌堆：横向滑动 + 居中吸附选牌-->
+                        <div id="cardsDraw" class="cardsDraw" aria-hidden="true"></div><!--抽牌：放大展示 → 平移落位-->
+                    </div>
+                    <div id="cardsQuestionRow"><!--总问题：确认后锁定，才允许抽卡-->
+                        <input id="cardsQuestionInput" type="text" placeholder="请输入你的问题">
+                        <button id="cardsQuestionConfirmBtn" class="exchangePrimaryBtn" type="button">确认</button>
+                    </div>
+                    <div id="cardsScroll">
+                        <div id="cardsSpreadList"></div>
+                        <button id="cardsAddSpreadBtn" class="exchangeDashedBtn" type="button"><span class="btnIcon"
+                                data-icon="plus"></span>增加抽牌方框</button>
+                        <button id="cardsSaveBtn" class="exchangePrimaryBtn" type="button">保存记录</button>
+                    </div>
+                </div>
+
+                <div id="exchangeForgeView" class="exchangeView"><!--刀装问答视图-->
+                    <div id="forgeStage"><!--放大方框：动画只在这一块里发生，固定不滚-->
+                        <div id="forgeStageFlash" aria-hidden="true"></div>
+                        <div id="forgeLens" class="forgeLens" aria-hidden="true"><span class="btnIcon"
+                                data-icon="lens"></span></div>
+                        <div id="forgeStageHint">等待制作</div>
+                    </div>
+                    <div id="forgeScroll"><!--滚动区：小问题框 + 增加问题框 + 保存记录-->
+                        <div id="forgeList"></div>
+                        <button id="forgeAddBtn" class="exchangeDashedBtn" type="button"><span class="btnIcon"
+                                data-icon="plus"></span>增加问题框</button>
+                        <button id="forgeSaveBtn" class="exchangePrimaryBtn" type="button">保存记录</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="recordsPage" class="page"><!--3.1 交流记录：两个列表，卡片只看主问题与时间-->
+                <div class="exchangeSubHeader">
+                    <button id="recordsBackBtn" class="iconOnlyBtn" type="button" aria-label="返回交流"><span
+                            class="btnIcon" data-icon="arrow-left"></span></button>
+                    <div class="exchangeSubTitle">记录</div>
+                    <span aria-hidden="true"></span>
+                </div>
+                <div id="recordsScroll">
+                    <section class="recordsSection">
+                        <h3 class="recordsHeading">卡牌传讯</h3>
+                        <div id="recordsCardsList"></div>
+                    </section>
+                    <section class="recordsSection">
+                        <h3 class="recordsHeading">刀装问答</h3>
+                        <div id="recordsForgeList"></div>
+                    </section>
+                </div>
+            </div>
+
+            <div id="recordDetailPage" class="page"><!--3.1 单条记录详情-->
+                <div class="exchangeSubHeader">
+                    <button id="recordDetailBackBtn" class="iconOnlyBtn" type="button" aria-label="返回记录"><span
+                            class="btnIcon" data-icon="arrow-left"></span></button>
+                    <div class="exchangeSubTitle">详情</div>
+                    <span aria-hidden="true"></span>
+                </div>
+                <div id="recordDetailBody"></div>
+            </div>
+
+            <div id="forgeSaveModal" class="modalMask"><!--3.1 保存记录确认：确认 / 取消 / 不保存-->
+                <div class="dlg dlg--b dlg--narrow">
+                    <div class="dlg-head">
+                        <div class="dlg-title">是否要结束本次问答并保存记录</div>
+                    </div>
+                    <div class="dlg-foot btn-row">
+                        <button id="forgeDiscardBtn" class="btn-text btn--danger" type="button">不保存</button>
+                        <button id="forgeCancelBtn" class="btn-text" type="button">取消</button>
+                        <button id="forgeConfirmBtn" class="btn-text" type="button">确认</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="cardsSaveModal" class="modalMask"><!--3.1 卡牌传讯保存：确认 / 取消 / 不保存-->
+                <div class="dlg dlg--b dlg--narrow">
+                    <div class="dlg-head">
+                        <div class="dlg-title">是否要结束本次传讯并保存记录</div>
+                    </div>
+                    <div class="dlg-foot btn-row">
+                        <button id="cardsDiscardBtn" class="btn-text btn--danger" type="button">不保存</button>
+                        <button id="cardsCancelBtn" class="btn-text" type="button">取消</button>
+                        <button id="cardsConfirmBtn" class="btn-text" type="button">确认</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="cardsExitModal" class="modalMask"><!--3.1 有未保存数据时退出：退出 / 取消-->
+                <div class="dlg dlg--b dlg--narrow">
+                    <div class="dlg-head">
+                        <div class="dlg-title">要直接退出吗？未保存的数据会直接消失</div>
+                    </div>
+                    <div class="dlg-foot btn-row">
+                        <button id="cardsExitConfirmBtn" class="btn-text btn--danger" type="button">退出</button>
+                        <button id="cardsExitCancelBtn" class="btn-text" type="button">取消</button>
+                    </div>
+                </div>
+            </div>
+
             <div id="remarkModal" class="modalMask"><!--2.58 更改备注：点顶栏标题弹出-->
                 <div class="remarkDialog dlg dlg--b dlg--narrow">
                     <div class="dlg-head">
@@ -981,6 +1098,12 @@
     <script src="js/pages/chat-history.js"></script>
     <!-- 查找问题卡片（2.76） -->
     <script src="js/pages/question-finder.js"></script>
+    <!-- 3.1 交流：主页面 / 记录库 / 记录列表与详情 -->
+    <script src="js/pages/exchange.js"></script>
+    <!-- 3.1 刀装问答 -->
+    <script src="js/features/forge.js"></script>
+    <!-- 3.1 卡牌传讯（骨架） -->
+    <script src="js/features/cards-reading.js"></script>
     <!-- 设置页：表单 / 步进器 / 三标签 / 提醒寄信滚轮 -->
     <script src="js/pages/settings-page.js"></script>
     <!-- 聊天：渲染 / 注释 / 回复 / 输入与引用 / 图片 -->

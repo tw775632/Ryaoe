@@ -8,7 +8,7 @@ function showPage(pageId){
         btn.classList.toggle("active", btn.dataset.page === pageId);
     });
     const bottomBar = document.getElementById("bottomBar");
-    if(pageId === "chatPage" || pageId === "chatDetailPage" || pageId === "chatHistoryPage" || pageId === "questionFinderPage" || pageId === "mailboxPage" || pageId === "fragmentsPage"){//聊天页、详情页、查找聊天记录页、查找问题卡片页、信箱、时光碎片都不显示底栏
+    if(pageId === "chatPage" || pageId === "chatDetailPage" || pageId === "chatHistoryPage" || pageId === "questionFinderPage" || pageId === "mailboxPage" || pageId === "fragmentsPage" || pageId === "exchangePage" || pageId === "recordsPage" || pageId === "recordDetailPage"){//聊天页、详情页、查找聊天记录页、查找问题卡片页、信箱、时光碎片、3.1 交流各页都不显示底栏
         bottomBar.style.display = "none";
         if(pageId === "chatPage"){
             const chatArea = document.getElementById("chatArea");
@@ -45,6 +45,17 @@ function showPage(pageId){
         renderFragmentsPage().catch(function(error){
             console.error("时光碎片页渲染失败", error);
         });
+    }
+    if(pageId === "exchangePage"){//3.1 每次进交流都回到「卡牌传讯」页签（同信箱）
+        enterExchangePage();
+    }
+    if(pageId === "recordsPage"){//3.1 每次进记录页都重读记录库再画
+        renderRecordsPage().catch(function(error){
+            console.error("记录页渲染失败", error);
+        });
+    }
+    if(pageId === "recordDetailPage"){//3.1 详情页按当前记录 id 重画
+        renderRecordDetail();
     }
 }
 

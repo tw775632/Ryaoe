@@ -66,3 +66,6 @@ const LIST_SETTING_KEYS = ["fragmentTags","tapGroups"];//2.9 tapGroups：拍一�
 let patRecords = [];
 //2.9 emoji 库：只存字符串，用户自己添加；peer 回复时按 20% 拼到文字前后
 let emojiList = [];
+//3.1 交流记录：放 readings 仓库，形如 {id, kind:"forge"|"cards", title, items:[{question, result}], time}
+let readingsData = [];
+let readingsLoaded = false;//是否已经从库里读过（与信件 / 碎片同一套懒加载标记）
