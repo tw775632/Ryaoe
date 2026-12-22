@@ -67,7 +67,8 @@ const PEER_QUOTE_LOOKBACK = 20;  //只在最近 15 条里找可引用的消息
 
 //引用快照文本：普通消息取正文，塔罗消息取「牌名 · 正/逆位」，取不到返回空串
 function msgQuoteText(msg){
-    if(msg.type === "fragmentGone"){
+    //系统 / 通知类胶囊（通话结果、墓碑、拍一拍）没有可引用的正文，一律返回空串
+    if(isSystemNoticeMsg(msg)){
         return ""; }
     if(msg.type === "image"){
         return "[图片]";//2.581 图片消息的引用文本
@@ -90,6 +91,7 @@ function buildPeerQuote(){
         return null;
     }
     //2.56.2 候选是最近 15 条所有消息（user / peer 都可能被引用），只要取得到快照文本
+    //系统 / 通知类胶囊（通话结果、墓碑、拍一拍）由 msgQuoteText 统一排除，剩下的全被排除就退化为本条不引用
     const recent = messagesData.slice(-PEER_QUOTE_LOOKBACK).map(function(msg){
         return { msg: msg, text: msgQuoteText(msg) };
     }).filter(function(item){

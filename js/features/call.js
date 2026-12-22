@@ -2,6 +2,11 @@
 //流程：上拉栏「通话」→ 拨打通话 → 呼出弹窗 → 45 秒内随机出结果 → 接听则出胶囊悬浮球
 const CALL_PICKUP_RATE = 0.70;//接听 70%
 const CALL_DECLINE_RATE = 0.15;//对方挂断 15%；剩下 15% 是没人接
+//接通后 peer 主动挂断：接通满 3 分钟保护期才开始判定，之后每 60 秒掷一次，每次 2%
+//三个数值集中在这里，方便调整（自测时可在控制台临时改小，刷新后回到默认）
+let CALL_HANGUP_START_MS = 3 * 60 * 1000;//保护期：满 3 分钟才出第一个判定点
+let CALL_HANGUP_INTERVAL_MS = 60 * 1000;//判定间隔：每 60 秒一个判定点
+let CALL_HANGUP_RATE = 0.02;//每个判定点命中的概率（目标站支持 0.01 粒度；本次按默认 2% 硬编码，不放进设置页）
 const CALL_RING_MIN_MS = 2000;//呼出后随机出结果的区间：2 秒 ~ 45 秒
 const CALL_RING_MAX_MS = 45000;
 const CALL_DRAG_THRESHOLD = 4;//移动超过这个距离才算拖动，否则当点击
@@ -18,6 +23,8 @@ let callBallY = 0;
 let callDrag = null;//拖动中的临时数据
 let callDragMoved = false;//上一次拖动是否真的移动过
 let callDragEndedAt = 0;//上一次拖动松手的时刻：只用来挡掉「拖完立刻松手」那一次点击
+let callHangupNextAt = 0;//下一个「peer 主动挂断」判定点的墙钟时间戳；0 表示当前没有在判定
+let callHangupTimer = null;//判定点定时器
 
 /* ===== 基础 ===== */
 function callPeerName(){
@@ -169,6 +176,7 @@ function resolveCallOutcome(kind){
         setCallStatus("通话中", false);//接通后停掉三点
         closeCallDialog();
         startCallTicking();
+        startCallHangupWatch();//接通即开始按墙钟排「peer 主动挂断」判定点
         showCallBall();
         return;
     }
@@ -197,11 +205,13 @@ function expandCall(){
 }
 
 //挂断：呼叫阶段按 00:00 算；通话中按接听→挂断的真实时长
-function hangupCall(){
+//byPeer 为真表示这次是「peer 主动挂断」判定命中，提示文案区分开
+function hangupCall(byPeer){
     const elapsed = callPhase === "active" ? callElapsedMs() : 0;
     callPhase = "";
     clearTimeout(callRingTimer);
     callRingTimer = null;
+    stopCallHangupWatch();
     stopCallTicking();
     callConnectedAt = 0;
     const dialog = document.getElementById("callDialog");
@@ -210,7 +220,63 @@ function hangupCall(){
     }
     closeCallDialog();
     hideCallBall();
-    pushCallToast("通话结束，时长 " + formatCallDuration(elapsed));
+    const duration = formatCallDuration(elapsed);
+    pushCallToast(byPeer ? (callPeerName() + " 挂断了通话，时长 " + duration) : ("通话结束，时长 " + duration));
+}
+
+/* ===== 接通后 peer 主动挂断：按墙钟判定 =====
+   判定点固定在「接通时刻 + 3 分钟」之后的每 60 秒（第 3 / 4 / 5… 分钟），每个点独立掷 2%；
+   命中即 peer 主动挂断。判定点由接通时刻推算，不靠累加 timer，所以息屏 / 切后台不会让它停摆；
+   回到前台如果已经跨过判定点，只补掷一次，错过的分钟不会成串补掷。 */
+function startCallHangupWatch(){
+    clearTimeout(callHangupTimer);
+    callHangupTimer = null;
+    callHangupNextAt = callConnectedAt ? callConnectedAt + CALL_HANGUP_START_MS : 0;
+    armCallHangupTimer();
+}
+
+function stopCallHangupWatch(){
+    clearTimeout(callHangupTimer);
+    callHangupTimer = null;
+    callHangupNextAt = 0;
+}
+
+//定时器永远指向下一个判定点；后台被节流只会晚到，不会把点丢早
+function armCallHangupTimer(){
+    clearTimeout(callHangupTimer);
+    callHangupTimer = null;
+    if(callPhase !== "active" || !callHangupNextAt){
+        return;
+    }
+    callHangupTimer = setTimeout(flushCallHangupCheck, Math.max(0, callHangupNextAt - Date.now()));
+}
+
+//把判定点推进到下一个还没到的点：连跨多个点也只往前挪，不排队补掷
+function advanceCallHangupPoint(now){
+    do{
+        callHangupNextAt += CALL_HANGUP_INTERVAL_MS;
+    }while(callHangupNextAt <= now);
+}
+
+//判定点到点（或回到前台发现已过点）：先掷一次，再推进判定点
+function flushCallHangupCheck(){
+    clearTimeout(callHangupTimer);//闲时被切前台调用：旧定时器一并清掉，避免出现两个定时器
+    callHangupTimer = null;
+    if(callPhase !== "active" || !callHangupNextAt){
+        return;
+    }
+    const now = Date.now();
+    if(now < callHangupNextAt){
+        armCallHangupTimer();//还没到点：把定时器重新挂上
+        return;
+    }
+    const hit = Math.random() < CALL_HANGUP_RATE;
+    advanceCallHangupPoint(now);
+    if(hit){
+        hangupCall(true);//命中：peer 自己挂断，计时与提示胶囊走同一条收尾路径
+        return;
+    }
+    armCallHangupTimer();
 }
 
 /* ===== 2.852 peer 主动来电 =====
@@ -270,6 +336,7 @@ function acceptIncomingCall(){
     setCallStatus("通话中", false);
     document.getElementById("callTimer").textContent = "00:00";
     startCallTicking();
+    startCallHangupWatch();//接起来电同样进入 peer 主动挂断判定
     showCallBall();
 }
 
@@ -423,7 +490,9 @@ document.getElementById("callStartModal").addEventListener("click", function(eve
     }
 });
 document.getElementById("callShrinkBtn").addEventListener("click", closeCallDialog);
-document.getElementById("callHangupBtn").addEventListener("click", hangupCall);
+document.getElementById("callHangupBtn").addEventListener("click", function(){
+    hangupCall(false);//用户自己挂断：不能把 click 事件对象当成 byPeer
+});
 document.getElementById("incomingAcceptBtn").addEventListener("click", acceptIncomingCall);
 document.getElementById("incomingDeclineBtn").addEventListener("click", function(){
     declineIncomingCall(false);//手动挂断：与无人接同一条文案
@@ -436,6 +505,9 @@ window.addEventListener("pagehide", function(){
     incomingCallTimer = null;
     clearTimeout(callRingTimer);
     callRingTimer = null;
+    //只清定时器、保留判定点：页面冻结 / 进 bfcache 后回到前台还能接着按墙钟补判
+    clearTimeout(callHangupTimer);
+    callHangupTimer = null;
     stopCallTicking();
 });
 
@@ -443,5 +515,13 @@ window.addEventListener("pagehide", function(){
 document.addEventListener("visibilitychange", function(){
     if(document.visibilityState === "visible" && callPhase === "active"){
         refreshCallTimers();
+        flushCallHangupCheck();//回到前台先按墙钟补判一次：没到点只是重新挂上定时器
+    }
+});
+
+//从 bfcache / 后台恢复时补一次（iOS 主屏应用常常只触发 pageshow）
+window.addEventListener("pageshow", function(){
+    if(callPhase === "active"){
+        flushCallHangupCheck();
     }
 });

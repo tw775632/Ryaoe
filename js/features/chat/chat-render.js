@@ -1,4 +1,12 @@
 //消息渲染：微信式气泡 + 塔罗卡；peer 注释通过长按操作
+//2.9 系统 / 通知类胶囊的统一清单：居中、不带头像、不接长按，也不进引用候选
+//callToast = 通话结果（状态 / 时长）胶囊；fragmentGone = 墓碑卡；pat = 拍一拍系统字
+//以后再加这类气泡，只往这个清单加 type，渲染与引用两侧自动同步
+const SYSTEM_NOTICE_MSG_TYPES = ["callToast", "fragmentGone", "pat"];
+function isSystemNoticeMsg(msg){
+    return !!msg && SYSTEM_NOTICE_MSG_TYPES.indexOf(msg.type) !== -1;
+}
+
 //2.9 渲染状态：上一条的发送者 / 日期键 / 分钟键（日期分隔与时间戳的判断依据）
 function createMsgRenderState() {
     return { lastWho: null, lastDayKey: "", lastMinuteKey: "" };
@@ -258,8 +266,8 @@ function buildMsgItem(msg, state) {    const prev = state || createMsgRenderStat
         stack.appendChild(contentEl);
     }
 
-    //碎片卡片、墓碑与提问卡片：不接长按，不出任何编辑栏
-    if (msg.type === "fragment" || msg.type === "fragmentGone" || msg.type === "question" || msg.type === "pat") {
+    //碎片卡片、墓碑、拍一拍与提问卡片：不接长按，不出任何编辑栏
+    if (msg.type === "fragment" || msg.type === "question" || isSystemNoticeMsg(msg)) {
         contentEl.style.touchAction = "pan-y";
     } else {
         contentEl.style.touchAction = "pan-x pan-y";
@@ -269,8 +277,8 @@ function buildMsgItem(msg, state) {    const prev = state || createMsgRenderStat
         bindNoteLongPress(contentEl, msg, tapPreview);
     }
 
-    if (msg.type === "fragmentGone" || msg.type === "pat") {
-        item.appendChild(contentEl);//墓碑 / 拍一拍：不带头像、居中
+    if (isSystemNoticeMsg(msg)) {
+        item.appendChild(contentEl);//系统胶囊（墓碑 / 拍一拍）：不带头像、居中
     } else if (msg.type === "question") {
         item.appendChild(contentEl);//2.751 提问卡片：不带头像、不套 row，靠 CSS 居中
     } else if (isUser) {
