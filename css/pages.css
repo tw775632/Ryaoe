@@ -1310,10 +1310,12 @@
                 align-items: center;
                 justify-content: center;
                 aspect-ratio: var(--tarot-aspect);
-                background: var(--tarot-bg);
-                border: 1px solid var(--tarot-border);
+                /* 3.3 塔罗 / 雷诺曼半透明试用版：薄白底 .86 + 主题色角渐变 + 内圈亮边；比例、尺寸、badge、文字一律不动 */
+                background-color: rgba(255, 255, 255, 0.86);
+                background-image: radial-gradient(120% 90% at 100% 0%, rgba(124, 58, 237, 0.16) 0%, rgba(124, 58, 237, 0.05) 35%, transparent 55%);
+                border: 1px solid rgba(0, 0, 0, 0.06);
                 border-radius: var(--tarot-radius);
-                box-shadow: var(--tarot-shadow);
+                box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75), 0 1px 3px rgba(0, 0, 0, 0.06);
                 box-sizing: border-box;
                 overflow: hidden;
                 padding: 8px 6px;
@@ -1365,6 +1367,8 @@
             .msgLenormand {
                 aspect-ratio: var(--lenormand-aspect);
                 padding: 6px 4px;
+                /* 3.3 雷诺曼换成桃粉角渐变，底与亮边沿用塔罗那套 */
+                background-image: radial-gradient(120% 90% at 100% 0%, rgba(201, 120, 111, 0.16) 0%, rgba(201, 120, 111, 0.05) 35%, transparent 55%);
             }
 
             .msgLenormand .msgTarotInner {
@@ -1388,7 +1392,8 @@
                 font-size: 11px;
                 font-weight: 400;
                 line-height: 1.2;
-                color: var(--text-muted);
+                color: var(--text);
+                /* 3.2 扑克行由 --text-muted 提一档：11px 小字在玻璃卡上要 ≥4.5:1 */
                 white-space: nowrap;
             }
 
@@ -3086,7 +3091,7 @@
                 overflow: hidden;
                 padding: 8px;
                 /* 3.3 碎片卡目标态：薄白底 + 右上角玫瑰渐变 + 内圈亮边；图片/标签/文字结构一概不动 */
-                background-color: rgba(255, 255, 255, 0.82);
+                background-color: rgba(255, 255, 255, 0.88);
                 background-image: radial-gradient(120% 90% at 100% 0%, rgba(143, 47, 63, 0.16) 0%, rgba(143, 47, 63, 0.05) 35%, transparent 55%);
                 border: 1px solid rgba(0, 0, 0, 0.06);
                 border-radius: 8px;
@@ -3330,7 +3335,7 @@
                 box-sizing: border-box;
                 padding: 12px;
                 /* 3.3 详情卡与聊天缩略卡同一套玻璃语言：薄白底 + 玫瑰角渐变 + 内圈亮边 */
-                background-color: rgba(255, 255, 255, 0.82);
+                background-color: rgba(255, 255, 255, 0.88);
                 background-image: radial-gradient(120% 90% at 100% 0%, rgba(143, 47, 63, 0.16) 0%, rgba(143, 47, 63, 0.05) 35%, transparent 55%);
                 border: 1px solid rgba(0, 0, 0, 0.06);
                 border-radius: 12px;
@@ -3705,13 +3710,13 @@
                 margin: 10px 0;   /* 2.76 与相邻消息拉开：连续两张提问卡、提问卡与气泡之间都留 10px */
                 padding: 10px;
                 /* 2.9 选项卡距卡片外缘 10px（含上下） */
-                background: var(--surface);
-                /* 2.9 提问卡片改中性白面 */
+                /* 3.3 提问卡玻璃：薄白底 .88 + baby blue 角渐变 + 内圈亮边；主题色描边与内部结构一律不动 */
+                background-color: rgba(255, 255, 255, 0.88);
+                background-image: radial-gradient(120% 90% at 100% 0%, rgba(137, 207, 240, 0.16) 0%, rgba(137, 207, 240, 0.05) 35%, transparent 55%);
                 border: 1px solid var(--feature-question);
-                /* 2.9 只保留主题色边框 */
+                /* 2.9 只保留主题色边框：提问卡靠它辨识，不换中性描边 */
                 border-radius: 8px;
-                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-                /* 2.9 淡淡阴影，与碎片卡同档 */
+                box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75), 0 2px 6px rgba(0, 0, 0, 0.06);
             }
 
             /* 题目：只显示一行，超出加省略号 */
@@ -5152,14 +5157,14 @@
 
             /* 3.3 碎片卡只在这里补模糊，底色与渐变仍由 .msgFragmentCard 本体决定 */
             .has-chat-bg #messages .msgFragmentCard,
-            .has-chat-bg #fragmentDetailCard {
+            .has-chat-bg #fragmentDetailCard,
+            .has-chat-bg .msgTarot {
                 -webkit-backdrop-filter: blur(20px) saturate(180%);
                 backdrop-filter: blur(20px) saturate(180%);
             }
 
-            /* 提问卡片内部有独立滚动区，不额外加 overflow，靠圆角裁剪 */
+            /* 提问卡片内部有独立滚动区，不额外加 overflow，靠圆角裁剪；底色与渐变由本体决定 */
             .has-chat-bg #messages .msgQuestionCard {
-                background: rgba(255, 255, 255, 0.78);
                 -webkit-backdrop-filter: blur(20px) saturate(180%);
                 backdrop-filter: blur(20px) saturate(180%);
             }
@@ -5177,7 +5182,8 @@
 
                 .has-chat-bg #messages .msgFragmentCard,
                 .has-chat-bg #messages .msgQuestionCard,
-                .has-chat-bg #fragmentDetailCard {
+                .has-chat-bg #fragmentDetailCard,
+                .has-chat-bg .msgTarot {
                     background-color: var(--surface);
                 }
             }
