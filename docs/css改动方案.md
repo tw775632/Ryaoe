@@ -1,6 +1,6 @@
 # CSS 改动方案（2.9 外观重构规划）
 
-> 本文档持续追加。所有数字来自对 `style.css`（4451 行）的实测解析，行号可直接在文件里定位。
+> 本文档持续追加。所有数字来自对原 `style.css`（4451 行）的实测解析。该文件**已拆分为四层**（`css/tokens.css`、`css/base.css`、`css/components.css`、`css/pages.css`），本文中的 `style.css` 行号仅对拆分前有效。
 > 配套：`外观预览.html` 是纯静态组件陈列页，调外观时优先看它，不必在 `index.html` 里翻。
 
 ---
@@ -11,7 +11,7 @@
 
 | 指标 | 数值 |
 |---|---|
-| 总行数 | **4451** |
+| 总行数 | **4451**（拆分前）→ 已拆分为四层，见 `css/` |
 | 规则块 | **494** |
 | 选择器总数（按逗号拆分） | **561** |
 | `!important` | **0** |
@@ -227,21 +227,21 @@
 | `--z-call` | 2000 | 来电层 |
 | `--z-top` | 2100 | 预留最高层 |
 
-### 6.3 待确认（11 条，附我方建议）
+### 6.3 决议（11 条，已定）
 
-| # | 议题 | 冲突 / 现状 | 我方建议 | 状态 |
+| # | 议题 | 冲突 / 现状 | 我方建议 | 状态与落地值 |
 |---|---|---|---|---|
-| 1 | 强调色两个值冲突 | `#007AFF` 与 `rgb(0,136,255)` 同时出现，数值并不等价 | 统一用 `#007AFF`，`--color-accent` 指向同一 token，不另立第二档蓝 | 待定 |
-| 2 | `--text-` 疑似笔误 | 变量名 `--text-` 结尾是连字符，易被误读/误写 | 改名 `--text`（与 `--text-strong/muted/faint` 成套） | 待定 |
-| 3 | `--text-faint` 可读性 | 0.28 透明度对比度约 **2.1:1**，低于 WCAG 4.5:1（大字号 3:1 也不够） | 限定只能用于占位符 / 禁用态 / 装饰文字，不用于任何正文 | 待定 |
-| 4 | 半透明黑文字压背景图 | 聊天有自定义背景图，`rgba(0,0,0,α)` 叠在图上会发糊 | 立规则：气泡外文字必须有底衬，或改用不透明深色 | 待定 |
-| 5 | fill 三档不够用 | 弹窗蒙层是 `0.5`，三档（0.05/0.11/0.20）覆盖不了；引用框 `rgba(128,128,128,0.8)` 是**灰**不是黑 | 单列 `--overlay: rgba(0,0,0,0.5)`；引用框那档单独保留，不并入 fill | 待定 |
-| 6 | 圆角缺小档 | 8px 起步对 24–28px 的小元素偏大（复选框、小标签、chip） | 补 `--radius-xs: 4px` | 待定 |
-| 7 | 间距缺精细档 | 4 起步会吃掉引用框的 **3px**（行内间距） | 补 `--space-hairline: 3px`，只用于行内微距 | 待定 |
-| 8 | `surface-sunken` 偏冷 | `#F2F2F7` 会让底栏从现在的 `#F7F7F7`（中性灰）变成偏蓝的冷灰 | 若要保持现观感，底栏单独用 `#F7F7F7`；否则接受整体转冷（需先看截图对比） | 待定 |
-| 9 | `tertiarySystemBackground` 重复 | 浅色模式下它就等于纯白，与 `surface` 完全重复 | 不引入，避免两个 token 同值 | 待定 |
-| 10 | 选中态是否归 accent | accent 只给按钮的话，底栏选中态（现为纯黑）、标签 chip 选中态（现为卡其）无处归属 | 倾向：底栏选中态跟进 accent；chip 保持卡其（属碎片卡其语义，本轮不纳入） | 待定 |
-| 11 | 气泡绿留不留 | accent 变蓝后会形成「蓝按钮 + 绿气泡」，是沿用微信式绿，还是把气泡也调成 accent 系 | 建议保留 `#95ec69`（气泡是内容底色，不是控件，不跟 accent） | 待定 |
+| 1 | 强调色两个值冲突 | `#007AFF` 与 `rgb(0,136,255)` 同时出现，数值并不等价 | 统一用 `#007AFF`，`--color-accent` 指向同一 token，不另立第二档蓝 | **已定**：`--color-accent: #007AFF` |
+| 2 | `--text-` 疑似笔误 | 变量名 `--text-` 结尾是连字符，易被误读/误写 | 改名 `--text`（与 `--text-strong/muted/faint` 成套） | **已定**：规范名 `--text: rgba(0,0,0,0.65)`，`--text-` 保留为别名 |
+| 3 | `--text-faint` 可读性 | 0.28 透明度对比度约 **2.1:1**，低于 WCAG 4.5:1（大字号 3:1 也不够） | 限定只能用于占位符 / 禁用态 / 装饰文字，不用于任何正文 | **已定**：`--text-faint: rgba(0,0,0,0.28)`，用途按建议限定 |
+| 4 | 半透明黑文字压背景图 | 聊天有自定义背景图，`rgba(0,0,0,α)` 叠在图上会发糊 | 立规则：气泡外文字必须有底衬，或改用不透明深色 | **已定**：作为规范执行（气泡外文字加底衬） |
+| 5 | fill 三档不够用 | 弹窗蒙层是 `0.5`，三档（0.05/0.11/0.20）覆盖不了；引用框 `rgba(128,128,128,0.8)` 是**灰**不是黑 | 单列 `--overlay: rgba(0,0,0,0.5)`；引用框那档单独保留，不并入 fill | **已定**：单列 `--fill-overlay: rgba(0,0,0,0.45)`（取 0.45，不是 0.5）；引用框灰色单独保留 |
+| 6 | 圆角缺小档 | 8px 起步对 24–28px 的小元素偏大（复选框、小标签、chip） | 补 `--radius-xs: 4px` | **未采纳**：不引入 `--radius-xs`，小元素继续用 `--radius-sm: 8px` |
+| 7 | 间距缺精细档 | 4 起步会吃掉引用框的 **3px**（行内间距） | 补 `--space-hairline: 3px`，只用于行内微距 | **已定**：不引入全局 hairline token，3px 只在引用框一处直接写 |
+| 8 | `surface-sunken` 偏冷 | `#F2F2F7` 会让底栏从现在的 `#F7F7F7`（中性灰）变成偏蓝的冷灰 | 若要保持现观感，底栏单独用 `#F7F7F7`；否则接受整体转冷（需先看截图对比） | **已定**：`--surface-sunken: #F2F2F7`，底栏/顶栏采用冷灰 |
+| 9 | `tertiarySystemBackground` 重复 | 浅色模式下它就等于纯白，与 `surface` 完全重复 | 不引入，避免两个 token 同值 | **已定**：不引入；`--surface-raised` 用白 + `--shadow-raised` |
+| 10 | 选中态是否归 accent | accent 只给按钮的话，底栏选中态（现为纯黑）、标签 chip 选中态（现为卡其）无处归属 | 倾向：底栏选中态跟进 accent；chip 保持卡其（属碎片卡其语义，本轮不纳入） | **已定**：`--bar-color-active: var(--color-accent)`；chip 保持卡其 |
+| 11 | 气泡绿留不留 | accent 变蓝后会形成「蓝按钮 + 绿气泡」，是沿用微信式绿，还是把气泡也调成 accent 系 | 建议保留 `#95ec69`（气泡是内容底色，不是控件，不跟 accent） | **已定（与原建议相反）**：气泡已改系统蓝，`--msg-bubble-user: var(--color-accent)`，`#95ec69` 不再使用 |
 
 ---
 
@@ -812,7 +812,7 @@ const take = pool.length <= cap ? pool.length : 1 + Math.floor(Math.random() * c
 - 发送面板（全部 / 工作 / 空态）：`tap-panel-all.png` / `tap-panel-group.png` / `tap-panel-empty.png`
 - 发送后的聊天区：`tap-send-chat.png`
 
-（截图与实测脚本在 `%TEMP%\rraoe-29\`；`tap-*` 成品已复制到 `.screenshots/拍一拍/`。）
+（截图与实测脚本在 `%TEMP%\ryaoe-29\`；`tap-*` 成品已复制到 `.screenshots/拍一拍/`。）
 
 ## 十三、表情包（2.9，user 端）
 
@@ -857,7 +857,7 @@ const take = pool.length <= cap ? pool.length : 1 + Math.floor(Math.random() * c
 - 聊天区 120px 表情包：`sticker-chat.png`
 - 缺图占位（48×48 灰块）：`sticker-missing.png`
 
-（截图与实测脚本在 `%TEMP%\rraoe-29\`；`sticker-*` 成品已复制到 `.screenshots/表情包/`。）
+（截图与实测脚本在 `%TEMP%\ryaoe-29\`；`sticker-*` 成品已复制到 `.screenshots/表情包/`。）
 
 ## 十四、2.9 手感参数与「回复条数」设置移除
 
@@ -992,7 +992,7 @@ const take = pool.length <= cap ? pool.length : 1 + Math.floor(Math.random() * c
 
 - 红心有无对比（主动文字 2 条带红心 / 普通回复与塔罗卡不带）：`proactive-chat.png`
 
-（脚本在 `%TEMP%\rraoe-29\`；成品已复制到 `.screenshots/3.0/`。）
+（脚本在 `%TEMP%\ryaoe-29\`；成品已复制到 `.screenshots/3.0/`。）
 
 ## 十七、交流占位入口（3.0）
 
@@ -1028,4 +1028,4 @@ const take = pool.length <= cap ? pool.length : 1 + Math.floor(Math.random() * c
 - 首页四个图标（含「交流」）：`home-talk.png`
 - 点击后的轻提示胶囊：`home-talk-hint.png`
 
-（脚本在 `%TEMP%\rraoe-29\talk_verify.py`；成品已复制到 `.screenshots/3.0/`。）
+（脚本在 `%TEMP%\ryaoe-29\talk_verify.py`；成品已复制到 `.screenshots/3.0/`。）
