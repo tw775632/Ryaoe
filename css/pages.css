@@ -5154,16 +5154,16 @@
                圆角与 overflow 放在同一个元素上，避免模糊矩形在圆角外露出方角亮块 */
             .has-chat-bg #messages .msgBubblePeer {
                 background: rgba(255, 255, 255, 0.72);
-                -webkit-backdrop-filter: blur(16px) saturate(180%);
-                backdrop-filter: blur(16px) saturate(180%);
+                -webkit-backdrop-filter: blur(10px) saturate(180%);
+                backdrop-filter: blur(10px) saturate(180%);
                 border-color: rgba(255, 255, 255, 0.55);
                 overflow: hidden;
             }
 
             .has-chat-bg #messages .msgBubbleUser {
                 background: rgba(0, 122, 255, 0.92);
-                -webkit-backdrop-filter: blur(16px) saturate(180%);
-                backdrop-filter: blur(16px) saturate(180%);
+                -webkit-backdrop-filter: blur(10px) saturate(180%);
+                backdrop-filter: blur(10px) saturate(180%);
                 overflow: hidden;
             }
 
@@ -5181,11 +5181,11 @@
                 backdrop-filter: blur(20px) saturate(180%);
             }
 
-            /* 3.21 注释气泡 / 引用框走气泡档玻璃：16px 模糊；桃粉注释保留自己的色相，尺寸与圆角不动 */
+            /* 3.21 注释气泡 / 引用框走气泡档玻璃：10px 模糊；桃粉注释保留自己的色相，尺寸与圆角不动 */
             .has-chat-bg #messages .msgNoteBubble {
                 background: rgba(237, 231, 255, 0.78);
-                -webkit-backdrop-filter: blur(16px) saturate(180%);
-                backdrop-filter: blur(16px) saturate(180%);
+                -webkit-backdrop-filter: blur(10px) saturate(180%);
+                backdrop-filter: blur(10px) saturate(180%);
                 overflow: hidden;
             }
 
@@ -5195,8 +5195,8 @@
 
             .has-chat-bg #messages .msgQuote {
                 background: rgba(255, 255, 255, 0.72);
-                -webkit-backdrop-filter: blur(16px) saturate(180%);
-                backdrop-filter: blur(16px) saturate(180%);
+                -webkit-backdrop-filter: blur(10px) saturate(180%);
+                backdrop-filter: blur(10px) saturate(180%);
             }
 
             /* 8) 3.2 气泡玻璃兜底：不支持 backdrop-filter 就整块退回实色，不做半透明 */
