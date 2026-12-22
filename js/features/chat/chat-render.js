@@ -159,7 +159,8 @@ function buildMsgItem(msg, state) {    const prev = state || createMsgRenderStat
 
         if (noteVisible) {//有注释且未隐藏：气泡默认显示，临时展开状态不再决定可见性
             const noteBubble = document.createElement("div");
-            noteBubble.className = "msgNoteBubble";
+            //3.21 雷诺曼带自己的桃粉注释气泡，塔罗继续用紫色那套
+            noteBubble.className = msg.deck === "lenormand" ? "msgNoteBubble msgNoteBubbleLenormand" : "msgNoteBubble";
             noteBubble.textContent = msg.note;
             noteBubble.style.display = "";
             expandedNoteEl = noteBubble;

@@ -155,6 +155,8 @@
     /* badge 桃粉底：低饱和浅桃，不刺眼 */
     --lenormand-badge-size: 28px;
     /* 卡宽 90 后取 28：两行文字 + badge 在 120 高内排得下 */
+    --lenormand-note-color: #8a443b;
+    /* 注释气泡文字：桃粉加深，13px 在 #f9dcd6 / 玻璃底上对比度 ≥4.5:1 */
 
     /* -- 2.53-A 主页面桌面网格 -- */
     --home-side: 16px;

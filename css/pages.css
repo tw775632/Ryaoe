@@ -1180,6 +1180,13 @@
                 overflow-wrap: anywhere;
             }
 
+            /* 3.21 雷诺曼注释气泡：尺寸与塔罗注释气泡完全一致，只把紫色换成桃粉 */
+            #messages .msgNoteBubbleLenormand {
+                background: var(--lenormand-accent-bg);
+                border-color: rgba(201, 120, 111, 0.35);
+                color: var(--lenormand-note-color);
+            }
+
             /* 2.56.1 引用框：气泡外、气泡下方；宽度取气泡最大宽度再略小一点，最多两行 */
             #messages .msgQuote {
                 width: calc(var(--msg-max-width) - 8px);
@@ -1231,6 +1238,11 @@
                 line-height: 1;
                 color: var(--tarot-accent);
                 pointer-events: none;
+            }
+
+            /* 3.21 雷诺曼卡的注释心形：换桃粉，位置与字号不动 */
+            #messages .msgLenormand .msgTarotHeart {
+                color: var(--lenormand-accent);
             }
 
             #messages .msgSelected {
@@ -5097,8 +5109,8 @@
             @keyframes msgSpringIn {
                 from {
                     opacity: 0;
-                    /* 3.3 去掉 scale(0.985)：iOS 上 scale 会让带 backdrop-filter 的气泡每帧重采样并重栅格化文字 */
-                    transform: translateY(10px);
+                    /* 3.21 恢复 scale(0.985)：从 98.5% 轻轻弹到原尺寸，位移仍是 10px */
+                    transform: translateY(10px) scale(0.985);
                 }
 
                 to {
@@ -5169,6 +5181,24 @@
                 backdrop-filter: blur(20px) saturate(180%);
             }
 
+            /* 3.21 注释气泡 / 引用框走气泡档玻璃：16px 模糊；桃粉注释保留自己的色相，尺寸与圆角不动 */
+            .has-chat-bg #messages .msgNoteBubble {
+                background: rgba(237, 231, 255, 0.78);
+                -webkit-backdrop-filter: blur(16px) saturate(180%);
+                backdrop-filter: blur(16px) saturate(180%);
+                overflow: hidden;
+            }
+
+            .has-chat-bg #messages .msgNoteBubbleLenormand {
+                background: rgba(249, 220, 214, 0.78);
+            }
+
+            .has-chat-bg #messages .msgQuote {
+                background: rgba(255, 255, 255, 0.72);
+                -webkit-backdrop-filter: blur(16px) saturate(180%);
+                backdrop-filter: blur(16px) saturate(180%);
+            }
+
             /* 8) 3.2 气泡玻璃兜底：不支持 backdrop-filter 就整块退回实色，不做半透明 */
             @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
                 .has-chat-bg #messages .msgBubblePeer {
@@ -5185,5 +5215,17 @@
                 .has-chat-bg #fragmentDetailCard,
                 .has-chat-bg .msgTarot {
                     background-color: var(--surface);
+                }
+
+                .has-chat-bg #messages .msgNoteBubble {
+                    background: #ede7ff;
+                }
+
+                .has-chat-bg #messages .msgNoteBubbleLenormand {
+                    background: var(--lenormand-accent-bg);
+                }
+
+                .has-chat-bg #messages .msgQuote {
+                    background: var(--quote-bg);
                 }
             }
