@@ -3085,11 +3085,12 @@
                 height: auto;                  /* 2.671 取消 3:4，改由内容撑高 */
                 overflow: hidden;
                 padding: 8px;
-                background-color: var(--surface);
-                border: 1px solid var(--fill);
+                /* 3.3 碎片卡目标态：薄白底 + 右上角玫瑰渐变 + 内圈亮边；图片/标签/文字结构一概不动 */
+                background-color: rgba(255, 255, 255, 0.82);
+                background-image: radial-gradient(120% 90% at 100% 0%, rgba(143, 47, 63, 0.16) 0%, rgba(143, 47, 63, 0.05) 35%, transparent 55%);
+                border: 1px solid rgba(0, 0, 0, 0.06);
                 border-radius: 8px;
-                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-                /* 2.9 与瀑布流卡片同一套：surface 白底 + 中性描边 + 淡阴影 */
+                box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75), 0 1px 3px rgba(0, 0, 0, 0.05);
             }
 
             /* 查不到碎片内容时的兜底块 */
@@ -3151,7 +3152,8 @@
                 overflow: hidden;
                 font-size: 12px;
                 line-height: 1.4;
-                color: var(--frag-tag-color);
+                /* 3.3 peer 回复行改碎片主题玫瑰：原米棕在深壁纸卡底上只有 2.83:1，玫瑰为 5.63:1 */
+                color: var(--feature-fragment);
             }
 
             /* 卡片里的标签：固定 24px 的尾行 */
@@ -3327,12 +3329,12 @@
                 overflow-y: auto;
                 box-sizing: border-box;
                 padding: 12px;
-                background: var(--surface);
-                /* 2.9 详情卡：surface 白底 */
-                border: 1px solid var(--fill);
+                /* 3.3 详情卡与聊天缩略卡同一套玻璃语言：薄白底 + 玫瑰角渐变 + 内圈亮边 */
+                background-color: rgba(255, 255, 255, 0.82);
+                background-image: radial-gradient(120% 90% at 100% 0%, rgba(143, 47, 63, 0.16) 0%, rgba(143, 47, 63, 0.05) 35%, transparent 55%);
+                border: 1px solid rgba(0, 0, 0, 0.06);
                 border-radius: 12px;
-                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10);
-                /* 2.9 淡阴影 */
+                box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75), 0 4px 14px rgba(0, 0, 0, 0.10);
             }
 
             /* 2.69 叉号挂在这层：卡片内部滚动时按钮不动 */
@@ -5090,7 +5092,8 @@
             @keyframes msgSpringIn {
                 from {
                     opacity: 0;
-                    transform: translateY(10px) scale(0.985);
+                    /* 3.3 去掉 scale(0.985)：iOS 上 scale 会让带 backdrop-filter 的气泡每帧重采样并重栅格化文字 */
+                    transform: translateY(10px);
                 }
 
                 to {
@@ -5147,11 +5150,11 @@
                 overflow: hidden;
             }
 
-            .has-chat-bg #messages .msgFragmentCard {
-                background: rgba(255, 255, 255, 0.78);
+            /* 3.3 碎片卡只在这里补模糊，底色与渐变仍由 .msgFragmentCard 本体决定 */
+            .has-chat-bg #messages .msgFragmentCard,
+            .has-chat-bg #fragmentDetailCard {
                 -webkit-backdrop-filter: blur(20px) saturate(180%);
                 backdrop-filter: blur(20px) saturate(180%);
-                overflow: hidden;
             }
 
             /* 提问卡片内部有独立滚动区，不额外加 overflow，靠圆角裁剪 */
@@ -5173,7 +5176,8 @@
                 }
 
                 .has-chat-bg #messages .msgFragmentCard,
-                .has-chat-bg #messages .msgQuestionCard {
-                    background: var(--surface);
+                .has-chat-bg #messages .msgQuestionCard,
+                .has-chat-bg #fragmentDetailCard {
+                    background-color: var(--surface);
                 }
             }
