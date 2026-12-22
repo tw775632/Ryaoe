@@ -27,6 +27,7 @@ function openComposerSheet(){
     }
     document.getElementById("composerMask").classList.add("show");
     document.getElementById("composerSheet").classList.add("show");
+    layoutComposerPages();//④ 打开时才量两行高度（关着的时候不量）
     document.getElementById("input").blur();//收起键盘，别和面板叠在一起
 }
 function closeComposerSheet(){
@@ -119,6 +120,10 @@ function initComposerSheet(){
 
 //面板高度 = 两行格子的高度：量一行实际高度乘两行再加行间距，翻到第二页时高度不跳
 function layoutComposerPages(){
+    //④ 面板没打开就不量：关着的时候 resize 只是空转，量了也没人看
+    if(!isComposerSheetOpen()){
+        return;
+    }
     const pager = document.getElementById("composerPager");
     if(!pager){
         return;
@@ -284,26 +289,120 @@ initComposerSheet();//页面加载即生成一次占位按钮
 });
 
 //手机键盘：把根容器高度贴到 visualViewport，键盘收起自动复原
+//① 所有视口事件先合到同一帧：同一帧内来多少个事件，最多只算一次、写一次
+//   写 --app-height 会让整页重排（300 条消息实测 18ms），所以只在高度真的变了才写
+const KEYBOARD_OPEN_DELTA = 80;//可视高度比静止高度矮这么多，才算键盘展开
+const KEYBOARD_SETTLE_MS = 220;//键盘动画停下来后再补一次贴底
+let viewportSyncScheduled = false;
+let appliedViewportHeight = null;//上次写进 --app-height 的值
+let appliedViewportOffset = null;//上次写进 --app-offset 的值
+let restingViewportHeight = window.innerHeight;//键盘收起时的可视高度，用来判断键盘开合
+let keyboardExpanded = false;//键盘是否展开（⑤ 键盘展开时收窄消息渲染）
+let viewportSettleTimer = null;
+
+function isChatPageActive(){
+    const chatPage = document.getElementById("chatPage");
+    return !!(chatPage && chatPage.classList.contains("active"));
+}
+//正在打字的输入框：别的页面只有这种情况才需要跟着键盘改高度（写信 / 填弹窗）
+function isTypingElement(){
+    const el = document.activeElement;
+    if(!el){
+        return false;
+    }
+    return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable === true;
+}
+//键盘动画结束后补一次贴底：动画中间每帧都贴底会强制重排，这里只在停下来后补一下
+//（展开那一刻本来就在底部才补，用户中途上滑就不抢滚动位置）
+function settleChatScrollToBottom(){
+    if(!isChatPageActive()){
+        return;
+    }
+    const chatArea = document.getElementById("chatArea");
+    if(!chatArea){
+        return;
+    }
+    chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function scheduleViewportSync(){
+    if(viewportSyncScheduled){
+        return;
+    }
+    viewportSyncScheduled = true;
+    requestAnimationFrame(function(){
+        viewportSyncScheduled = false;
+        syncViewportHeight();
+    });
+}
+
 function syncViewportHeight(){
     const vv = window.visualViewport;
-    const height = vv ? vv.height : window.innerHeight;
-    const offsetTop = vv ? vv.offsetTop : 0;//键盘/缩放导致的页面位移，只算一次
-    const chatPage = document.getElementById("chatPage");
-    const chatArea = document.getElementById("chatArea");
-    const wasAtBottom = chatArea.scrollHeight - chatArea.scrollTop - chatArea.clientHeight < 40;
-    document.documentElement.style.setProperty("--app-height", height + "px");
-    document.documentElement.style.setProperty("--app-offset", offsetTop + "px");
-    if(window.scrollY !== 0){
-        window.scrollTo(0, 0);//页面自身不滚，避免和 --app-height 重复计算留出空档
+    const height = Math.round(vv ? vv.height : window.innerHeight);
+    const offsetTop = Math.round(vv ? vv.offsetTop : 0);//键盘/缩放导致的页面位移，只算一次
+    const typing = isTypingElement();
+    const heightChanged = appliedViewportHeight === null || Math.abs(height - appliedViewportHeight) > 2;
+    const offsetChanged = appliedViewportOffset === null || Math.abs(offsetTop - appliedViewportOffset) > 2;
+    //② 非聊天页短路：没在打字、高度也没变，别的页面不必跟着重算整页高度
+    if(!isChatPageActive() && !typing && !heightChanged && !offsetChanged){
+        return;
     }
-    if(chatPage.classList.contains("active") && wasAtBottom){
-        chatArea.scrollTop = chatArea.scrollHeight;//原本就在底部才跟到最新一条
+    if(!typing){
+        restingViewportHeight = height;//没在打字：此刻就是静止高度，转屏 / 改窗口也顺带更新
     }
-    applyLetterWritePadding();//2.61 键盘弹起 / 收起时输入区高度变了，重算写信留白（弹窗没开直接返回）
+    //⑤ 键盘开合判定：输入框聚焦且可视高度明显变矮才算展开，跨过阈值才算一次开 / 合
+    const expanded = typing && height < restingViewportHeight - KEYBOARD_OPEN_DELTA;
+    const expandedChanged = expanded !== keyboardExpanded;
+    if(!heightChanged && !offsetChanged && !expandedChanged){
+        return;//① 没有实质变化：不写变量、不重排
+    }
+    const chatActive = isChatPageActive();
+    const chatArea = chatActive ? document.getElementById("chatArea") : null;
+    const wasAtBottom = chatArea ? (chatArea.scrollHeight - chatArea.scrollTop - chatArea.clientHeight < 40) : false;
+    //⑤ 键盘开合：先收窄 / 还原消息 DOM，再写 --app-height，这次整页重排就只算最近几条气泡
+    //   毛玻璃特效保持原样，不降档
+    if(expandedChanged){
+        if(expanded){
+            if(typeof enterCompactChat === "function"){
+                enterCompactChat();
+            }
+        }else if(typeof exitCompactChat === "function"){
+            exitCompactChat();
+        }
+    }
+    if(heightChanged){
+        appliedViewportHeight = height;
+        document.documentElement.style.setProperty("--app-height", height + "px");
+    }
+    if(offsetChanged){
+        appliedViewportOffset = offsetTop;
+        document.documentElement.style.setProperty("--app-offset", offsetTop + "px");
+    }
+    if(expandedChanged){
+        keyboardExpanded = expanded;
+        if(window.scrollY !== 0){
+            window.scrollTo(0, 0);//页面自身不滚，避免和 --app-height 重复计算留出空档
+        }
+        if(chatActive && wasAtBottom){
+            chatArea.scrollTop = chatArea.scrollHeight;//原本就在底部才跟到最新一条
+        }
+        if(expanded){
+            clearTimeout(viewportSettleTimer);
+            if(wasAtBottom){
+                viewportSettleTimer = setTimeout(function(){
+                    viewportSettleTimer = null;
+                    settleChatScrollToBottom();//键盘展开动画结束后补一次贴底
+                }, KEYBOARD_SETTLE_MS);
+            }
+        }
+    }
+    if(expandedChanged || heightChanged){
+        applyLetterWritePadding();//2.61 键盘弹起 / 收起时输入区高度变了，重算写信留白（弹窗没开直接返回）
+    }
 }
 if(window.visualViewport){
-    window.visualViewport.addEventListener("resize", syncViewportHeight);
-    window.visualViewport.addEventListener("scroll", syncViewportHeight);
+    window.visualViewport.addEventListener("resize", scheduleViewportSync);//② scroll 监听已摘掉：页面自身不滚，它只是白触发
 }
-window.addEventListener("resize", syncViewportHeight);
+window.addEventListener("resize", scheduleViewportSync);
+document.addEventListener("focusout", scheduleViewportSync);//兜底：失焦后可能不再有 resize，补一次让高度与毛玻璃复位
 syncViewportHeight();

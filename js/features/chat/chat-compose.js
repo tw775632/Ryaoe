@@ -16,18 +16,54 @@ document.getElementById("quoteCancelBtn").addEventListener("click", function(){
 });
 
 //输入框自适应高度：最多 4 行，超过后框内滚动
-function autoResizeInput(){
-    input.style.height = "auto";
+//③ 行高 / 内边距 / 边框这些常量只在第一次量，之后每键只读 scrollHeight，行数没变就不写 height
+const INPUT_MAX_ROWS = 4;
+let inputMetrics = null;//{ lineHeight, paddingV, borderV }：常量只量一次
+let inputAppliedRows = 0;//上次写下的行数（0 = 还没量过），据此判断要不要改高度
+let inputScrollOn = false;//上次写下的 overflow 状态
+let inputLastLength = 0;//上次量时的内容长度，用来判断这一键是不是在删字
+function measureInputMetrics(){
+    if(inputMetrics){
+        return inputMetrics;
+    }
     const style = getComputedStyle(input);
-    const lineHeight = parseFloat(style.lineHeight) || 20;
-    const border = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
-    const paddingV = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-    const maxHeight = lineHeight * 4 + paddingV + border;
+    inputMetrics = {
+        lineHeight: parseFloat(style.lineHeight) || 20,
+        paddingV: (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0),
+        borderV: (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0)
+    };
+    return inputMetrics;
+}
+function autoResizeInput(){
+    const metrics = measureInputMetrics();
+    const lineHeight = metrics.lineHeight;
+    const boxExtra = metrics.paddingV + metrics.borderV;//行高之外，盒子还要占的内边距 + 边框
     const isEmpty = input.value === "";
-    //空内容直接按一行算，避免 placeholder 换行影响 scrollHeight
-    const fullHeight = isEmpty ? (lineHeight + paddingV + border) : (input.scrollHeight + border);
-    input.style.height = Math.min(fullHeight, maxHeight) + "px";
-    input.style.overflowY = (!isEmpty && fullHeight > maxHeight) ? "auto" : "hidden";//第 5 行起框内滚动
+    const valueLength = input.value.length;
+    const shrank = valueLength < inputLastLength;//这一键是不是把内容改短了
+    let probed = false;
+    inputLastLength = valueLength;
+    let lines = inputAppliedRows || 1;
+    if(isEmpty){
+        lines = 1;//空内容直接按一行算，避免 placeholder 换行影响 scrollHeight
+    }else if(input.scrollHeight > input.clientHeight){
+        //长高了：scrollHeight 已经是完整内容高度（含内边距），直接换算行数，不必先把 height 写成 auto
+        lines = Math.max(1, Math.ceil((input.scrollHeight - metrics.paddingV - 1) / lineHeight));
+    }else if(shrank && lines > 1){
+        //只有内容变短时才回退到 auto 重量一次：看能不能落回更少的行
+        input.style.height = "auto";
+        lines = Math.max(1, Math.ceil((input.scrollHeight - metrics.paddingV - 1) / lineHeight));
+        probed = true;
+    }
+    const boxLines = Math.min(lines, INPUT_MAX_ROWS);
+    const scrollOn = !isEmpty && lines > INPUT_MAX_ROWS;//第 5 行起框内滚动
+    if(!probed && inputAppliedRows > 0 && boxLines === inputAppliedRows && scrollOn === inputScrollOn){
+        return;//行数与滚动状态都没变：不写 height，不碰布局
+    }
+    inputAppliedRows = boxLines;
+    inputScrollOn = scrollOn;
+    input.style.height = (boxLines * lineHeight + boxExtra) + "px";
+    input.style.overflowY = scrollOn ? "auto" : "hidden";
 }
 
 //程序清空输入框也会触发 input 事件，这里用标记排除，不算用户在打字

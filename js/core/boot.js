@@ -1,6 +1,7 @@
 //启动第一段：主页面与图标先就绪（state / icons-runtime / home 都已加载）
 //原来这份在 home.js 末尾和 index.html 里各有一份，2.62 合并到这里，只保留一处
-window.addEventListener("resize", renderHome);
+//④ 主页面绘制只跟「切到主页」走（showPage 里已调用 renderHome），从 window.resize 上摘掉：
+//   键盘弹起 / 转屏时不再整块重建首页 DOM、不再跑全文档图标自检
 hydrateIcons(document);//初始化：底栏等静态图标
 renderHome();
 checkIcons();//初始化后自检一次：图标键是否齐全、按钮是否有占位

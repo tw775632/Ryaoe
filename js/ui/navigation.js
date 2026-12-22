@@ -21,6 +21,9 @@ function showPage(pageId){
     }
     if(pageId !== "chatPage"){
         closeComposerSheet();//离开聊天页时把底部面板收掉
+        if(typeof exitCompactChat === "function"){
+            exitCompactChat();//⑤ 离开聊天页时恢复完整渲染，回来不会缺条
+        }
     }
     if(pageId === "settingPage"){//每次进设置页，按当前设置回填
         renderSettingsForm();
