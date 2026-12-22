@@ -353,6 +353,7 @@ function appendMessage(msg){
     const built = buildMsgItem(msg, readLastMsgRenderState(host));
     host.appendChild(built.el);
     hydrateIcons(built.el);//只补新节点里的图标
+    built.el.classList.add(msg.who === "user" ? "msgEnterUser" : "msgEnterPeer");//3.2 只有增量追加做入场 spring，全量重绘不挂
     const area = document.getElementById("chatArea");
     area.scrollTop = area.scrollHeight;//和全量重绘一样贴底
     if(typeof refreshFragmentDetailIfOpen === "function"){

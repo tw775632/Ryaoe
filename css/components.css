@@ -75,8 +75,10 @@
                 top: 0;
                 right: 0;
                 bottom: 0;
-                background-color: var(--fill-overlay);
-                /* 6.3-4/5：蒙层单独一档 0.45 */
+                /* 3.2 中等档毛玻璃：蒙层压暗从 0.45 降到 0.28，再用 blur 把背后内容化开（更清透） */
+                background-color: rgba(0, 0, 0, 0.28);
+                -webkit-backdrop-filter: blur(10px) saturate(120%);
+                backdrop-filter: blur(10px) saturate(120%);
                 z-index: var(--z-modal);
                 /* 2.851 抬到通话悬浮球(1400)之上：开任何弹窗时球必须在下面；仍低于大图预览(1600) */
                 align-items: center;
@@ -528,7 +530,7 @@
                 justify-content: center;
                 cursor: pointer;
                 -webkit-tap-highlight-color: transparent;
-                transition: opacity 0.12s ease;
+                transition: opacity 0.12s ease, transform 0.15s ease;
             }
 
             /* T1 变体：透明底（用于浅色背景上） */
@@ -603,10 +605,20 @@
                 border-color: var(--color-accent);
             }
 
-            /* ---- 按压反馈：现有按钮没有按压态，这里只做轻微透明度，不加位移/动效 ---- */
-            .btn-icon:active,
+            /* ---- 按压反馈：图标键按下缩放 92% + 变暗；文字 / 混合键只变暗、不缩放 ---- */
+            .btn-icon:active {
+                transform: scale(0.92);
+                opacity: 0.6;
+            }
+
             .btn-text:active,
             .btn-mix:active {
+                opacity: 0.6;
+            }
+
+            /* 聊天顶栏那批老图标键用的是 .iconOnlyBtn（只有热区没有外壳），按压手感与 .btn-icon 对齐 */
+            .iconOnlyBtn:active {
+                transform: scale(0.92);
                 opacity: 0.6;
             }
 
@@ -727,4 +739,11 @@
             /* 2.9 窄版：提问 / 备注 / 备份提醒宽度保持 320，其余外壳规格同 B 版 */
             .dlg--narrow {
                 --dlg-width: 320px;
+            }
+
+            /* 3.2 毛玻璃兜底：不支持 backdrop-filter 时蒙层退回原来的 0.45 实色压暗 */
+            @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+                .modalMask {
+                    background-color: var(--fill-overlay);
+                }
             }

@@ -1252,7 +1252,10 @@
                 position: fixed;
                 z-index: var(--z-menu);
                 display: none;
-                background: #fff;
+                /* 3.2 中等档毛玻璃：背后就是消息内容，半透明白 + 磨砂 */
+                background: rgba(255, 255, 255, 0.78);
+                -webkit-backdrop-filter: saturate(180%) blur(18px);
+                backdrop-filter: saturate(180%) blur(18px);
                 border: 1px solid var(--ui-border);
                 border-radius: var(--ui-radius);
                 box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
@@ -1457,8 +1460,12 @@
                 left: 0;
                 right: 0;
                 bottom: 0;
-                background: #fff;
+                /* 3.2 中等档毛玻璃：圆角与 overflow 必须落在同一个带 blur 的元素上，圆角才不出现方角亮块 */
+                background: rgba(255, 255, 255, 0.72);
+                -webkit-backdrop-filter: saturate(180%) blur(24px);
+                backdrop-filter: saturate(180%) blur(24px);
                 border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+                overflow: hidden;
                 box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.15);
                 padding: 12px;
                 box-sizing: border-box;
@@ -1491,8 +1498,12 @@
                 gap: 8px;
                 box-sizing: border-box;
                 padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
-                background: #fff;
+                /* 3.2 中等档毛玻璃：半屏面板背后是消息内容，效果最明显 */
+                background: rgba(255, 255, 255, 0.72);
+                -webkit-backdrop-filter: saturate(180%) blur(24px);
+                backdrop-filter: saturate(180%) blur(24px);
                 border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+                overflow: hidden;
                 box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.15);
                 transform: translateY(100%);
                 visibility: hidden;
@@ -3940,9 +3951,11 @@
                 flex-direction: column;
                 box-sizing: border-box;
                 border-radius: var(--radius-lg);
-                background: var(--surface-raised);
-                box-shadow: var(--shadow-panel);
-                /* 无遮罩，靠比弹窗重一档的阴影托起 */
+                /* 3.2 中等档毛玻璃：背后是消息 + 壁纸；用 1px 亮边勾出玻璃边缘，不再叠大扩散阴影 */
+                background: rgba(255, 255, 255, 0.70);
+                -webkit-backdrop-filter: blur(30px) saturate(180%);
+                backdrop-filter: blur(30px) saturate(180%);
+                border: 1px solid rgba(255, 255, 255, 0.55);
                 z-index: 25;
                 overflow: hidden;
             }
@@ -5025,5 +5038,142 @@
 
                 .forgeLens {
                     transition: none;
+                }
+            }
+
+            /* ================= 3.2 第一批美化（iMessage 方向） ================= */
+            /* 1) 同侧连发收紧：同一个人连续发的两条，上下间距由 20px 收到 4px；
+                  换人、日期分隔、系统消息前后仍是默认的 10px。
+                  .msgRow 在 .msgItem 内部，所以只能写成「相邻 .msgItem + 后代 .msgRow」。 */
+            #messages .msgItemUser + .msgItemUser .msgRow {
+                margin-top: 2px;
+            }
+
+            #messages .msgItemUser:not(.msgItemQuoted):has(+ .msgItemUser) .msgRow {
+                margin-bottom: 2px;
+            }
+
+            #messages .msgItemPeer + .msgItemPeer .msgRow {
+                margin-top: 2px;
+            }
+
+            #messages .msgItemPeer:not(.msgItemQuoted):has(+ .msgItemPeer) .msgRow {
+                margin-bottom: 2px;
+            }
+
+            /* 卡面 / 表情包 / 拍一拍 / 碎片卡 / 提问卡不是纯文字，别跟文字一起压到 4px：
+                  与文字相邻留 10px、两张非文字项相邻留 16px（原先统一 20px，只轻微收紧）。 */
+            #messages .msgItemUser + .msgItemUser:not(:has(.msgBubble)) .msgRow,
+            #messages .msgItemPeer + .msgItemPeer:not(:has(.msgBubble)) .msgRow {
+                margin-top: 8px;
+            }
+
+            #messages .msgItemUser:not(:has(.msgBubble)):has(+ .msgItemUser) .msgRow,
+            #messages .msgItemPeer:not(:has(.msgBubble)):has(+ .msgItemPeer) .msgRow {
+                margin-bottom: 8px;
+            }
+
+            /* 3) 气泡入场 spring：只挂在增量追加的新消息上（appendMessage 加类），全量重绘不加 */
+            #messages .msgEnterUser {
+                transform-origin: right bottom;
+            }
+
+            #messages .msgEnterPeer {
+                transform-origin: left bottom;
+            }
+
+            #messages .msgEnterUser,
+            #messages .msgEnterPeer {
+                animation: msgSpringIn 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+            }
+
+            @keyframes msgSpringIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(10px) scale(0.985);
+                }
+
+                to {
+                    opacity: 1;
+                    transform: none;
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+
+                #messages .msgEnterUser,
+                #messages .msgEnterPeer {
+                    animation: none;
+                }
+            }
+
+            /* 5) 聊天区防橡皮筋：只拦纵向的链式滚动，不改变自身滚动能力 */
+            #chatArea {
+                overscroll-behavior-y: contain;
+            }
+
+            /* 6) 3.2 毛玻璃兜底：不支持 backdrop-filter 的浏览器退回原来的实色，避免变成一层糊 */
+            @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+                #composerSheet,
+                #stickerSheet {
+                    background: #fff;
+                }
+
+                .patPanel {
+                    background: var(--surface-raised);
+                    box-shadow: var(--shadow-panel);
+                    border: 0;
+                }
+
+                #noteMenu {
+                    background: #fff;
+                }
+            }
+
+            /* 7) 3.2 有聊天壁纸时的气泡 / 卡片玻璃：类挂在 #app 上，没壁纸时整块不生效，保持原实色
+               圆角与 overflow 放在同一个元素上，避免模糊矩形在圆角外露出方角亮块 */
+            .has-chat-bg #messages .msgBubblePeer {
+                background: rgba(255, 255, 255, 0.72);
+                -webkit-backdrop-filter: blur(16px) saturate(180%);
+                backdrop-filter: blur(16px) saturate(180%);
+                border-color: rgba(255, 255, 255, 0.55);
+                overflow: hidden;
+            }
+
+            .has-chat-bg #messages .msgBubbleUser {
+                background: rgba(0, 122, 255, 0.92);
+                -webkit-backdrop-filter: blur(16px) saturate(180%);
+                backdrop-filter: blur(16px) saturate(180%);
+                overflow: hidden;
+            }
+
+            .has-chat-bg #messages .msgFragmentCard {
+                background: rgba(255, 255, 255, 0.78);
+                -webkit-backdrop-filter: blur(20px) saturate(180%);
+                backdrop-filter: blur(20px) saturate(180%);
+                overflow: hidden;
+            }
+
+            /* 提问卡片内部有独立滚动区，不额外加 overflow，靠圆角裁剪 */
+            .has-chat-bg #messages .msgQuestionCard {
+                background: rgba(255, 255, 255, 0.78);
+                -webkit-backdrop-filter: blur(20px) saturate(180%);
+                backdrop-filter: blur(20px) saturate(180%);
+            }
+
+            /* 8) 3.2 气泡玻璃兜底：不支持 backdrop-filter 就整块退回实色，不做半透明 */
+            @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+                .has-chat-bg #messages .msgBubblePeer {
+                    background: var(--msg-bubble-peer);
+                    border-color: var(--ui-border);
+                }
+
+                .has-chat-bg #messages .msgBubbleUser {
+                    background: var(--msg-bubble-user);
+                }
+
+                .has-chat-bg #messages .msgFragmentCard,
+                .has-chat-bg #messages .msgQuestionCard {
+                    background: var(--surface);
                 }
             }

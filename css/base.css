@@ -1,5 +1,11 @@
 /* 2.9 拆分第 1 批 · base：外壳、图标体系、文字与触控基座（数值零改动） */
 
+            /* 3.2 全局字体栈：优先系统字体，消除 PWA 冷启动时回退到衬线体的问题；字号一律不动 */
+            html,
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Helvetica Neue", sans-serif;
+            }
+
 
 
             /* 全局顶部留白 + 分隔线：所有页面共用一条，避免每页各写一份 */
@@ -81,6 +87,8 @@
                 /* 触控热区不小于 40px */
                 min-height: 40px;
                 padding: 6px;
+                transition: transform 0.15s ease, opacity 0.12s ease;
+                /* 3.2 按压缩放 + 变暗都要过渡；这批老键只有热区，没有 .btn-icon 外壳 */
             }
 
             html,

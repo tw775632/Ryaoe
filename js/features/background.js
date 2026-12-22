@@ -83,6 +83,12 @@ function renderBackgrounds(){
         const url = backgroundUrls[slot];
         layer.style.backgroundImage = url ? 'url("' + url + '")' : "";
     });
+    //3.2 有聊天壁纸才给 #app 挂 has-chat-bg：气泡 / 卡片据此切成磨砂玻璃，没壁纸保持实色
+    //设图、清除、启动恢复、导入恢复都会走到 renderBackgrounds，状态只有这一个出口
+    const appEl = document.getElementById("app");
+    if(appEl){
+        appEl.classList.toggle("has-chat-bg", !!backgroundUrls.chat);
+    }
 }
 
 //选图：先清 value，才能连续选同一张
