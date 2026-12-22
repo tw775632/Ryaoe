@@ -353,9 +353,28 @@ function appendMessage(msg){
     const built = buildMsgItem(msg, readLastMsgRenderState(host));
     host.appendChild(built.el);
     hydrateIcons(built.el);//只补新节点里的图标
-    built.el.classList.add(msg.who === "user" ? "msgEnterUser" : "msgEnterPeer");//3.2 只有增量追加做入场 spring，全量重绘不挂
+    //3.4 滚动与入场动画分帧：本帧只做「插节点 + 贴底」的强制重排，动画放到下一帧再起
+    const enterClass = msg.who === "user" ? "msgEnterUser" : "msgEnterPeer";
+    const reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if(!reducedMotion){
+        built.el.style.opacity = "0";//本帧先不可见，避免「先出现在最终位置、下一帧又跳下去」的闪一下
+    }
     const area = document.getElementById("chatArea");
     area.scrollTop = area.scrollHeight;//和全量重绘一样贴底
+    if(!reducedMotion){
+        requestAnimationFrame(function(){
+            built.el.style.opacity = "";//交还给动画的 from 帧
+            built.el.style.willChange = "transform, opacity";//动画期间提升为合成层，先把层建好再挂动画
+            built.el.classList.add(enterClass);//3.2 只有增量追加做入场 spring，全量重绘不挂
+            const clearWillChange = function(){
+                built.el.style.willChange = "";//动画结束立刻撤掉，不长期占内存
+                built.el.removeEventListener("animationend", clearWillChange);
+                built.el.removeEventListener("animationcancel", clearWillChange);
+            };
+            built.el.addEventListener("animationend", clearWillChange);
+            built.el.addEventListener("animationcancel", clearWillChange);
+        });
+    }
     if(typeof refreshFragmentDetailIfOpen === "function"){
         refreshFragmentDetailIfOpen();//详情页开着时，碎片回复 / 注释变化跟着刷新
     }
