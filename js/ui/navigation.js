@@ -11,6 +11,9 @@ function showPage(pageId){
     if(pageId === "chatPage" || pageId === "chatDetailPage" || pageId === "chatHistoryPage" || pageId === "questionFinderPage" || pageId === "mailboxPage" || pageId === "fragmentsPage" || pageId === "exchangePage" || pageId === "recordsPage" || pageId === "recordDetailPage"){//聊天页、详情页、查找聊天记录页、查找问题卡片页、信箱、时光碎片、3.1 交流各页都不显示底栏
         bottomBar.style.display = "none";
         if(pageId === "chatPage"){
+            if(typeof enterChatPageRender === "function"){
+                enterChatPageRender();//⑤ 进页先只渲染最近一段，往上翻再一批批补
+            }
             const chatArea = document.getElementById("chatArea");
             if(!pendingJumpDate){//从日历跳转进来时不贴底，等渲染完成后再定位到目标日期
                 chatArea.scrollTop = chatArea.scrollHeight;
@@ -21,9 +24,6 @@ function showPage(pageId){
     }
     if(pageId !== "chatPage"){
         closeComposerSheet();//离开聊天页时把底部面板收掉
-        if(typeof exitCompactChat === "function"){
-            exitCompactChat();//⑤ 离开聊天页时恢复完整渲染，回来不会缺条
-        }
     }
     if(pageId === "settingPage"){//每次进设置页，按当前设置回填
         renderSettingsForm();

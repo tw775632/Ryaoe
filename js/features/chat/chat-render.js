@@ -313,28 +313,113 @@ function buildMsgItem(msg, state) {    const prev = state || createMsgRenderStat
     return { el: item, lastWho: lastWho, lastDayKey: lastDayKey, lastMinuteKey: lastMinuteKey };
 }
 
-//⑤ 键盘展开时只留最近几条消息：参与重排的气泡越少，改 --app-height 的整页重排就越便宜
-//毛玻璃特效完全保留（不降档）；键盘收起、往上翻旧消息、切页时都会回到完整渲染，不会缺条或重复
-const COMPACT_MSG_LIMIT = 12;//约一屏半（键盘弹起时最多也只能看到五条半气泡）
-let chatCompactMode = false;//true = 当前是「只渲染最近几条」的收窄状态
+//⑤ 收窄渲染：进聊天页 / 键盘展开时只先渲染最近一段，往上翻再一批批补
+//一次重排只算这一段气泡（毛玻璃特效完全保留）；要按完整 DOM 定位的场景（跳日期）先恢复完整渲染
+const COMPACT_MSG_LIMIT = 12;//进页 / 键盘展开时先渲染的条数（约一屏半）
+const BACKFILL_BATCH = 12;//往上翻每次补的条数
+const BACKFILL_TRIGGER = 400;//距顶部小于这个距离就补一批
+let chatRenderCount = COMPACT_MSG_LIMIT;//只渲染最近多少条；0 = 完整渲染（启动也只渲染最近一段）
 
-function chatCompactAllowed(){
-    return !pendingJumpDate && messagesData.length > COMPACT_MSG_LIMIT;
-}
-//渲染源：收窄时只取最后 COMPACT_MSG_LIMIT 条；日期分隔 / 时间戳按窗口内重新判断（首条会带上日期）
-function chatRenderSource(){
-    if(chatCompactMode && chatCompactAllowed()){
-        return messagesData.slice(messagesData.length - COMPACT_MSG_LIMIT);
-    }
-    return messagesData;
-}
-//距底部还剩多少：收窄 / 还原前后按它回贴，视觉位置不跳
+//距底部还剩多少：收窄 / 补渲染前后按它回贴，视觉位置不跳
 function chatBottomGap(area){
     return area.scrollHeight - area.scrollTop;
 }
-//键盘展开：贴底时把渲染收窄到最后 COMPACT_MSG_LIMIT 条
+//渲染源：最近 chatRenderCount 条；数据被导入替换 / 变少后也永远落在最新一段，不会漏掉最新消息
+function chatRenderSource(){
+    if(chatRenderCount <= 0 || chatRenderCount >= messagesData.length){
+        return messagesData;
+    }
+    return messagesData.slice(messagesData.length - chatRenderCount);
+}
+//从数据推出「第 index 条落地后的渲染状态」：往上补渲染时据此接上已有的日期分隔 / 时间戳
+function msgRenderStateAfter(index){
+    const state = createMsgRenderState();
+    let minuteCleared = false;
+    for(let i = index; i >= 0; i--){
+        const msg = messagesData[i];
+        if(!msg || msg.type === "callToast"){
+            continue;//通话胶囊不改渲染状态
+        }
+        if(state.lastWho === null){
+            state.lastWho = msg.who;
+        }
+        const msgDate = parseMsgTime(msg.time);
+        if(!msgDate){
+            minuteCleared = true;//没时间的消息之后，时间标记要清空
+            continue;
+        }
+        state.lastDayKey = msgDayKey(msgDate);
+        state.lastMinuteKey = minuteCleared ? "" : state.lastDayKey + " " + formatMsgClock(msgDate);
+        return state;
+    }
+    if(minuteCleared){
+        state.lastMinuteKey = "";
+    }
+    return state;
+}
+//往上补一批更早的消息：插到最前面，再按新增高度把滚动位置补回来（视觉不跳）
+function backfillChatWindow(){
+    if(chatRenderCount <= 0){
+        return false;//已经完整渲染，没有更早的
+    }
+    const area = document.getElementById("chatArea");
+    const host = document.getElementById("messages");
+    if(!area || !host){
+        return false;
+    }
+    const total = messagesData.length;
+    const oldStart = Math.max(0, total - chatRenderCount);
+    if(oldStart <= 0){
+        chatRenderCount = 0;//已经到最早一条：切成完整渲染
+        return false;
+    }
+    const nextCount = Math.min(total, chatRenderCount + BACKFILL_BATCH);
+    const newStart = Math.max(0, total - nextCount);
+    const prevHeight = area.scrollHeight;
+    const prevTop = area.scrollTop;
+    const frag = document.createDocumentFragment();
+    let state = msgRenderStateAfter(newStart - 1);
+    for(let i = newStart; i < oldStart; i++){
+        const built = buildMsgItem(messagesData[i], state);
+        frag.appendChild(built.el);
+        state = { lastWho: built.lastWho, lastDayKey: built.lastDayKey, lastMinuteKey: built.lastMinuteKey };
+    }
+    hydrateIcons(frag);//插进 DOM 之前先把这批的图标补上
+    host.insertBefore(frag, host.firstChild);
+    chatRenderCount = nextCount >= total ? 0 : nextCount;
+    area.scrollTop = prevTop + (area.scrollHeight - prevHeight);//补在上面的高度补回来
+    return true;
+}
+//条数太少、内容不到一屏时补到填满，避免气泡全挤在顶部
+function fillChatViewport(){
+    const area = document.getElementById("chatArea");
+    if(!area){
+        return;
+    }
+    let guard = 0;
+    while(chatRenderCount > 0 && area.scrollHeight <= area.clientHeight + 1 && guard < 80){
+        if(!backfillChatWindow()){
+            break;
+        }
+        guard++;
+    }
+}
+//进聊天页：先只渲染最近一段，进页不再等整段历史（跳日期时交给 renderMessages 完整渲染并定位）
+function enterChatPageRender(){
+    if(pendingJumpDate || messagesData.length === 0){
+        return;
+    }
+    chatRenderCount = Math.min(messagesData.length, COMPACT_MSG_LIMIT);
+    renderMessages();
+    fillChatViewport();//12 条还不到一屏就再多补几批
+    const area = document.getElementById("chatArea");
+    if(area){
+        area.scrollTop = area.scrollHeight;//精确贴底到最后一条
+    }
+}
+//键盘展开：贴底时把渲染窗口收到最近 COMPACT_MSG_LIMIT 条，键盘动画的重排只算这几条
 function enterCompactChat(){
-    if(chatCompactMode || !chatCompactAllowed()){
+    if(pendingJumpDate || messagesData.length <= COMPACT_MSG_LIMIT){
         return;
     }
     const area = document.getElementById("chatArea");
@@ -345,48 +430,52 @@ function enterCompactChat(){
     if(area.scrollHeight - area.scrollTop - area.clientHeight >= 40){
         return;//不在底部（正在往上翻旧消息）就不裁，避免突然跳位
     }
+    if(chatRenderCount > 0 && chatRenderCount <= COMPACT_MSG_LIMIT){
+        return;//已经是尾部小窗口
+    }
     const gap = chatBottomGap(area);
-    chatCompactMode = true;
-    renderMessages();//内部只渲染最后一段
+    chatRenderCount = Math.min(messagesData.length, COMPACT_MSG_LIMIT);
+    renderMessages();
     area.scrollTop = Math.max(0, area.scrollHeight - gap);
-    if(area.scrollHeight <= gap){//收窄后内容还不到一屏：没法底部对齐，直接回到完整渲染
-        exitCompactChat();
+    fillChatViewport();//不到一屏就补到填满
+    if(area.scrollHeight - area.scrollTop - area.clientHeight < 40){
+        area.scrollTop = area.scrollHeight;//重新贴底
     }
 }
-//恢复完整渲染：同样按距底部距离回贴
+//键盘收起：不重建窗口，只补到填满一屏；原本贴着底就继续贴底
 function exitCompactChat(){
-    if(!chatCompactMode){
+    const chatPage = document.getElementById("chatPage");
+    const area = document.getElementById("chatArea");
+    if(!area || !chatPage || !chatPage.classList.contains("active")){
         return;
     }
-    const area = document.getElementById("chatArea");
-    const gap = area ? chatBottomGap(area) : 0;
-    chatCompactMode = false;
-    renderMessages();//完整重绘（尾部本来就会贴底）
-    if(area){
-        area.scrollTop = Math.max(0, area.scrollHeight - gap);
+    const wasAtBottom = area.scrollHeight - area.scrollTop - area.clientHeight < 40;
+    fillChatViewport();
+    if(wasAtBottom){
+        area.scrollTop = area.scrollHeight;
     }
 }
-//收窄期间往上翻：键盘还开着也要立刻恢复完整渲染
+//往上翻到接近顶部：补一批更早的消息（一路能翻到最早一条）
 (function(){
     const area = document.getElementById("chatArea");
     if(!area){
         return;
     }
     area.addEventListener("scroll", function(){
-        if(!chatCompactMode){
+        if(chatRenderCount <= 0){
             return;
         }
-        if(area.scrollHeight - area.scrollTop - area.clientHeight < 40){
-            return;//还在底部，不用还原
+        if(area.scrollTop > BACKFILL_TRIGGER){
+            return;
         }
-        exitCompactChat();
+        backfillChatWindow();
     }, { passive: true });
 })();
 
 //2.9 全量重绘：清空后逐条重建（启动、导入、跳转日期、删除碎片、改注释、改历史消息等仍走这里）
 function renderMessages() {
-    if(pendingJumpDate && chatCompactMode){
-        chatCompactMode = false;//跳转日期要按完整 DOM 定位，收窄状态先解除
+    if(pendingJumpDate && chatRenderCount > 0){
+        chatRenderCount = 0;//跳日期要按完整 DOM 定位，先恢复完整渲染
     }
     messages.innerHTML = "";
     let state = createMsgRenderState();
@@ -434,10 +523,8 @@ function appendMessage(msg){
     const host = document.getElementById("messages");
     const built = buildMsgItem(msg, readLastMsgRenderState(host));
     host.appendChild(built.el);
-    if(chatCompactMode){//⑤ 收窄期间只留最近几条：追加后丢掉最老的一条，滚动继续贴底
-        while(host.children.length > COMPACT_MSG_LIMIT){
-            host.firstElementChild.remove();
-        }
+    if(chatRenderCount > 0){
+        chatRenderCount += 1;//窗口跟着长一条，保持与 DOM 一致（下次重绘仍落在最新的一段）
     }
     hydrateIcons(built.el);//只补新节点里的图标
     //3.4 滚动与入场动画分帧：本帧只做「插节点 + 贴底」的强制重排，动画放到下一帧再起

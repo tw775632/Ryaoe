@@ -293,12 +293,14 @@ initComposerSheet();//页面加载即生成一次占位按钮
 //   写 --app-height 会让整页重排（300 条消息实测 18ms），所以只在高度真的变了才写
 const KEYBOARD_OPEN_DELTA = 80;//可视高度比静止高度矮这么多，才算键盘展开
 const KEYBOARD_SETTLE_MS = 220;//键盘动画停下来后再补一次贴底
+const VIEWPORT_SETTLE_MS = 260;//最后一次视口事件之后再对一次最终值
 let viewportSyncScheduled = false;
 let appliedViewportHeight = null;//上次写进 --app-height 的值
 let appliedViewportOffset = null;//上次写进 --app-offset 的值
 let restingViewportHeight = window.innerHeight;//键盘收起时的可视高度，用来判断键盘开合
 let keyboardExpanded = false;//键盘是否展开（⑤ 键盘展开时收窄消息渲染）
 let viewportSettleTimer = null;
+let viewportFinalTimer = null;
 
 function isChatPageActive(){
     const chatPage = document.getElementById("chatPage");
@@ -333,13 +335,25 @@ function scheduleViewportSync(){
     requestAnimationFrame(function(){
         viewportSyncScheduled = false;
         syncViewportHeight();
+        //键盘 / 转屏动画的最后一步，iOS 有时只报中间态的 height / offsetTop：
+        //事件停下来后再对一次最终值，避免整页停在「缩小 + 下移」的中间位置
+        clearTimeout(viewportFinalTimer);
+        viewportFinalTimer = setTimeout(function(){
+            viewportFinalTimer = null;
+            syncViewportHeight();
+        }, VIEWPORT_SETTLE_MS);
     });
 }
 
 function syncViewportHeight(){
     const vv = window.visualViewport;
-    const height = Math.round(vv ? vv.height : window.innerHeight);
-    const offsetTop = Math.round(vv ? vv.offsetTop : 0);//键盘/缩放导致的页面位移，只算一次
+    const layoutHeight = document.documentElement.clientHeight || window.innerHeight;//布局视口高度
+    const visualHeight = Math.round(vv ? vv.height : window.innerHeight);
+    //页面上沿永远贴住可视区顶：高度不超过布局视口，位移不超过「布局高度 - 可视高度」，
+    //超过就会把整页推到可视区外（顶部留空、只剩一条），这是键盘动画中间态最常踩的坑
+    const height = Math.max(1, Math.min(visualHeight, layoutHeight));
+    const maxOffset = Math.max(0, layoutHeight - height);
+    const offsetTop = Math.max(0, Math.min(Math.round(vv ? vv.offsetTop : 0), maxOffset));
     const typing = isTypingElement();
     const heightChanged = appliedViewportHeight === null || Math.abs(height - appliedViewportHeight) > 2;
     const offsetChanged = appliedViewportOffset === null || Math.abs(offsetTop - appliedViewportOffset) > 2;
@@ -401,8 +415,11 @@ function syncViewportHeight(){
     }
 }
 if(window.visualViewport){
-    window.visualViewport.addEventListener("resize", scheduleViewportSync);//② scroll 监听已摘掉：页面自身不滚，它只是白触发
+    //resize 与 scroll 都要听：键盘弹起时高度变化走 resize，iOS 对齐可视区顶的位移变化走 scroll，
+    //少了 scroll 会把中间态的下移量留在页面上（顶部一段空白、页面只剩一条）
+    window.visualViewport.addEventListener("resize", scheduleViewportSync);
+    window.visualViewport.addEventListener("scroll", scheduleViewportSync);
 }
 window.addEventListener("resize", scheduleViewportSync);
-document.addEventListener("focusout", scheduleViewportSync);//兜底：失焦后可能不再有 resize，补一次让高度与毛玻璃复位
+document.addEventListener("focusout", scheduleViewportSync);//兜底：失焦后可能不再有 resize，补一次让高度复位
 syncViewportHeight();
