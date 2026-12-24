@@ -12,6 +12,7 @@ startPeerActiveScheduler();//2.852 peer 主动行为（来电等）开始排期
 //openDB → 备份自检 → 读信件 → 读消息 → 读设置 → 读分组 → 读媒体 / 迁移 / 头像 → renderMessages → 通知参数 → 备份提醒
     //从indexDB加载消息数据
 (async function() {
+try{
 await openDB();
 checkBackupCoverage();//2.575 启动自检：库里实际仓库 vs 备份白名单，漏项在控制台点名
 await loadLettersOnce();//2.575 启动就补读信件，之后导出 / 迁移备份都不会拿到空信件
@@ -67,6 +68,8 @@ const savedGroups = await loadData("collections","all");
         emojiList = Array.isArray(savedEmojis) ? savedEmojis.filter(function(value){
             return typeof value === "string" && value !== "";
         }) : [];
+        //4.0 情绪字卡：卡库整份存在 emotionCards 仓库的 "all" 键
+        await loadEmotionCardsOnce();
         renderWordsEditor();
 
   //把读出来的消息从重新显示到页面上
@@ -93,5 +96,14 @@ restoreQuestionResultsOnBoot();//2.75 提问卡片：过期的补算，没到点
 handleNotificationLaunchParam();//2.6 从通知新开窗口进来时直接切到聊天页
 if(shouldShowBackupReminder()){//2.58 进站检查一次备份提醒
     openBackupReminder();
+}
+}catch(error){
+    //await 链里任何一步失败都必须在这里落地：否则 async IIFE 会静默停住，
+    //页面看起来正常，但历史消息、发送、peer 回复全都停在半路
+    console.error("启动失败：数据库未能就绪，历史消息与聊天功能暂不可用", error);
+    const blocked = error && /占用|超时/.test(error.message || "");
+    alert(blocked
+        ? "数据库被另一个旧页面占用，历史消息没有加载。请关闭其他标签页后刷新本页面。"
+        : "数据库打开失败，历史消息没有加载。请刷新页面重试。");
 }
     })();

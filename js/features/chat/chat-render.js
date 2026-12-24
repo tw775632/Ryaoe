@@ -41,6 +41,33 @@ function buildDeckCardFace(card) {
     return contentEl;
 }
 
+//4.0 情绪字卡卡行：每组「标签胶囊 + 卡片文字」，胶囊只装类别名，文字才是卡内容
+//独立 flex 容器，不继承气泡的 pre-wrap；最多两行由 CSS 的 max-height 收住
+function buildEmotionCardRows(cards) {
+    const rows = document.createElement("div");
+    rows.className = "msgCardRows";
+    cards.forEach(function(card){
+        if(!card || typeof card.text !== "string" || card.text === ""){
+            return;
+        }
+        const item = document.createElement("span");
+        item.className = "msgCardItem";
+
+        const pill = document.createElement("span");
+        pill.className = "msgCardPill";
+        pill.textContent = emotionCardKindName(card.kind);//显示名固定：情绪 / 心意 / 交流意图
+
+        const text = document.createElement("span");
+        text.className = "msgCardText";
+        text.textContent = card.text;
+
+        item.appendChild(pill);
+        item.appendChild(text);
+        rows.appendChild(item);
+    });
+    return rows;
+}
+
 //2.9 单条消息构建：原 renderMessages 的循环体原样搬进来，全量重绘与增量追加共用这一份
 //state 是「上一条」的状态；返回这条落地后的状态，同时把状态记到节点 dataset 上供增量追加回读
 function buildMsgItem(msg, state) {    const prev = state || createMsgRenderState();
@@ -255,8 +282,20 @@ function buildMsgItem(msg, state) {    const prev = state || createMsgRenderStat
         contentEl.className = "msgBubble " + (isUser ? "msgBubbleUser" : "msgBubblePeer");
         contentEl.style.maxWidth = "100%";//宽度由外层 msgStack 统一限制
         const textLine = document.createElement("div");
+        textLine.className = "msgBubbleText";
         textLine.textContent = noteVisible ? msg.note : msg.text;
         contentEl.appendChild(textLine);
+        //4.0 情绪字卡三段：正文 → 发光线 → 卡行；user 消息不挂卡
+        if(!isUser && Array.isArray(msg.cards) && msg.cards.length > 0){
+            const cardRows = buildEmotionCardRows(msg.cards);
+            if(cardRows.childNodes.length > 0){
+                const divider = document.createElement("div");
+                divider.className = "msgBubbleDivider";
+                contentEl.appendChild(divider);
+                contentEl.appendChild(cardRows);
+                contentEl.classList.add("msgBubbleWithCards");
+            }
+        }
         if (noteVisible) {
             const original = document.createElement("div");
             original.className = "msgOriginal";

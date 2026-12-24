@@ -242,6 +242,231 @@
                 -webkit-overflow-scrolling: touch;
             }
 
+            /* 4.0 字卡编辑页两层页签：聊天消息字卡 / 系统功能字卡 */
+            #collectionTabs {
+                flex-shrink: 0;
+                display: flex;
+                gap: 6px;
+                padding: 8px 8px 0 8px;
+            }
+
+            .collectionTab {
+                flex: 1;
+                min-width: 0;
+                padding: 8px 10px;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: rgba(255, 255, 255, 0.5);
+                color: #666;
+                font-size: 13px;
+                cursor: pointer;
+            }
+
+            .collectionTab.active {
+                background: #333;
+                border-color: #333;
+                color: #fff;
+            }
+
+            #chatCardsPane,
+            #systemCardsPane {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+            }
+
+            /* 系统功能字卡：类型条 → 操作键 → 主分组行 → 子分组折叠栏 */
+            #systemTypeBar,
+            #systemTopBar,
+            #emotionMainGroupBar {
+                flex-shrink: 0;
+                display: flex;
+                gap: 8px;
+                overflow-x: auto;
+                white-space: nowrap;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            #systemTypeBar {
+                padding: 8px 8px 0 8px;
+            }
+
+            #systemTopBar {
+                padding: 8px;
+            }
+
+            #emotionMainGroupBar {
+                padding: 0 8px 8px 8px;
+            }
+
+            .groupBtn.disabled {
+                opacity: 0.42;
+                cursor: default;
+                pointer-events: none;
+            }
+
+            #emotionMainGroupBar .groupBtn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            #emotionMainGroupBar .mainCount {
+                font-size: 11px;
+                opacity: 0.65;
+            }
+
+            #emotionCardPage {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+            }
+
+            #emotionSearchArea {
+                flex-shrink: 0;
+                padding: 0 8px 8px 8px;
+            }
+
+            #emotionSearchInput {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 8px;
+            }
+
+            #emotionSelectTools {
+                display: none;
+                gap: 8px;
+                padding: 0 8px 8px 8px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+
+            #emotionSelectTools button {
+                padding: 6px 10px;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: rgba(255, 255, 255, 0.62);
+                font-size: 12px;
+                cursor: pointer;
+            }
+
+            #emotionSearchResult {
+                display: none;
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                padding: 0 8px 8px 8px;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            #emotionAccordionList {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                padding: 0 8px 8px 8px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            /* 折叠分组：沿用信件「月份」折叠栏的头部/箭头语言 */
+            .emotionGroup {
+                flex-shrink: 0;
+                border: 1px solid var(--ui-border);
+                border-radius: 10px;
+                background: rgba(255, 255, 255, 0.5);
+                overflow: hidden;
+            }
+
+            .emotionGroupHead {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+                min-height: 38px;
+                padding: 0 10px;
+                border: none;
+                background: none;
+                color: #333;
+                cursor: pointer;
+                text-align: left;
+            }
+
+            .emotionGroupLeft {
+                display: flex;
+                align-items: baseline;
+                gap: 8px;
+                min-width: 0;
+            }
+
+            .emotionGroupName {
+                font-size: 13px;
+                font-weight: 600;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .emotionGroupCount {
+                flex: 0 0 auto;
+                font-size: 11px;
+                color: var(--letter-muted);
+            }
+
+            .emotionGroupArrow {
+                flex: 0 0 auto;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 16px;
+                height: 16px;
+                font-size: 16px;
+                color: var(--letter-muted);
+                transition: transform 0.15s ease;
+            }
+
+            .emotionGroup.collapsed .emotionGroupArrow {
+                transform: rotate(-90deg);
+            }
+
+            .emotionGroupBody {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                padding: 8px;
+                border-top: 1px solid var(--ui-border);
+            }
+
+            .emotionGroup.collapsed .emotionGroupBody {
+                display: none;
+            }
+
+            .emotionGroupActions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+
+            .emotionGroupActions button {
+                padding: 4px 8px;
+                border: 1px solid var(--ui-border);
+                border-radius: 6px;
+                background: rgba(255, 255, 255, 0.75);
+                font-size: 12px;
+                cursor: pointer;
+            }
+
+            .emotionGroupActions button.danger {
+                color: #e53935;
+            }
+
+            #emotionAccordionList.selectMode .cardActions {
+                display: none;
+            }
+
             .typeBtn {
                 flex: 0 0 auto;
                 padding: 6px 12px;
@@ -1062,6 +1287,72 @@
                 background: var(--msg-bubble-peer);
                 color: #111;
                 border: 1px solid var(--ui-border);
+            }
+
+            /* ===== 4.0 情绪字卡：正文 → 发光线 → 卡行 ===== */
+            #messages .msgBubbleText {
+                white-space: pre-wrap;
+                /* 正文保留换行，长文本自动折行 */
+            }
+
+            /* 发光线：1px 实线 + 内高光 + 极淡光晕（不用滤镜模糊） */
+            #messages .msgBubbleDivider {
+                height: 1px;
+                margin: 6px 0 5px;
+                border-radius: 1px;
+                background: rgba(0, 0, 0, 0.08);
+                box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 0 6px rgba(255, 255, 255, 0.6);
+                pointer-events: none;
+            }
+
+            /* 卡行：独立 flex 容器，不能被气泡的 pre-wrap 当正文折叠 */
+            #messages .msgCardRows {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                column-gap: 12px;
+                row-gap: 6px;
+                max-height: 42px;
+                /* 18px 胶囊 × 2 行 + 6px 行距：最多两行，超出裁掉 */
+                overflow: hidden;
+                white-space: normal;
+            }
+
+            #messages .msgCardItem {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                /* 胶囊到卡片文字 6px */
+                min-width: 0;
+                max-width: 100%;
+                white-space: nowrap;
+            }
+
+            /* 简化玻璃胶囊：半透明白底 + 1px 亮边 + 一点内阴影，不用 backdrop-filter */
+            #messages .msgCardPill {
+                flex: 0 0 auto;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                height: 18px;
+                padding: 0 5px;
+                border-radius: 6px;
+                font-size: 11px;
+                line-height: 18px;
+                color: rgba(0, 0, 0, 0.55);
+                background: rgba(255, 255, 255, 0.55);
+                border: 1px solid rgba(255, 255, 255, 0.95);
+                box-shadow: 0 1px 1px rgba(255, 255, 255, 0.85) inset, 0 -1px 1px rgba(0, 0, 0, 0.04) inset;
+                box-sizing: border-box;
+            }
+
+            #messages .msgCardText {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                font-size: 12px;
+                line-height: 18px;
+                color: #3a3a3c;
             }
 
             /* 2.58 图片 / 表情包消息：媒体单独存，气泡里只放一张图 */
@@ -5090,6 +5381,17 @@
             #messages .msgItemUser:not(:has(.msgBubble)):has(+ .msgItemUser) .msgRow,
             #messages .msgItemPeer:not(:has(.msgBubble)):has(+ .msgItemPeer) .msgRow {
                 margin-bottom: 8px;
+            }
+
+            /* 4.0 带卡消息：同侧相邻留 4px（带卡气泡不再被纯文字规则压到 2px） */
+            #messages .msgItemPeer + .msgItemPeer:has(.msgBubbleWithCards) .msgRow,
+            #messages .msgItemPeer:has(.msgBubbleWithCards) + .msgItemPeer .msgRow {
+                margin-top: 4px;
+            }
+
+            #messages .msgItemPeer:not(.msgItemQuoted):has(.msgBubbleWithCards):has(+ .msgItemPeer) .msgRow,
+            #messages .msgItemPeer:not(.msgItemQuoted):has(+ .msgItemPeer:has(.msgBubbleWithCards)) .msgRow {
+                margin-bottom: 4px;
             }
 
             /* 3) 气泡入场 spring：只挂在增量追加的新消息上（appendMessage 加类），全量重绘不加 */

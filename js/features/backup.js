@@ -12,6 +12,7 @@ const BACKUP_STORES = [
     {store:"pats",        key:"pats"},//2.9 拍一拍文案（分组名随 settings.tapGroups 一起走）
     {store:"emojis",      key:"emojis"},//2.9 自定义 emoji 库
     {store:"readings",    key:"readings"},//3.1 交流记录（刀装问答 / 卡牌传讯）
+    {store:"emotionCards",key:"emotionCards"},//4.0 情绪字卡库（三类 + 小分组）
 ];
 
 //2.59 可再生、不备份的仓库：静音音频随时能重新生成，备份里不带它，自检也不算漏项
@@ -56,6 +57,7 @@ function buildBackupPayload(options){
         tapGroups:appSettings.tapGroups,//2.9 拍一拍分组（另存一份，导入时好合并）
         emojis:emojiList,//2.9 自定义 emoji 库
         readings:readingsData,//3.1 交流记录
+        emotionCards:emotionCardStorePayload(),//4.0 情绪字卡：分组名 + 卡片
     };
     if(opts.lite){
         payload.lite = true;//标记：这份文件不含媒体，导入后缺图显示占位
@@ -98,6 +100,7 @@ async function exportAllData() {
     await loadLettersOnce();
     await loadFragmentsOnce();//2.65 先读碎片再拼包
     await loadReadingsOnce();//3.1 交流记录先读出来，别导出空数组
+    await loadEmotionCardsOnce();//4.0 情绪字卡库
     downloadBackupJson(buildBackupPayload(),"backup" + getDateStamp() + ".json");
     markBackupDone();
 }
@@ -107,6 +110,7 @@ async function exportAllDataLite(){
     await loadLettersOnce();//2.575 同上：信件先读出来再拼包
     await loadFragmentsOnce();//2.65 先读碎片再拼包
     await loadReadingsOnce();//3.1 交流记录
+    await loadEmotionCardsOnce();//4.0 情绪字卡库
     downloadBackupJson(buildBackupPayload({lite:true}),"backup-lite" + getDateStamp() + ".json");
     markBackupDone();//轻量备份也算备份过
 }
@@ -126,6 +130,7 @@ const exportContentList = [
     "时光碎片",//2.65
     "拍一拍与分组",//2.9
     "交流记录（刀装问答 / 卡牌传讯）",//3.1
+    "聊天心情（情绪 / 心意 / 交流意图）",//4.1
 ];
 function renderExportList() {
     const list = document.getElementById("exportItemsList");

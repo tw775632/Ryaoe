@@ -10,9 +10,10 @@ let dbInstance = null;
 //10：修复「版本号已经是 9 但 pats 仓库缺失」的库：写入被静默跳过，拍一拍刷新后消失
 //11：新增 emojis 仓库（自定义 emoji 库），只补建仓库，不动既有数据
 //12：新增 readings 仓库（3.1 交流记录：刀装问答 / 卡牌传讯），同样只补建、不动既有数据
-const DB_VERSION = 12;
+//13：新增 emotionCards 仓库（4.0 情绪字卡：情绪 / 心意 / 交流意图 三类卡库），只补建、不动既有数据
+const DB_VERSION = 13;
 //所有必须存在的仓库：升级时只补缺的，不动已有数据
-const DB_STORES = ["messages","collections","diaries","images","settings","letters","media","audios","fragments","pats","emojis","readings"];
+const DB_STORES = ["messages","collections","diaries","images","settings","letters","media","audios","fragments","pats","emojis","readings","emotionCards"];
 
 function createMissingStores(db){
     DB_STORES.forEach(function(name){
@@ -28,6 +29,18 @@ let dbOpenPromise = null;//3.1 最近一次 openDB 的 promise：写库前用它
 function openDB(version) {
     const targetVersion = typeof version === "number" ? version : DB_VERSION;
     const promise = new Promise(function(resolve,reject){
+        let settled = false;
+        let timer = null;
+        function fail(error){
+            if(settled){
+                return;
+            }
+            settled = true;
+            if(timer){
+                clearTimeout(timer);
+            }
+            reject(error);
+        }
         const request = indexedDB.open("chatAppDB",targetVersion);
 
         request.onupgradeneeded = function(event){
@@ -35,6 +48,18 @@ function openDB(version) {
         };
         request.onsuccess = function(event){
             const db = event.target.result;
+            //已经按阻塞/超时失败过：这次成功也不要留下悬空连接，交给用户刷新后重来
+            if(settled){
+                db.close();
+                return;
+            }
+            //别的页面要升级时主动让路：否则旧连接会把新版本的升级永远堵在 onblocked 上
+            db.onversionchange = function(){
+                db.close();
+                if(dbInstance === db){
+                    dbInstance = null;
+                }
+            };
             //2.9.1 自检：版本号够了但仓库缺失时，升一版补建，别让写入静默失败
             const missing = DB_STORES.some(function(name){
                 return !db.objectStoreNames.contains(name);
@@ -45,15 +70,25 @@ function openDB(version) {
                 resolve(openDB(nextVersion));
                 return;
             }
+            settled = true;
+            if(timer){
+                clearTimeout(timer);
+            }
             dbInstance = db;//get the database object,save all the object store
             resolve(dbInstance);//tell the promise that the database is opened
         };
         request.onerror = function(event){
-            reject(event.target.error);//tell the promise that the database open failed
+            fail(event.target.error || new Error("数据库打开失败"));//tell the promise that the database open failed
         };
+        //升级被别的标签页挡住时一定要 reject：之前的版本只弹 alert，promise 永远 pending，
+        //boot 会停在 await openDB()，发消息也会停在 await saveData()，控制台却没有任何红字
         request.onblocked = function(){
-            alert("请关闭其他标签页后刷新本页面");//tell the promise that the database open failed
+            fail(new Error("数据库被其他页面占用，升级无法开始"));
         };
+        //兜底超时：个别浏览器不一定及时触发 onblocked，不能让它无限等下去
+        timer = setTimeout(function(){
+            fail(new Error("数据库打开超时"));
+        }, 8000);
     });
     dbOpenPromise = promise;
     return promise;
@@ -70,6 +105,7 @@ async function ensureDatabaseReady(){
             await dbOpenPromise;
         }catch(error){
             console.warn("数据库打开失败，本次写入无法落库", error);
+            dbOpenPromise = null;//别把一次失败缓存成永久状态，下次写库还能再试
         }
     }
     return !!dbInstance;
@@ -84,21 +120,21 @@ async function saveData(storeName,key,value){
     await ensureDatabaseReady();
     if(!hasStore(storeName)){
         console.warn("仓库不存在，写入已跳过：" + storeName);//别静默吞掉，否则迁移会反复重跑
-        return;
+        return false;
     }
     return new Promise(function(resolve,reject){
         try{
             const tx = dbInstance.transaction(storeName,"readwrite");//start a transaction,readwrite mode
             const store = tx.objectStore(storeName);//get the object store
             const req = store.put(value,key);
-            req.onsuccess = function(){resolve();};
+            req.onsuccess = function(){resolve(true);};
             req.onerror = function(){
                 console.error("写库失败：" + storeName, req.error);
-                resolve();//保持既有契约：不抛给调用方
+                resolve(false);//保持既有契约：不抛给调用方
             };
         }catch(error){
             console.error("写库异常：" + storeName, error);
-            resolve();
+            resolve(false);
         }
     });
 }

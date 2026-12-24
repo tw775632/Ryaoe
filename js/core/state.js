@@ -64,7 +64,7 @@ let mediaMap = {};//id → 媒体对象，渲染时按 mediaId 直接取
 const CHAT_IMAGE_KEY_PREFIX = "img_";
 let chatImageMap = {};//图片 id → dataURL，渲染时同步取（启动时一次性读进内存）
 let currentGroup = "未分组";//默认为未分组
-let currentGroupByType = {wordCard:"未分组", patTap:"未分类"};//每个类型各自记住自己选中的分组
+let currentGroupByType = {wordCard:"未分组", patTap:"未分类", emotionCard:"未分类"};//每个类型各自记住自己选中的分组
 
 //同一个字符串既是 images 仓库的老键名，也是 media 里的固定 id：位置固定，迁移天然幂等
 const AVATAR_KEYS = {user:"avatar_user", peer:"avatar_peer"};

@@ -43,6 +43,7 @@ document.getElementById("importFile").addEventListener("change", async function 
             letters: { imported: false, count: 0 },//2.576 信件：导入了几封
             pats: { imported: false, count: 0, groups: 0 },//2.9 拍一拍
             readings: { imported: false, count: 0 },//3.1 交流记录
+            emotionCards: { imported: false, count: 0 },//4.0 情绪字卡
             settings: false,
         };
 
@@ -303,6 +304,15 @@ if(Array.isArray(data.fragments) && data.fragments.length > 0){
                 }
             }
         }
+        //4.0 情绪字卡：按 kind + group + text 去重合并，分组名取并集（未分类恒第一）
+        if (data.emotionCards !== undefined) {
+            const emotionAdded = mergeEmotionCards(data.emotionCards);
+            if (emotionAdded > 0) {
+                await saveEmotionCollection();
+                importSummary.emotionCards.imported = true;
+                importSummary.emotionCards.count = emotionAdded;
+            }
+        }
         //2.574 导入后同样走一次头像迁移：旧备份里头像只在 images 里，复制进 media 才能按 id 取
         //迁移只复制不删原数据，不导备份；这些文件里没有 media 时头像会回退 images
         await migrateAvatars();
@@ -530,6 +540,12 @@ function renderImportAllStat(summary) {
     if (summary.readings && summary.readings.imported) {//3.1 交流记录
         const line = document.createElement("p");
         line.textContent = "交流记录：导入 " + summary.readings.count + " 条";
+        box.appendChild(line);
+    }
+
+    if (summary.emotionCards && summary.emotionCards.imported) {//4.0 情绪字卡
+        const line = document.createElement("p");
+        line.textContent = "情绪字卡：导入 " + summary.emotionCards.count + " 张";
         box.appendChild(line);
     }
 

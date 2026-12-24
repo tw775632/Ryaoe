@@ -432,6 +432,11 @@
             </div>
 
             <div id="collectionsPage" class="page">
+                <div id="collectionTabs"><!--4.0 字卡编辑页两层页签：聊天消息字卡 / 系统功能字卡-->
+                    <button id="collectionTabChat" class="collectionTab active" type="button">聊天消息字卡</button>
+                    <button id="collectionTabSystem" class="collectionTab" type="button">系统功能字卡</button>
+                </div>
+                <div id="chatCardsPane">
                 <div id="typeBar"></div>
                 <div id="topBar">
                     <button id="newGroupBtn" class="iconOnlyBtn" aria-label="新增分组"><span class="btnIcon"
@@ -493,6 +498,41 @@
                     <button id="importWordsBtn" class="iconOnlyBtn" aria-label="导入字卡"><span class="btnIcon"
                             data-icon="square-arrow-up-enter"></span></button><!--导入字卡按钮-->
                     <input type="file" id="importWordsFile" accept=".json" style="display: none;"><!--导入文件-->
+                </div>
+                </div><!-- #chatCardsPane -->
+
+                <!-- 4.0 系统功能字卡：类型条 → 操作键 → 主分组行 → 子分组折叠栏 → 卡片 -->
+                <div id="systemCardsPane" style="display:none">
+                    <div id="systemTypeBar">
+                        <button class="groupBtn active" type="button">聊天心情</button>
+                        <button class="groupBtn disabled" type="button" disabled>占位一</button>
+                        <button class="groupBtn disabled" type="button" disabled>占位二</button>
+                    </div>
+                    <div id="systemTopBar">
+                        <button id="systemNewGroupBtn" class="iconOnlyBtn" type="button" aria-label="新建分组"><span
+                                class="btnIcon" data-icon="tag-plus"></span></button>
+                        <button id="systemNewCardBtn" class="iconOnlyBtn" type="button" aria-label="新建字卡"><span
+                                class="btnIcon" data-icon="square-pen"></span></button>
+                        <button id="systemSelectToggleBtn" class="iconOnlyBtn" type="button" aria-label="多选"><span
+                                class="btnIcon" data-icon="circle-dashed"></span></button>
+                        <button id="systemSearchToggleBtn" class="iconOnlyBtn" type="button" aria-label="搜索"><span
+                                class="btnIcon" data-icon="search"></span></button>
+                    </div>
+                    <div id="emotionSearchArea" style="display:none">
+                        <input id="emotionSearchInput" type="text" placeholder="搜索聊天心情">
+                    </div>
+                    <div id="emotionSearchResult"></div>
+                    <div id="emotionMainGroupBar"></div>
+                    <div id="emotionCardPage" style="display:none">
+                        <div id="emotionSelectTools">
+                            <button id="emotionSelectAllBtn" type="button">全选</button>
+                            <button id="emotionBatchMoveBtn" class="iconOnlyBtn" type="button" aria-label="批量分组"><span
+                                    class="btnIcon" data-icon="tag"></span></button>
+                            <button id="emotionBatchDeleteBtn" type="button">批量删除</button>
+                            <span id="emotionSelectedCount"></span>
+                        </div>
+                        <div id="emotionAccordionList"></div>
+                    </div>
                 </div>
             </div>
 
@@ -748,8 +788,13 @@
             </div>
             <div class="dlg-body">
                 <textarea id="cardTitleInput" placeholder="每行一条字卡，回车换行"></textarea>
-                <div class="modalRow btn-row">
-                    <label>分组：
+                <div class="modalRow btn-row" id="cardMainGroupRow" style="display:none">
+                    <label>主分组：
+                        <select id="cardMainGroupSelect"></select>
+                    </label>
+                </div>
+                <div class="modalRow btn-row" id="cardSubGroupRow">
+                    <label id="cardGroupLabel"><span id="cardGroupLabelText">分组：</span>
                         <select id="cardGroupSelect"></select>
                     </label>
                 </div>
@@ -757,6 +802,28 @@
             <div class="dlg-foot btn-row">
                                 <button id="modalCancelBtn" class="btn-text"> 取消</button><!--取消按钮-->
                 <button id="modalSaveBtn" class="btn-text"> 保存</button><!--保存按钮-->
+            </div>
+        </div>
+    </div>
+    <!-- 4.1 新增分组：选主分组 → 建子分组；不选 → 建新主分组 -->
+    <div id="groupModal" class="modalMask">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">新增分组</div>
+            </div>
+            <div class="dlg-body">
+                <div class="modalRow btn-row">
+                    <label>主分组：
+                        <select id="groupMainSelect"></select>
+                    </label>
+                </div>
+                <div class="modalRow btn-row">
+                    <input id="groupNameInput" type="text" placeholder="分组名称">
+                </div>
+            </div>
+            <div class="dlg-foot btn-row">
+                <button id="groupCancelBtn" class="btn-text" type="button">取消</button>
+                <button id="groupSaveBtn" class="btn-text" type="button">保存</button>
             </div>
         </div>
     </div>
@@ -1095,6 +1162,8 @@
     <script src="js/ui/navigation.js"></script>
     <!-- 主页面：加载即 renderHome，必须排在 icons-runtime 之后 -->
     <script src="js/pages/home.js"></script>
+    <!-- 4.0 情绪字卡：卡库读写 / 分组视图 / peer 回复 15% 抽卡 -->
+    <script src="js/features/emotion-cards.js"></script>
     <!-- 字卡模块 -->
     <script src="js/pages/collections.js"></script>
     <!-- 聊天详情页：头像 / 称呼 / 备注 -->

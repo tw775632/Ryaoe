@@ -77,8 +77,19 @@ input.addEventListener("input",function(){
 
 //发送函数：只由回车触发（Send 按钮已移除）
 async function sendMessage() {
-        const text =input.value;
-        if(text.trim() === "") return;
+        if(input.value.trim() === "") return;
+
+        //3.2 先等消息库读完：库没就绪时写 messages 会用空数组覆盖旧历史，
+        //启动被其他标签页挡住时也会在这里停下来，而不是把消息塞进内存假装发出去
+        const ready = await waitMessagesReady();
+        if(!ready){
+            alert("聊天记录还没加载好：如果另一个旧页面开着，请关闭后刷新本页面再试");
+            return;
+        }
+        const text = input.value;
+        if(text.trim() === ""){
+            return;
+        }
 
         //池子空就不发（现在池子里必有塔罗，留着兜底）
         if(pickReplies(1).length === 0){
@@ -92,7 +103,15 @@ async function sendMessage() {
             newMsg.quote = { text: pendingQuote.text, name: pendingQuote.name };
         }
         messagesData.push(newMsg);
-        await saveData("messages","all",messagesData);
+        const saved = await saveData("messages","all",messagesData);
+        if(!saved){
+            //没写进去就撤回内存里的这条，输入框不清空，避免刷新后既没消息又丢历史
+            if(messagesData[messagesData.length - 1] === newMsg){
+                messagesData.pop();
+            }
+            alert("数据库未就绪，消息没有保存，请刷新页面后再试");
+            return;
+        }
         appendMessage(newMsg);//2.9 只追加这一条，不再重绘全部历史消息
         isProgrammaticInput = true;//这行清空是程序做的，不能算“用户在打字”
         input.value = "";

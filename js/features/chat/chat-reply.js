@@ -256,6 +256,14 @@ async function runReplyBatch(items, batch){
                     peerMsg.quote = quote;
                 }
             }
+            //4.0 情绪字卡：只挂 peer 的普通文字回复；主动消息、碎片回复都不挂。
+            //落库前先掷一次 15%，不中完全没有 cards 字段；命中后快照直接存进消息
+            if(!proactive && !batch.fragmentId){
+                const cards = rollEmotionCardsForReply();
+                if(cards){
+                    peerMsg.cards = cards;
+                }
+            }
             messagesData.push(peerMsg);
             await saveData("messages","all",messagesData);
             try{
