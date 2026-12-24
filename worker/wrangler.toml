@@ -1,0 +1,26 @@
+# Ryaoe 后台推送 V1：Worker 部署配置
+# 部署：在 worker 目录下 `npx wrangler deploy`（CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID 放进程环境变量里）
+name = "ryaoe-peer"
+main = "peer-push.js"
+compatibility_date = "2026-12-20"
+workers_dev = true
+
+# 每 10 分钟一次：V1 只打日志证明 cron 能跑，不做业务轮询
+[triggers]
+crons = ["*/10 * * * *"]
+
+[vars]
+# 公钥可以公开：浏览器 subscribe 时要用
+VAPID_PUBLIC_KEY = "BDk5vjLSOR8JoR9Can68vynOsBFxRXV3DEJGoFDkv5Phuc4xYMlSpCgCrc1muL9Y2ufNw7y9DXILpoEznE1jdng"
+VAPID_SUBJECT = "mailto:tw775632@users.noreply.github.com"
+# CORS 白名单：GitHub Pages 站点 + 本地静态服务器（本地调试用）
+ALLOWED_ORIGINS = "https://tw775632.github.io,http://127.0.0.1:8125,http://localhost:8125"
+
+# 订阅数据存 KV（D1 没权限）：namespace 标题 ryaoe_peer_push
+[[kv_namespaces]]
+binding = "PUSH_KV"
+id = "1914e2768f5340f39459b7a67bfdd93b"
+
+# secret（不写在这里，用 wrangler secret put / REST 注入）：
+#   VAPID_PRIVATE_JWK   VAPID 私钥（JWK JSON）
+#   TEST_PUSH_KEY       /test 的共享密钥

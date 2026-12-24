@@ -645,6 +645,23 @@
                             id="notificationState">未开启</span><!--未开启 / 已开启 / 未授权 / 当前环境不支持 / 请先添加到主屏幕-->
                     </div>
                     <p class="settingHint">页面退到后台时，peer 发来消息会弹一条系统通知；iPhone 需要先从主屏幕图标进入才能用。</p>
+
+                    <!--3.32 后台推送 V1：订阅交给 ryaoe-peer Worker，由 Worker 用 VAPID 发真推送-->
+                    <h3 class="settingTitle">后台推送</h3>
+                    <div class="settingRow settingLinkRow" id="peerPushRow">
+                        <span class="settingLabel">后台推送</span>
+                        <span class="settingUnit" id="peerPushState">未开启</span><!--未开启 / 已开启 / 未授权 / 当前环境不支持 / 请先添加到主屏幕-->
+                    </div>
+                    <p class="settingHint">开启后 App 完全关掉、手机锁屏也能收到推送。iPhone 必须先用 Safari「添加到主屏幕」，再从主屏幕图标进入本页来点开启——直接在 Safari 里点会失败。</p>
+                    <div class="modalRow">
+                        <button id="peerPushEnableBtn" class="btn-mix"><span class="btnIcon"
+                                data-icon="message-circle-more"></span>开启通知</button>
+                    </div>
+                    <div class="modalRow">
+                        <button id="peerPushTestBtn" class="btn-mix"><span class="btnIcon"
+                                data-icon="arrow-up"></span>发送测试推送</button>
+                    </div>
+                    <p class="settingHint">测试推送需要输入测试密钥，密钥只保存在这台设备上，不会写进仓库。</p>
                 </div>
 
 
@@ -1207,6 +1224,8 @@
     <script src="js/features/keep-alive.js"></script>
     <!-- 后台通知功能 -->
     <script src="js/features/notification.js"></script>
+    <!-- 3.32 后台推送 V1：Web Push 订阅 / 测试推送（依赖 notification.js 的环境判定与 SW 注册） -->
+    <script src="js/features/peer-push.js"></script>
     <!-- 上拉栏、分页手势、选图、视口高度：依赖前面所有模块，加载即初始化面板 -->
     <script src="js/ui/composer.js"></script>
     <script src="js/features/chat/chat-stickers.js"></script> <!--2.9 表情包上拉栏、管理入口、发送与删除保护-->

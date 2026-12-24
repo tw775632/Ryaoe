@@ -1,5 +1,6 @@
 /* 2.6 后台消息通知 Service Worker
-   只做两件事：1) 收页面发来的消息并显示系统通知；2) 用户点通知时聚焦页面并通知页面切到聊天页。
+   只做三件事：1) 收页面发来的消息并显示系统通知；2) 用户点通知时聚焦页面并通知页面切到聊天页；
+   3) 3.32 收 Worker 发来的真推送（push）并显示。
    刻意不写 fetch / cache 逻辑：页面更新不能被旧缓存卡住，这里完全不管页面的资源加载。 */
 
 const SHOW_NOTIFICATION = "show-notification";    //页面 -> SW：请求显示一条通知
@@ -37,9 +38,31 @@ self.addEventListener("message", function(event){
     event.waitUntil(self.registration.showNotification(title, options));
 });
 
+//3.32 后台推送：Worker 用 aes128gcm 加密发来的正文就是这个 JSON
+//（页面完全关掉时也只有这里会醒过来，所以标题正文都放在推送体里）
+self.addEventListener("push", function(event){
+    let data = {};
+    try{
+        data = event.data ? event.data.json() : {};
+    }catch(error){
+        data = { body: event.data ? event.data.text() : "" };//不是 JSON 就整段当正文
+    }
+    const title = String(data.title || "Ryaoe");
+    const options = {
+        body: String(data.body || "收到一条新消息"),
+        data: { url: String(data.url || "./") }//点通知时按这个地址打开
+    };
+    if(data.tag){
+        options.tag = String(data.tag);
+        options.renotify = true;
+    }
+    event.waitUntil(self.registration.showNotification(title, options));
+});
+
 //点通知：有打开的页面就聚焦并让它切到聊天页；一个页面都没有才新开一个
 self.addEventListener("notificationclick", function(event){
     event.notification.close();
+    const target = (event.notification.data && event.notification.data.url) || "./?fromNotification=1";
     event.waitUntil((async function(){
         const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
         for(let i = 0; i < windows.length; i++){
@@ -51,6 +74,6 @@ self.addEventListener("notificationclick", function(event){
             }
         }
         //没有可用页面：新开一个，用查询参数告诉页面「这次回来是为了看聊天」
-        await self.clients.openWindow("./?fromNotification=1");
+        await self.clients.openWindow(target);
     })());
 });
