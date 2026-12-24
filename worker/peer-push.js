@@ -96,14 +96,16 @@ async function encryptPayload(payloadText, p256dhB64, authB64) {
 
     // PRK_key = HMAC-SHA-256(auth_secret, ECDH 共享密钥)
     const prkKey = await hmacSha256(authSecret, shared);
-    // IKM = HMAC-SHA-256(PRK_key, "WebPush: info\0" || ua_public || as_public)（32 字节，只需一轮 expand）
-    const ikm = await hmacSha256(prkKey, concatBytes(utf8("WebPush: info\0"), uaPublic, asPublic));
+    // IKM = HKDF-Expand(PRK_key, key_info, 32)，key_info = "WebPush: info\0" || ua_public || as_public
+    // RFC 8291 §3.4：HKDF-Expand 的 T(1) = HMAC(PRK, info || 0x01)，末尾 0x01 是计数器，漏了浏览器就解不开
+    const ikm = await hmacSha256(prkKey, concatBytes(utf8("WebPush: info\0"), uaPublic, asPublic, new Uint8Array([0x01])));
 
     const salt = crypto.getRandomValues(new Uint8Array(16));
-    // 8188 的 key/nonce 派生：PRK = HMAC(salt, IKM)，再 HMAC(PRK, info||0x01) 取前 N 字节
+    // RFC 8188/8291：PRK = HMAC(salt, IKM)，再 HKDF-Expand(PRK, info, N)
+    // 两处末尾的 0x01 同样是 HKDF-Expand 计数器（RFC 8291 §3.4），CEK 取 16 字节、NONCE 取 12 字节
     const prk = await hmacSha256(salt, ikm);
-    const cekFull = await hmacSha256(prk, concatBytes(utf8("Content-Encoding: aes128gcm\0"), new Uint8Array([1])));
-    const nonceFull = await hmacSha256(prk, concatBytes(utf8("Content-Encoding: nonce\0"), new Uint8Array([1])));
+    const cekFull = await hmacSha256(prk, concatBytes(utf8("Content-Encoding: aes128gcm\0"), new Uint8Array([0x01])));
+    const nonceFull = await hmacSha256(prk, concatBytes(utf8("Content-Encoding: nonce\0"), new Uint8Array([0x01])));
     const cek = cekFull.slice(0, 16);
     const nonce = nonceFull.slice(0, 12);
 

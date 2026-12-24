@@ -202,7 +202,22 @@ async function sendPeerPushTest(){
             throw new Error("Worker 返回 " + response.status);
         }
         const result = await response.json();
-        alert("已发送：" + result.sent + " 条成功，" + result.failed + " 条失败（共 " + result.total + " 条订阅）");
+        //3.4 修：把订阅条数与每条的状态码/错误摘要都摆出来，
+        //不然「sent=1 但手机没响」（推送服务收了、浏览器解不开）会继续隐形
+        const lines = ["已发送：" + result.sent + " 条成功，" + result.failed + " 条失败（共 " + result.total + " 条订阅）"];
+        const items = result.results || [];
+        items.slice(0, 5).forEach(function(item){
+            const hash = String(item.hash || "").slice(0, 8);
+            const error = item.error ? "  " + String(item.error).slice(0, 80) : "";
+            lines.push("· " + hash + "  HTTP " + item.status + (item.ok ? " 成功" : " 失败") + error);
+        });
+        if(items.length > 5){
+            lines.push("（还有 " + (items.length - 5) + " 条未列出）");
+        }
+        if(items.length === 0){
+            lines.push("KV 里没有订阅：先点「开启通知」");
+        }
+        alert(lines.join("\n"));
     }catch(error){
         console.info("[后台推送] 测试推送失败：", error);
         alert("测试推送失败：" + String(error && error.message || error));
