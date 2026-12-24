@@ -2,9 +2,9 @@
    页面这边只做三件事：1) 申请通知权限并 pushManager.subscribe；2) 把订阅 POST 给 Worker 存 KV；
    3) 「发送测试推送」调 Worker 的 /test。
    真正的推送由 Worker 用 VAPID 发，页面关掉也能送达（iOS 需要主屏幕图标启动）。
-   Worker：https://ryaoe-peer.ryaoe.workers.dev（源码在仓库 worker/peer-push.js） */
+   Worker：https://ryaoe.cc.cd（ryaoe-peer 的自定义域，源码在仓库 worker/peer-push.js） */
 
-const PEER_PUSH_BASE = "https://ryaoe-peer.ryaoe.workers.dev";
+const PEER_PUSH_BASE = "https://ryaoe.cc.cd";
 const PEER_PUSH_TEST_KEY_STORAGE = "peerPushTestKey";//测试密钥只留本机 localStorage，不进仓库、不进代码
 
 //后台推送状态文字：要排在已有的通知状态表后面，不能重名覆盖
