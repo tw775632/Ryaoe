@@ -38,6 +38,7 @@ async function loadLettersOnce(){
     const saved = await loadData("letters","all");
     lettersData = Array.isArray(saved) ? saved : [];
     lettersLoaded = true;
+    armLetterDueTimer();//库读完先挂上到点定时器：只停在首页也要能准时收到今天这封
 }
 async function saveLetters(){
     await saveData("letters","all",lettersData);
@@ -76,6 +77,8 @@ const LETTER_FOLLOWUP_CARD_COUNT = { min: 6, max: 10 };//留言比信短一些
 const LETTER_FOLLOWUP_MIN_HOURS = 8;//留言最快：回信后 8 小时
 const LETTER_FOLLOWUP_MAX_HOURS = 12;//留言最慢：回信后 12 小时
 const LETTER_BACKFILL_MAX_DAYS = 90;//补每日来信的上限，避免异常数据一次补太多
+const LETTER_SLOT_RANGES = [[10, 12], [14, 16]];//每日来信的两个区间：先等概率选一个，再在里面取时刻
+const LETTER_SLOT_MINUTES = 120;//每个区间的分钟数：偏移取 0–119，落在 [10:00,12:00) / [14:00,16:00)
 const LETTER_SEPARATORS = ["。", "，", "？", "！", "……", " "];//元素之间的分隔符
 const LETTER_ENDINGS = ["。", "！", "……"];//收尾符
 const LETTER_BREAK_EVERY = { min: 2, max: 4 };//每 2–4 张字卡换一行（塔罗不计数）
@@ -214,8 +217,36 @@ function mailboxParseKey(key){
     if(parts.length !== 3) return null;
     return new Date(+parts[0], (+parts[1]) - 1, +parts[2]);
 }
+//日期键 → 32 位无符号种子（FNV-1a）：纯算术，同一天在任何时刻、任何一次打开都算出同一个值
+function letterDaySeed(text){
+    let hash = 2166136261;
+    for(let i = 0; i < text.length; i++){
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+}
+//某天来信的到点时刻（毫秒）：区间用种子奇偶选（等概率），区间内偏移用另一份种子取分钟
+//当天这封信的时刻不再单独落库，换台设备、清空缓存后重算还是同一个时刻
+function letterScheduledAt(dateKey){
+    const day = mailboxParseKey(dateKey);
+    if(!day){
+        return 0;
+    }
+    const range = LETTER_SLOT_RANGES[letterDaySeed(dateKey + "|slot") % LETTER_SLOT_RANGES.length];
+    const offsetMin = letterDaySeed(dateKey + "|min") % LETTER_SLOT_MINUTES;
+    return day.getTime() + (range[0] * 60 + offsetMin) * 60 * 1000;
+}
+//某天是否已经有「收到的信」：补发与到点定时器都用它判重
+function hasReceivedLetter(dateKey){
+    return lettersData.some(function(letter){
+        return letter.direction === "received" && letter.date === dateKey;
+    });
+}
 //2.57.3 每日来信：从已有记录里最早的一天补到今天，缺哪天补哪天；一封都没有就只补今天
+//时刻由当天种子推出：还没到点的这一天先不算缺，等定时器 / 回前台补算再来
 async function ensureDailyLetters(){
+    const now = Date.now();
     const todayKey = mailboxTodayKey();
     let earliest = todayKey;
     const have = {};
@@ -236,10 +267,14 @@ async function ensureDailyLetters(){
         if(!have[key]) missing.push(key);
         cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
     }
-    if(missing.length === 0) return false;
+    //到点才发：今天掷出的时刻还没到，就什么都不做，页面刷新也不会提前出现
+    const ready = missing.filter(function(key){
+        return letterScheduledAt(key) <= now;
+    });
+    if(ready.length === 0) return false;
 
     //异常数据兜底：一次最多补 LETTER_BACKFILL_MAX_DAYS 天，取最近的那些天
-    const list = missing.slice(Math.max(0, missing.length - LETTER_BACKFILL_MAX_DAYS));
+    const list = ready.slice(Math.max(0, ready.length - LETTER_BACKFILL_MAX_DAYS));
     list.forEach(function(key){
         const built = buildLetterBody();//收信：8–12 张字卡 + 0–3 张塔罗
         lettersData.push({
@@ -258,11 +293,48 @@ async function ensureDailyLetters(){
             followUp: "",                        //peer 的留言文本
             followUpCards: [],                   //留言字卡结构化数据
             followUpTarots: [],                  //留言塔罗结构化数据
-            createdAt: mailboxParseKey(key).getTime() + 9 * 3600 * 1000,//当天上午九点，排序用
+            createdAt: letterScheduledAt(key),    //信上写的时刻：当天种子推出的到点时刻，排序用
         });
     });
     await saveLetters();
     return true;
+}
+//下一次需要等到的时刻：今天起四天内，最早一封「还没到点、也还没有信」的来信
+let letterDueTimer = null;//每日来信的到点定时器：只挂一个，指向最近那封的时刻
+function nextLetterDueAt(){
+    const now = Date.now();
+    const base = new Date();
+    for(let i = 0; i < 4; i++){
+        const day = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+        const key = mailboxDateKey(day);
+        const at = letterScheduledAt(key);
+        if(at <= now) continue;//今天的时刻已过：要么已经补出来了，要么这次刷新就补，不再等
+        if(hasReceivedLetter(key)) continue;
+        return at;
+    }
+    return 0;
+}
+//只挂一个定时器，指向最近那封的年月日时刻；页面开着也能准点到
+function armLetterDueTimer(){
+    clearTimeout(letterDueTimer);
+    letterDueTimer = null;
+    const at = nextLetterDueAt();
+    if(!at) return;
+    letterDueTimer = setTimeout(function(){
+        letterDueTimer = null;
+        deliverDueLetters();//到点自动出现，不用手动刷新
+    }, Math.max(0, at - Date.now()));
+}
+//补算 + 重挂定时器：到点、切回前台、从后台恢复都走这里
+async function deliverDueLetters(){
+    if(!lettersLoaded) return;//启动读库还没完成：别抢在 boot 前面把空数组当成结果
+    const changed = await ensureDailyLetters();
+    if(changed && document.getElementById("mailboxPage").classList.contains("active")){
+        renderMailboxTabs();
+        renderMailboxStatus();
+        renderMailboxList();//到点时页面正停在信箱上，就地补上这封信
+    }
+    armLetterDueTimer();
 }
 //到点结算留言：只处理「已回信」「还没留言」且 followUpAt 已过的信；生成后 followUp 有值，刷新不会重复
 async function settleFollowUps(){
@@ -481,6 +553,7 @@ async function renderMailbox(){
     await ensureDailyLetters();//1. 先补上缺的每日来信
     await settleLetters();      //2. 再结算到点的 peer 回信
     await settleFollowUps();    //3. 最后结算到点的 peer 留言
+    armLetterDueTimer();        //4. 今天还没到点的那封：挂个定时器，到点自动出现
     renderMailboxTabs();
     renderMailboxStatus();
     renderMailboxList();
@@ -673,4 +746,22 @@ document.getElementById("letterReplyBtn").addEventListener("click",function(){
     const id = letterReadId;
     closeLetterRead();
     openLetterReply(id);
+});
+//每日来信的生命周期：切回前台 / 从后台恢复都补算一次（错过的按原定时刻补，今天没到点的继续等）
+document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible"){
+        deliverDueLetters();
+    }
+});
+window.addEventListener("pageshow", function(){
+    deliverDueLetters();//iOS 主屏应用从后台回来经常只触发 pageshow
+});
+//页面卸载：清掉定时器，不留悬空 timer
+window.addEventListener("pagehide", function(){
+    clearTimeout(letterDueTimer);
+    letterDueTimer = null;
+});
+//启动补算：pageshow 常常早于读库完成，这里等库读完之后再补一次，昨天没上线的那封不用进信箱页也能补上
+waitMessagesReady().then(function(){
+    deliverDueLetters();
 });
