@@ -5702,6 +5702,54 @@
                 color: var(--color-danger);
             }
 
+            /* 云端推送状态小键：灰=未登记，蓝=已登记，灰+感叹=失败（点开看原因） */
+            .reminderCloudBtn {
+                flex: 0 0 auto;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 22px;
+                height: 22px;
+                margin-right: 2px;
+                color: var(--text-muted);
+                opacity: 0.45;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .reminderCloudBtn .btnIcon {
+                font-size: 15px;
+            }
+
+            .reminderCloudBtn.is-ok {
+                color: var(--color-accent);
+                opacity: 1;
+            }
+
+            .reminderCloudBtn.is-failed,
+            .reminderCloudBtn.is-expired {
+                color: var(--text-muted);
+                opacity: 0.55;
+            }
+
+            /* 点云朵后的轻量提示：底部一条小黑条，不拦交互，几秒自动消失 */
+            .reminderCloudTip {
+                position: fixed;
+                left: 50%;
+                bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+                transform: translateX(-50%);
+                max-width: min(86vw, 380px);
+                padding: 9px 14px;
+                border-radius: 12px;
+                background: rgba(0, 0, 0, 0.8);
+                color: #FFFFFF;
+                font-size: var(--font-13);
+                line-height: 1.45;
+                text-align: center;
+                z-index: var(--z-call);
+                pointer-events: none;
+            }
+
             /* 展开区最底部一行：添加 */
             .reminderAddRow {
                 width: 100%;

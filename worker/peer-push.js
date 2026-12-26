@@ -6,9 +6,9 @@
      POST /test             -> 给所有订阅发一条测试推送（需 x-test-key 共享密钥）
      POST   /schedule       -> 登记 / 更新一条云端调度（key = job:<id>）
      DELETE /schedule?id=   -> 删除一条调度
-     GET    /schedule       -> 读回登记（?id= 单条，不带就列全部），排错用
+     GET    /schedule       -> 读回登记（?id= 单条，不带就列全部）；地址栏可直接打开，默认只给元信息
    所有响应带 CORS，来源限定 ALLOWED_ORIGINS（默认用户的 GitHub Pages 域名）；
-   写操作额外校验来源：Origin 在白名单里，或带对 x-test-key。 */
+   写操作校验来源：Origin 在白名单里，或带对 x-test-key；读回要完整内容（含标题正文）同样要带 key。 */
 
 const CORS_DEFAULT = "https://tw775632.github.io";
 const SUB_PREFIX = "sub:";//KV key 前缀：sub:<sha256(endpoint) 的 hex>
@@ -409,16 +409,45 @@ async function handleScheduleDelete(request, env, cors, url) {
     return jsonResponse({ ok: true, id: id }, 200, cors);
 }
 
-// 读回登记：排错 / 核对用；?id= 单条，不带 id 列全部
+// 读回用：带对 key（?key= 或 x-test-key）才能看标题正文
+function readKeyAllowed(request, env, url) {
+    const key = url.searchParams.get("key") || request.headers.get("x-test-key") || "";
+    return !!(env.TEST_PUSH_KEY && key === env.TEST_PUSH_KEY);
+}
+
+// 公开视图：只给核对到点时间要用的字段，不含标题 / 正文 / extra（提醒文字不外泄）
+function publicJobView(job) {
+    return {
+        id: job.id,
+        type: job.type,
+        dueAt: job.dueAt,
+        dueAtText: Number.isFinite(Number(job.dueAt)) ? new Date(Number(job.dueAt)).toISOString() : "",
+        repeatMs: job.repeatMs,
+        attempts: job.attempts,
+        updatedAt: job.updatedAt,
+    };
+}
+
+/* 读回登记：手机地址栏直接打开就能看（公开视图）；要完整记录得带 x-test-key 或 ?key=
+   —— 也认白名单来源，页面里的 fetch 仍能拿到完整内容。?id= 单条，不带 id 列全部。 */
 async function handleScheduleRead(request, env, cors, url) {
-    const denied = writeGuard(request, env);
-    if (denied) {
-        return jsonResponse({ ok: false, error: denied }, 403, cors);
-    }
+    const full = allowedOrigins(env).indexOf(request.headers.get("Origin") || "") !== -1
+        || readKeyAllowed(request, env, url);
+    const shape = function (job) {
+        return full ? job : publicJobView(job);
+    };
     const id = String(url.searchParams.get("id") || "").trim();
     if (id) {
         const raw = await env.PUSH_KV.get(JOB_PREFIX + id);
-        return jsonResponse({ ok: true, id: id, job: raw ? JSON.parse(raw) : null }, 200, cors);
+        let job = null;
+        if (raw) {
+            try {
+                job = JSON.parse(raw);
+            } catch (error) {
+                job = { id: id, broken: true };
+            }
+        }
+        return jsonResponse({ ok: true, id: id, full: full, job: job ? shape(job) : null }, 200, cors);
     }
     const names = await listKeys(env, JOB_PREFIX);
     const jobs = [];
@@ -433,7 +462,7 @@ async function handleScheduleRead(request, env, cors, url) {
             jobs.push({ id: name.slice(JOB_PREFIX.length), broken: true });
         }
     }
-    return jsonResponse({ ok: true, total: jobs.length, jobs: jobs }, 200, cors);
+    return jsonResponse({ ok: true, full: full, total: jobs.length, jobs: jobs.map(shape) }, 200, cors);
 }
 
 // 收尾：一次性删掉；重复的把 dueAt 推到下一次（关闭很久也只推一次，与前端补算一致）

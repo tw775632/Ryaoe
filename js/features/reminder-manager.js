@@ -300,14 +300,36 @@ function reminderNotifyHook(item, action){
     return peerPushScheduleSave(reminderScheduleJob(item));
 }
 
-//全量登记一次：老数据、离线期间登记失败的、以及启动时补齐（只登记还没触发的）
+//全量登记一次：老数据、离线期间登记失败的、以及启动 / 刚开推送时补齐
+//已过点的分两种：一次性已触发（firedAt 有值）与时间不完整——都留一个状态码给云朵图标看，不去登记
 async function syncRemindersToCloud(){
-    const pending = remindersData.filter(function(item){
-        return item && !item.firedAt && reminderDueTimestamp(item) > 0;
+    let attempted = 0;
+    let expired = 0;
+    const pending = [];
+    remindersData.forEach(function(item){
+        if(!item || !item.id){
+            return;
+        }
+        if(item.firedAt){
+            expired++;
+            if(typeof peerPushCloudStateSet === "function"){
+                peerPushCloudStateSet(item.id, "expired", "fired");
+            }
+            return;
+        }
+        if(reminderDueTimestamp(item) <= 0){
+            if(typeof peerPushCloudStateSet === "function"){
+                peerPushCloudStateSet(item.id, "failed", "bad-time");
+            }
+            return;
+        }
+        pending.push(item);
     });
     for(const item of pending){
         await reminderNotifyHook(item);
+        attempted++;
     }
+    return {attempted:attempted, expired:expired};
 }
 
 //调度：启动查一次，之后每 30 秒查一次；回到前台补查一次（后台定时器可能被节流）

@@ -318,6 +318,71 @@ async function saveReminderDraft(){
     renderReminderItems();
 }
 
+/* ===== 云端推送状态：云朵小键（灰=未登记 / 蓝=已登记 / 灰+感叹=失败） ===== */
+let reminderCloudTipEl = null;
+let reminderCloudTipTimer = 0;
+
+function reminderCloudTipHide(){
+    if(reminderCloudTipEl && reminderCloudTipEl.parentNode){
+        reminderCloudTipEl.parentNode.removeChild(reminderCloudTipEl);
+    }
+    reminderCloudTipEl = null;
+    if(reminderCloudTipTimer){
+        clearTimeout(reminderCloudTipTimer);
+        reminderCloudTipTimer = 0;
+    }
+}
+
+//轻量提示：底部一条小黑条，几秒自动消失，不弹窗、不拦操作
+function reminderCloudTipShow(text){
+    reminderCloudTipHide();
+    const tip = document.createElement("div");
+    tip.className = "reminderCloudTip";
+    tip.textContent = text;
+    document.body.appendChild(tip);
+    reminderCloudTipEl = tip;
+    reminderCloudTipTimer = setTimeout(reminderCloudTipHide, 3200);
+}
+
+function reminderCloudStateText(state){
+    if(typeof peerPushReasonText !== "function"){
+        return "云端状态未知";
+    }
+    return peerPushReasonText(state && state.reason ? state.reason : "none");
+}
+
+//状态小键本身：纯图标、透明底；点开只出提示，不展开卡片
+function buildReminderCloudButton(id){
+    const state = typeof peerPushCloudStateOf === "function" ? peerPushCloudStateOf(id) : {state:"none", reason:"none"};
+    const kind = state.state === "ok" ? "ok"
+        : (state.state === "failed" ? "failed" : (state.state === "expired" ? "expired" : "none"));
+    const btn = document.createElement("span");
+    btn.className = "reminderCloudBtn is-" + kind;
+    btn.setAttribute("role", "button");
+    btn.setAttribute("tabindex", "0");
+    btn.setAttribute("aria-label", "云端推送状态");
+    const icon = document.createElement("span");
+    icon.className = "btnIcon";
+    icon.dataset.icon = kind === "ok" ? "cloud-check" : (kind === "failed" ? "cloud-alert" : "cloud");
+    btn.appendChild(icon);
+    const tipText = reminderCloudStateText(state);
+    btn.title = tipText;
+    const show = function(event){
+        if(event){
+            event.preventDefault();
+            event.stopPropagation();//别把卡片的展开 / 收起一起触发了
+        }
+        reminderCloudTipShow(tipText);
+    };
+    btn.addEventListener("click", show);
+    btn.addEventListener("keydown", function(event){
+        if(event.key === "Enter" || event.key === " "){
+            show(event);
+        }
+    });
+    return btn;
+}
+
 function buildReminderCard(item){
     const open = reminderOpenId === item.id;
     const card = document.createElement("div");
@@ -333,6 +398,7 @@ function buildReminderCard(item){
     chevron.className = "btnIcon reminderChevron";
     chevron.dataset.icon = "chevron-down";
     head.appendChild(name);
+    head.appendChild(buildReminderCloudButton(item.id));//云端登记状态：在展开键左侧
     head.appendChild(chevron);
     head.addEventListener("click", function(){
         reminderOpenId = open ? "" : item.id;
