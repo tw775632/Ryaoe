@@ -1,5 +1,5 @@
 //4.2 提醒 app 数据层：reminders 仓库（"all" 提醒事项 / "switches" 系统通知开关 / "copies" 系统通知文案）
-//到点判定与调度接口都在这里；真正发通知（推送）留到第二步接后端，本步只留 reminderNotifyHook
+//到点判定与调度接口都在这里；到点推送走 reminderNotifyHook → 云端调度登记（js/features/peer-push.js）
 const REMINDER_STORE = "reminders";
 const REMINDER_ITEMS_KEY = "all";
 const REMINDER_SWITCH_KEY = "switches";
@@ -221,6 +221,7 @@ function activeReminders(){
 async function settleDueReminders(){
     const now = new Date();
     let changed = false;
+    const settled = [];//到点处理过的条目：落库后统一同步云端（顺延后的新时间 / 一次性的注销）
     remindersData.forEach(function(item){
         if(!item || item.firedAt){
             return;
@@ -229,7 +230,6 @@ async function settleDueReminders(){
         if(!due || due.getTime() > now.getTime()){
             return;
         }
-        reminderNotifyHook(item);//到点：本步只留接口，第二步在这里接推送
         item.lastFiredAt = now.toISOString();
         if(item.repeat === REMINDER_REPEAT_DAILY || item.repeat === REMINDER_REPEAT_WEEKLY){
             const step = item.repeat === REMINDER_REPEAT_DAILY ? 1 : 7;
@@ -246,20 +246,68 @@ async function settleDueReminders(){
             item.firedAt = item.lastFiredAt;//不重复：标记已触发，列表里隐藏，数据仍保留
         }
         changed = true;
+        settled.push(item);
     });
     if(!changed){
         return false;
     }
     await saveReminders();
+    //顺延后的新时间重新登记；一次性的注销云端那条（两边都以「推进后的时间」为准，不会差一次）
+    settled.forEach(function(item){
+        reminderNotifyHook(item);
+    });
     if(typeof refreshReminderPageIfActive === "function"){
         refreshReminderPageIfActive();
     }
     return true;
 }
 
-//到点通知接口：第二步接后端推送时只改这里（本步不推系统通知）
-function reminderNotifyHook(item){
-    console.info("[提醒] 到点：" + reminderRuleLine(item));
+//云端登记的到点时刻：本地日期 + 时间 → UTC 毫秒；算不出来返回 0
+function reminderDueTimestamp(item){
+    const due = reminderDueDate(item);
+    return due ? due.getTime() : 0;
+}
+
+//登记内容：通用调度对象（id / 类型 / 到点 / 重复 / 标题正文 / 类型自己的附加字段）
+//重复规则同时进 repeat（Worker 推进用）与 extra（该类型自己的数据），Worker 不解析 extra
+function reminderScheduleJob(item){
+    return {
+        id: item.id,
+        type: "reminder",
+        dueAt: reminderDueTimestamp(item),
+        repeat: item.repeat,
+        title: "提醒",
+        body: item.text,
+        extra: {repeat:item.repeat, date:item.date, time:item.time},
+    };
+}
+
+//到点通知的唯一出口：新增 / 编辑 / 到点顺延都登记，删除则注销（action = "delete"）
+//没开推送或没订阅时由 peerPushScheduleSave 自己跳过并留状态，这里不报错
+function reminderNotifyHook(item, action){
+    if(!item || !item.id){
+        return;
+    }
+    if(typeof peerPushScheduleSave !== "function" || typeof peerPushScheduleDelete !== "function"){
+        return;//推送模块没加载：提醒本身照常工作
+    }
+    if(action === "delete" || item.firedAt){
+        return peerPushScheduleDelete(item.id);
+    }
+    if(reminderDueTimestamp(item) <= 0){
+        return;
+    }
+    return peerPushScheduleSave(reminderScheduleJob(item));
+}
+
+//全量登记一次：老数据、离线期间登记失败的、以及启动时补齐（只登记还没触发的）
+async function syncRemindersToCloud(){
+    const pending = remindersData.filter(function(item){
+        return item && !item.firedAt && reminderDueTimestamp(item) > 0;
+    });
+    for(const item of pending){
+        await reminderNotifyHook(item);
+    }
 }
 
 //调度：启动查一次，之后每 30 秒查一次；回到前台补查一次（后台定时器可能被节流）
@@ -267,7 +315,9 @@ function startReminderScheduler(){
     if(reminderTimer){
         return;
     }
-    settleDueReminders().catch(function(error){
+    settleDueReminders().then(function(){
+        return syncRemindersToCloud();//到点处理后把剩下的也都登记一次，云端与本地对齐
+    }).catch(function(error){
         console.warn("提醒到点检查失败", error);
     });
     reminderTimer = setInterval(function(){

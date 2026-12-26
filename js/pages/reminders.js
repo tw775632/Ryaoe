@@ -169,6 +169,7 @@ async function confirmReminderDelete(){
         remindersData.splice(index, 0, removed);
         return;
     }
+    reminderNotifyHook(removed, "delete");//云端那条一起注销，删掉的提醒不能再推
     if(reminderEditId === id){
         reminderEditId = "";
     }
@@ -286,6 +287,7 @@ async function saveReminderDraft(){
             Object.assign(item, backup);
             return;
         }
+        reminderNotifyHook(item);//编辑后按新时间 / 新重复规则重登记
         reminderEditId = "";
         reminderOpenId = item.id;//编辑完保持这条展开，方便核对
         renderReminderItems();
@@ -310,6 +312,7 @@ async function saveReminderDraft(){
         });
         return;
     }
+    reminderNotifyHook(item);//新提醒登记到云端，到点由 cron 发推
     reminderAddOpen = false;//加完回到独立的「添加」卡原位
     reminderOpenId = "";
     renderReminderItems();

@@ -5,9 +5,9 @@ main = "peer-push.js"
 compatibility_date = "2026-12-20"
 workers_dev = true
 
-# 每 10 分钟一次：V1 只打日志证明 cron 能跑，不做业务轮询
+# 每 5 分钟一次：与提醒的 5 分钟粒度对齐；KV list 免费额度每天 1000 次，288 次/天够用
 [triggers]
-crons = ["*/10 * * * *"]
+crons = ["*/5 * * * *"]
 
 [vars]
 # 公钥可以公开：浏览器 subscribe 时要用

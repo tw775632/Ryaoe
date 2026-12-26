@@ -1,14 +1,18 @@
-/* Ryaoe 后台推送 V1 底座（Cloudflare Worker，无框架、无构建）
+/* Ryaoe 后台推送（Cloudflare Worker，无框架、无构建）
    路由：
      GET  /vapid-public-key  -> { publicKey }
      POST /subscribe        -> 写入 KV（key = sha256(endpoint)）
      POST /unsubscribe      -> 删除同一 key
      POST /test             -> 给所有订阅发一条测试推送（需 x-test-key 共享密钥）
-     POST /cron-log         -> 无（定时触发只打日志，见 scheduled）
-   所有响应带 CORS，来源限定 ALLOWED_ORIGINS（默认用户的 GitHub Pages 域名）。 */
+     POST   /schedule       -> 登记 / 更新一条云端调度（key = job:<id>）
+     DELETE /schedule?id=   -> 删除一条调度
+     GET    /schedule       -> 读回登记（?id= 单条，不带就列全部），排错用
+   所有响应带 CORS，来源限定 ALLOWED_ORIGINS（默认用户的 GitHub Pages 域名）；
+   写操作额外校验来源：Origin 在白名单里，或带对 x-test-key。 */
 
 const CORS_DEFAULT = "https://tw775632.github.io";
 const SUB_PREFIX = "sub:";//KV key 前缀：sub:<sha256(endpoint) 的 hex>
+const JOB_PREFIX = "job:";//KV key 前缀：job:<调度 id>，与订阅分开存
 
 // ---------- 小工具 ----------
 function jsonResponse(data, status, cors) {
@@ -19,20 +23,36 @@ function jsonResponse(data, status, cors) {
 }
 
 // 允许来源：env.ALLOWED_ORIGINS 逗号分隔；没配就只认 GitHub Pages
+function allowedOrigins(env) {
+    return String(env.ALLOWED_ORIGINS || CORS_DEFAULT)
+        .split(",").map((s) => s.trim()).filter(Boolean);
+}
+
 function corsHeaders(request, env) {
     const origin = request.headers.get("Origin") || "";
-    const allowed = String(env.ALLOWED_ORIGINS || CORS_DEFAULT)
-        .split(",").map((s) => s.trim()).filter(Boolean);
     const headers = {
-        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type, x-test-key",
         "Access-Control-Max-Age": "86400",
         Vary: "Origin",
     };
-    if (allowed.indexOf(origin) !== -1) {
+    if (allowedOrigins(env).indexOf(origin) !== -1) {
         headers["Access-Control-Allow-Origin"] = origin;
     }
     return headers;
+}
+
+// 写操作鉴权：来源在白名单里，或带对 x-test-key（本机脚本 / 排错时用）
+function writeGuard(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    if (allowedOrigins(env).indexOf(origin) !== -1) {
+        return "";
+    }
+    const key = request.headers.get("x-test-key") || "";
+    if (env.TEST_PUSH_KEY && key === env.TEST_PUSH_KEY) {
+        return "";
+    }
+    return "写入来源未授权";
 }
 
 function b64urlEncode(bytes) {
@@ -230,6 +250,23 @@ async function handleUnsubscribe(request, env, cors) {
     return jsonResponse({ ok: true, hash: hash }, 200, cors);
 }
 
+// 列出某个前缀下的全部 key（分页拉完）；单页上限 1000，20 页足够本项目的量级
+async function listKeys(env, prefix) {
+    const names = [];
+    let cursor = null;
+    for (let page = 0; page < 20; page++) {
+        const listed = await env.PUSH_KV.list({ prefix: prefix, cursor: cursor });
+        for (const item of listed.keys) {
+            names.push(item.name);
+        }
+        if (listed.list_complete) {
+            break;
+        }
+        cursor = listed.cursor;
+    }
+    return names;
+}
+
 async function handleTest(request, env, cors) {
     const key = request.headers.get("x-test-key") || "";
     if (!env.TEST_PUSH_KEY || key !== env.TEST_PUSH_KEY) {
@@ -240,18 +277,8 @@ async function handleTest(request, env, cors) {
         body: "测试推送：如果你在锁屏看到这条，说明底座通了",
         url: "./",
     });
-    const hashes = [];
-    let cursor = null;
-    for (let page = 0; page < 10; page++) {
-        const listed = await env.PUSH_KV.list({ prefix: SUB_PREFIX, cursor: cursor });
-        for (const item of listed.keys) {
-            hashes.push(item.name.slice(SUB_PREFIX.length));
-        }
-        if (listed.list_complete) {
-            break;
-        }
-        cursor = listed.cursor;
-    }
+    const names = await listKeys(env, SUB_PREFIX);
+    const hashes = names.map((name) => name.slice(SUB_PREFIX.length));
     const results = [];
     let sent = 0;
     let failed = 0;
@@ -276,6 +303,254 @@ async function handleTest(request, env, cors) {
     return jsonResponse({ ok: true, total: hashes.length, sent: sent, failed: failed, results: results }, 200, cors);
 }
 
+/* ---------- 云端调度登记（通用件，不认类型） ----------
+   一条登记 = KV 里 job:<id> 的一个 JSON 对象：
+     { id, type, dueAt, repeatMs, title, body, extra, attempts, createdAt, updatedAt }
+   dueAt 是绝对的 UTC 毫秒；repeatMs = 0 表示一次性，> 0 表示重复间隔。
+   类型语义（提醒的每天 / 每周、以后「查岗」的规则）放在 extra 里，cron 一律不读：
+   到点只做「发推 + 收尾」——一次性删掉，重复的把 dueAt 按 repeatMs 往前推。 */
+const JOB_REPEAT_STEPS = { none: 0, daily: 86400000, weekly: 604800000 };
+const JOB_MAX_ATTEMPTS = 5;//连续推不出去最多试这么多次，避免死条目每 5 分钟白跑
+const JOB_ID_PATTERN = /^[A-Za-z0-9_.:-]{1,100}$/;
+const JOB_TYPE_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,39}$/;
+
+// 登记入参校验与规整：不合格返回 { error }，合格返回 { job }
+function normalizeJobInput(raw) {
+    if (!raw || typeof raw !== "object") {
+        return { error: "需要 JSON 对象" };
+    }
+    const id = String(raw.id || "").trim();
+    if (!JOB_ID_PATTERN.test(id)) {
+        return { error: "id 必须是 1-100 位字母数字（可含 _ . : -）" };
+    }
+    const type = String(raw.type || "").trim();
+    if (!JOB_TYPE_PATTERN.test(type)) {
+        return { error: "type 必须是字母开头的类型名" };
+    }
+    const dueAt = Number(raw.dueAt);
+    if (!Number.isFinite(dueAt) || dueAt <= 0) {
+        return { error: "dueAt 必须是 UTC 毫秒时间戳" };
+    }
+    let repeatMs = 0;
+    if (typeof raw.repeat === "string" && raw.repeat !== "") {
+        if (!(raw.repeat in JOB_REPEAT_STEPS)) {
+            return { error: "repeat 只认 none / daily / weekly" };
+        }
+        repeatMs = JOB_REPEAT_STEPS[raw.repeat];
+    } else if (raw.repeatMs !== undefined && raw.repeatMs !== null) {
+        repeatMs = Number(raw.repeatMs);
+        if (!Number.isFinite(repeatMs) || repeatMs < 0) {
+            return { error: "repeatMs 必须是非负毫秒数" };
+        }
+    }
+    const extra = raw.extra && typeof raw.extra === "object" ? raw.extra : {};
+    if (JSON.stringify(extra).length > 2000) {
+        return { error: "extra 太大（上限 2000 字符）" };
+    }
+    return {
+        job: {
+            id: id,
+            type: type,
+            dueAt: Math.floor(dueAt),
+            repeatMs: Math.floor(repeatMs),
+            title: String(raw.title || "").slice(0, 120),
+            body: String(raw.body || "").slice(0, 500),
+            extra: extra,
+        },
+    };
+}
+
+// 登记 / 更新一条：同 id 覆盖，保留原 createdAt
+async function handleScheduleSave(request, env, cors) {
+    const denied = writeGuard(request, env);
+    if (denied) {
+        return jsonResponse({ ok: false, error: denied }, 403, cors);
+    }
+    const input = normalizeJobInput(await readJsonBody(request));
+    if (input.error) {
+        return jsonResponse({ ok: false, error: input.error }, 400, cors);
+    }
+    const job = input.job;
+    const key = JOB_PREFIX + job.id;
+    const nowIso = new Date().toISOString();
+    let createdAt = nowIso;
+    const old = await env.PUSH_KV.get(key);
+    if (old) {
+        try {
+            const parsed = JSON.parse(old);
+            if (parsed && typeof parsed.createdAt === "string") {
+                createdAt = parsed.createdAt;
+            }
+        } catch (error) {
+            //老值坏了就按新建处理
+        }
+    }
+    const record = Object.assign({}, job, {
+        attempts: 0,
+        createdAt: createdAt,
+        updatedAt: nowIso,
+    });
+    await env.PUSH_KV.put(key, JSON.stringify(record));
+    return jsonResponse({ ok: true, key: key, job: record }, 200, cors);
+}
+
+// 删除一条：?id= 或 body.id
+async function handleScheduleDelete(request, env, cors, url) {
+    const denied = writeGuard(request, env);
+    if (denied) {
+        return jsonResponse({ ok: false, error: denied }, 403, cors);
+    }
+    const body = await readJsonBody(request);
+    const id = String(url.searchParams.get("id") || (body && body.id) || "").trim();
+    if (!JOB_ID_PATTERN.test(id)) {
+        return jsonResponse({ ok: false, error: "需要合法 id" }, 400, cors);
+    }
+    await env.PUSH_KV.delete(JOB_PREFIX + id);
+    return jsonResponse({ ok: true, id: id }, 200, cors);
+}
+
+// 读回登记：排错 / 核对用；?id= 单条，不带 id 列全部
+async function handleScheduleRead(request, env, cors, url) {
+    const denied = writeGuard(request, env);
+    if (denied) {
+        return jsonResponse({ ok: false, error: denied }, 403, cors);
+    }
+    const id = String(url.searchParams.get("id") || "").trim();
+    if (id) {
+        const raw = await env.PUSH_KV.get(JOB_PREFIX + id);
+        return jsonResponse({ ok: true, id: id, job: raw ? JSON.parse(raw) : null }, 200, cors);
+    }
+    const names = await listKeys(env, JOB_PREFIX);
+    const jobs = [];
+    for (const name of names) {
+        const raw = await env.PUSH_KV.get(name);
+        if (!raw) {
+            continue;
+        }
+        try {
+            jobs.push(JSON.parse(raw));
+        } catch (error) {
+            jobs.push({ id: name.slice(JOB_PREFIX.length), broken: true });
+        }
+    }
+    return jsonResponse({ ok: true, total: jobs.length, jobs: jobs }, 200, cors);
+}
+
+// 收尾：一次性删掉；重复的把 dueAt 推到下一次（关闭很久也只推一次，与前端补算一致）
+async function finalizeJob(job, env, now) {
+    const step = Number(job.repeatMs) || 0;
+    if (step <= 0) {
+        await env.PUSH_KV.delete(JOB_PREFIX + job.id);
+        return "removed";
+    }
+    let next = Number(job.dueAt) || now;
+    let guard = 0;
+    while (next <= now && guard < 1000) {
+        next += step;
+        guard++;
+    }
+    job.dueAt = next;
+    job.attempts = 0;
+    job.updatedAt = new Date(now).toISOString();
+    await env.PUSH_KV.put(JOB_PREFIX + job.id, JSON.stringify(job));
+    return "advanced";
+}
+
+// 到点待推的推送体：标题正文原样取自登记，Worker 不拼业务文案
+function jobPushPayload(job) {
+    return JSON.stringify({
+        title: job.title || "Ryaoe",
+        body: job.body || "",
+        tag: JOB_PREFIX + job.id,//同一条提醒再响一次时顶掉上一条
+        url: "./",
+        type: job.type || "",
+    });
+}
+
+/* 定时业务：列登记 -> 挑到期的 -> 逐条发给所有订阅 -> 发出去才收尾
+   订阅失效（404 / 410）按 V1 的做法就地清掉；单条失败不影响整批。 */
+async function runDueJobs(env, nowTs) {
+    const now = typeof nowTs === "number" ? nowTs : Date.now();
+    const summary = { checked: 0, due: 0, sent: 0, failed: 0, advanced: 0, removed: 0, noSubscriber: 0 };
+    const jobKeys = await listKeys(env, JOB_PREFIX);
+    summary.checked = jobKeys.length;
+    if (jobKeys.length === 0) {
+        return summary;
+    }
+    //订阅先读一遍，整批共用，不必每条登记都重新列
+    const subKeys = await listKeys(env, SUB_PREFIX);
+    const subscriptions = [];
+    for (const key of subKeys) {
+        const raw = await env.PUSH_KV.get(key);
+        if (!raw) {
+            continue;
+        }
+        try {
+            subscriptions.push({ key: key, record: JSON.parse(raw) });
+        } catch (error) {
+            //坏订阅记录跳过，不拖累整批
+        }
+    }
+    for (const key of jobKeys) {
+        const raw = await env.PUSH_KV.get(key);
+        if (!raw) {
+            continue;//列出来到这之间被删了
+        }
+        let job;
+        try {
+            job = JSON.parse(raw);
+        } catch (error) {
+            console.error("[cron] 登记解析失败，跳过 " + key);
+            continue;
+        }
+        if (!job || !Number.isFinite(Number(job.dueAt)) || Number(job.dueAt) > now) {
+            continue;//未到点
+        }
+        job.id = String(job.id || key.slice(JOB_PREFIX.length));
+        summary.due++;
+        const payload = jobPushPayload(job);
+        let sent = 0;
+        let failed = 0;
+        for (const sub of subscriptions) {
+            const outcome = await sendPush(sub.record, payload, env);
+            if (outcome.ok) {
+                sent++;
+                continue;
+            }
+            failed++;
+            if (outcome.status === 404 || outcome.status === 410) {
+                await env.PUSH_KV.delete(sub.key);//订阅已失效，清掉
+            } else {
+                console.error("[cron] 推送失败 " + JOB_PREFIX + job.id + " status=" + outcome.status + " " + outcome.error);
+            }
+        }
+        summary.sent += sent;
+        summary.failed += failed;
+        if (subscriptions.length === 0) {
+            //一条订阅都没有：留着也永远不会有人收到，按已到点收尾（前端打开时会自己算下一次）
+            summary.noSubscriber++;
+            const outcome = await finalizeJob(job, env, now);
+            summary[outcome]++;
+            continue;
+        }
+        if (sent === 0) {
+            //整批都失败：保留条目下次再试，但要有上限，别让死条目一直占着每次 cron
+            job.attempts = (Number(job.attempts) || 0) + 1;
+            if (job.attempts >= JOB_MAX_ATTEMPTS) {
+                console.error("[cron] 连续 " + job.attempts + " 次推不出去，按已收尾处理 " + JOB_PREFIX + job.id);
+                const outcome = await finalizeJob(job, env, now);
+                summary[outcome]++;
+            } else {
+                await env.PUSH_KV.put(key, JSON.stringify(job));
+            }
+            continue;
+        }
+        const outcome = await finalizeJob(job, env, now);
+        summary[outcome]++;
+    }
+    return summary;
+}
+
 export default {
     async fetch(request, env, ctx) {
         const url = new URL(request.url);
@@ -298,14 +573,35 @@ export default {
         if (url.pathname === "/test" && request.method === "POST") {
             return handleTest(request, env, cors);
         }
+        if (url.pathname === "/schedule") {
+            if (request.method === "POST") {
+                return handleScheduleSave(request, env, cors);
+            }
+            if (request.method === "DELETE") {
+                return handleScheduleDelete(request, env, cors, url);
+            }
+            if (request.method === "GET") {
+                return handleScheduleRead(request, env, cors, url);
+            }
+        }
         if (url.pathname === "/") {
-            return jsonResponse({ ok: true, service: "ryaoe-peer", routes: ["/vapid-public-key", "/subscribe", "/unsubscribe", "/test"] }, 200, cors);
+            return jsonResponse({ ok: true, service: "ryaoe-peer", routes: ["/vapid-public-key", "/subscribe", "/unsubscribe", "/test", "/schedule"] }, 200, cors);
         }
         return jsonResponse({ ok: false, error: "not found" }, 404, cors);
     },
 
-    // 定时触发器：V1 只证明 cron 能跑，不做任何轮询业务
+    // 定时触发器：每 5 分钟一次，跑登记里的到期条目（发推 + 收尾）
     async scheduled(event, env, ctx) {
-        console.log("[cron] ryaoe-peer scheduled at " + new Date().toISOString() + " cron=" + event.cron);
+        const task = runDueJobs(env).then(function (summary) {
+            console.log("[cron] " + new Date().toISOString() + " cron=" + (event && event.cron) + " " + JSON.stringify(summary));
+            return summary;
+        }).catch(function (error) {
+            console.error("[cron] 定时任务失败：" + String(error && error.stack || error));
+            return null;
+        });
+        if (ctx && typeof ctx.waitUntil === "function") {
+            ctx.waitUntil(task);
+        }
+        return task;
     },
 };

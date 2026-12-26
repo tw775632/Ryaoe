@@ -224,6 +224,127 @@ async function sendPeerPushTest(){
     }
 }
 
+/* ===== 4.3 云端调度登记（提醒到点推送）=====
+   Worker 的 /schedule 是通用件：一条登记 {id, type, dueAt, repeat, title, body, extra}，
+   cron 到点发推，一次性推完删掉、重复推完把到点时间推进下一次。
+   没开通知 / 没订阅时安静跳过，只把结果记在本机 localStorage，不弹窗打扰。 */
+const PEER_PUSH_SCHEDULE_PATH = "/schedule";
+const PEER_PUSH_SCHEDULE_STATE_KEY = "peerPushScheduleState";//最近一次登记结果，排错用，只留本机
+const PEER_PUSH_SCHEDULE_SYNCED_KEY = "peerPushScheduleSynced";//{id: 指纹}：内容没变就不重复写 KV，省额度
+
+// 登记指纹：到点时间 / 重复 / 标题正文 / 附加字段任一变化才需要重写
+function peerPushScheduleSignature(job){
+    return [job.dueAt, job.repeat, job.title, job.body, JSON.stringify(job.extra || {})].join("|");
+}
+
+function peerPushScheduleSyncedMap(){
+    try{
+        const raw = localStorage.getItem(PEER_PUSH_SCHEDULE_SYNCED_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed && typeof parsed === "object" ? parsed : {};
+    }catch(error){
+        return {};
+    }
+}
+
+function peerPushScheduleRememberSynced(id, signature){
+    const map = peerPushScheduleSyncedMap();
+    if(signature){
+        map[id] = signature;
+    }else{
+        delete map[id];
+    }
+    try{
+        localStorage.setItem(PEER_PUSH_SCHEDULE_SYNCED_KEY, JSON.stringify(map));
+    }catch(error){
+        //存不了就每次重写，功能不受影响
+    }
+}
+
+// 留状态：成功不吵，失败 / 跳过打一条 info（不 alert，用户没开推送不该被弹窗拦）
+function peerPushScheduleState(state){
+    try{
+        localStorage.setItem(PEER_PUSH_SCHEDULE_STATE_KEY, JSON.stringify(state));
+    }catch(error){
+        //存不了就算，不影响主流程
+    }
+    if(!state.ok){
+        console.info("[云端登记] " + state.action + " 未完成：" + state.reason);
+    }
+}
+
+// 能否登记：环境 + 权限 + 真有订阅，三步缺一不可
+async function peerPushScheduleReady(){
+    const env = notificationEnvState();
+    if(env){
+        return {ok:false, reason:env};
+    }
+    if(!("PushManager" in window)){
+        return {ok:false, reason:"unsupported"};
+    }
+    if(typeof Notification === "undefined" || Notification.permission !== "granted"){
+        return {ok:false, reason:"no-permission"};
+    }
+    const subscription = await peerPushExistingSubscription();
+    if(!subscription){
+        return {ok:false, reason:"no-subscription"};
+    }
+    return {ok:true, reason:""};
+}
+
+// 登记 / 更新一条：同 id 覆盖（Worker 侧只覆盖值，不新建键）
+async function peerPushScheduleSave(job){
+    const id = job && job.id ? job.id : "";
+    const signature = job ? peerPushScheduleSignature(job) : "";
+    if(id && peerPushScheduleSyncedMap()[id] === signature){
+        return {ok:true, skipped:true, reason:"unchanged"};//上次已经写成功且内容没变，省掉这次写
+    }
+    const ready = await peerPushScheduleReady();
+    if(!ready.ok){
+        peerPushScheduleState({at:new Date().toISOString(), action:"save", id:id, ok:false, skipped:true, reason:ready.reason});
+        return {ok:false, skipped:true, reason:ready.reason};
+    }
+    try{
+        const response = await fetch(PEER_PUSH_BASE + PEER_PUSH_SCHEDULE_PATH, {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify(job),
+        });
+        if(!response.ok){
+            throw new Error("Worker 返回 " + response.status);
+        }
+        peerPushScheduleRememberSynced(id, signature);
+        peerPushScheduleState({at:new Date().toISOString(), action:"save", id:id, ok:true, skipped:false, reason:""});
+        return {ok:true, skipped:false, reason:""};
+    }catch(error){
+        peerPushScheduleState({at:new Date().toISOString(), action:"save", id:id, ok:false, skipped:false, reason:String(error && error.message || error)});
+        return {ok:false, skipped:false, reason:"request-failed"};
+    }
+}
+
+// 删除一条：提醒被删掉后云端不能再推
+async function peerPushScheduleDelete(id){
+    const ready = await peerPushScheduleReady();
+    if(!ready.ok){
+        peerPushScheduleState({at:new Date().toISOString(), action:"delete", id:id, ok:false, skipped:true, reason:ready.reason});
+        return {ok:false, skipped:true, reason:ready.reason};
+    }
+    try{
+        const response = await fetch(PEER_PUSH_BASE + PEER_PUSH_SCHEDULE_PATH + "?id=" + encodeURIComponent(id), {
+            method:"DELETE",
+        });
+        if(!response.ok){
+            throw new Error("Worker 返回 " + response.status);
+        }
+        peerPushScheduleRememberSynced(id, "");//删了就忘掉指纹，同 id 再建会重新写
+        peerPushScheduleState({at:new Date().toISOString(), action:"delete", id:id, ok:true, skipped:false, reason:""});
+        return {ok:true, skipped:false, reason:""};
+    }catch(error){
+        peerPushScheduleState({at:new Date().toISOString(), action:"delete", id:id, ok:false, skipped:false, reason:String(error && error.message || error)});
+        return {ok:false, skipped:false, reason:"request-failed"};
+    }
+}
+
 document.getElementById("peerPushEnableBtn").addEventListener("click", enablePeerPush);
 document.getElementById("peerPushTestBtn").addEventListener("click", sendPeerPushTest);
 
