@@ -506,6 +506,12 @@ function buildSystemNoticeHead(item, disabled){
             reminderSwitches[item.key] = reminderSwitches[item.key] !== true;
             renderReminderSystem();
             await saveReminderSwitches();
+            //4.3 开关联动云端：开 → 补登记；关 → 把已登记的这几条注销（call 不在信件通知里，函数内自己忽略）
+            if(typeof noticePushSyncKind === "function"){
+                noticePushSyncKind(item.key).catch(function(error){
+                    console.warn("[信件通知] 开关同步失败", error);
+                });
+            }
         });
         head.appendChild(sw);
     }
@@ -620,6 +626,12 @@ async function saveSystemCopy(key, copyId, rawText, mode){
     }
     resetSystemCopyEditState();
     renderReminderSystem();
+    //4.3 文案改了：已登记的 job 下次同步换成新文案（三条信件通知才走云端；call 会自动忽略）
+    if(typeof noticePushSyncKind === "function"){
+        noticePushSyncKind(key).catch(function(error){
+            console.warn("[信件通知] 文案同步失败", error);
+        });
+    }
 }
 
 async function deleteSystemCopy(key, copyId){
@@ -640,6 +652,12 @@ async function deleteSystemCopy(key, copyId){
         resetSystemCopyEditState();
     }
     renderReminderSystem();
+    //4.3 删掉文案后已登记的 job 换成剩下的（一条都不剩就换兜底句）
+    if(typeof noticePushSyncKind === "function"){
+        noticePushSyncKind(key).catch(function(error){
+            console.warn("[信件通知] 文案同步失败", error);
+        });
+    }
 }
 
 //展开区最底部一行「添加」：和提醒事项那套折卡语言一致

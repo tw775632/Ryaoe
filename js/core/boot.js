@@ -95,6 +95,12 @@ renderHomeWidget();//2.8 小组件：图片 + 纪念日天数（设置已在上�
 //4.2 提醒：读提醒事项与系统通知开关，随后启动到点调度（本步只做到点判定，推送留到第二步）
 await loadRemindersOnce();
 startReminderScheduler();
+//4.3 信件三条系统通知：按「系统通知」开关把未来该发的补登记到云端（已过点的不补推）
+if(typeof syncLetterNoticePush === "function"){
+    syncLetterNoticePush().catch(function(error){
+        console.warn("[信件通知] 启动补齐失败", error);
+    });
+}
 renderMessages();
 restoreQuestionResultsOnBoot();//2.75 提问卡片：过期的补算，没到点的接着等（基准是提问时间）
 handleNotificationLaunchParam();//2.6 从通知新开窗口进来时直接切到聊天页

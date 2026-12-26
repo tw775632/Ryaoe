@@ -676,6 +676,12 @@ async function renderMailbox(){
         letterAutoWriteShown = true;//先置标记：切走再回来、切页签都不会再弹第二次
         openLetterWrite();
     }
+    //4.3 信件三条系统通知：每次进信箱把未来该发的补登记一次（没变的 job 会被 peer-push 自己跳过）
+    if(typeof syncLetterNoticePush === "function"){
+        syncLetterNoticePush().catch(function(error){
+            console.warn("[信件通知] 补齐失败", error);
+        });
+    }
 }
 //写信弹窗：抬头与落款每次按当前称呼和本地日期重填
 let letterWriteMode = "send";//send 寄信 / reply 回信
@@ -763,6 +769,12 @@ async function sendLetter(){
     });
     await saveLetters();
     mailboxExpanded["sent|" + mailboxMonthOf(todayKey)] = true;//刚寄出的月份展开
+    //4.3 今天已经寄出：寄信提醒改登记到明天，今天 22:45 这一次不再响
+    if(typeof noticePushSyncKind === "function"){
+        noticePushSyncKind("letterSent").catch(function(error){
+            console.warn("[信件通知] 寄信提醒同步失败", error);
+        });
+    }
     bodyInput.value = "";
     closeLetterWrite();
     mailboxSide = "sent";
@@ -791,6 +803,12 @@ async function sendLetterReply(){
     target.followUpTarots = [];
     target.followUpSentAt = 0;//还没留言：落款时刻等 settleFollowUps 真正生成时再写
     await saveLetters();
+    //4.3 回信已定下 followUpAt：把留言提醒登记到那一刻（开关关着就顺手注销）
+    if(typeof noticePushSyncKind === "function"){
+        noticePushSyncKind("message").catch(function(error){
+            console.warn("[信件通知] 留言提醒同步失败", error);
+        });
+    }
     bodyInput.value = "";
     closeLetterWrite();
     mailboxSide = "received";

@@ -158,6 +158,12 @@ async function enablePeerPush(){
                 console.warn("[云端登记] 补登记失败", error);
             });
         }
+        //4.3 信件三条系统通知同样补登记：先开开关、后开推送的那些不用等下次打开
+        if(typeof syncLetterNoticePush === "function"){
+            syncLetterNoticePush().catch(function(error){
+                console.warn("[信件通知] 开启推送后补登记失败", error);
+            });
+        }
         alert("后台推送已开启，可以点「发送测试推送」验证");
     }catch(error){
         console.info("[后台推送] 开启失败：", error);

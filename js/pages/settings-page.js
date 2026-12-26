@@ -118,6 +118,12 @@ document.getElementById("letterReminderSaveBtn").addEventListener("click", async
     renderSettingsForm();//设置行立即刷新成新时间
     closeLetterReminderPicker();
     await saveSettings();
+    //4.3 「提醒寄信」整点变了：寄信提醒的第一响按新时刻重新登记（22:45 那响不受影响）
+    if(typeof noticePushSyncKind === "function"){
+        noticePushSyncKind("letterSent").catch(function(error){
+            console.warn("[信件通知] 寄信提醒同步失败", error);
+        });
+    }
 });
 
 /* ===== 2.852 免打扰时间：行内只显示区间，点开弹窗里并排两个整点滚轮 =====
