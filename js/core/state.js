@@ -50,6 +50,29 @@ async function waitMessagesReady(){
     ]);
     return messagesReady;
 }
+//3.32 信件生成的就绪闸门：拼一封信要用「设置里的昵称」和「字卡库 wordGroups」，
+//这两样都在 boot 里排在读消息之后（settings → collections）。之前信件只等 messagesReady，
+//于是在读消息那一刻就生成，落款拿到默认值 user / peer、字卡池还是空的，正文退化成兜底句。
+let letterDataReady = false;//设置 + 字卡库都已读进内存
+let letterDataReadyResolve = null;
+const letterDataReadyPromise = new Promise(function(resolve){ letterDataReadyResolve = resolve; });
+function markLetterDataReady(){
+    letterDataReady = true;
+    if(letterDataReadyResolve){
+        letterDataReadyResolve();
+    }
+}
+//最多等 8 秒：库慢也不把信箱页卡死；超时返回 false，这一轮干脆不生成
+async function waitLetterDataReady(){
+    if(letterDataReady){
+        return true;
+    }
+    await Promise.race([
+        letterDataReadyPromise,
+        new Promise(function(resolve){ setTimeout(resolve,8000); }),
+    ]);
+    return letterDataReady;
+}
 //2.58 媒体仓库：图片/表情包单独存（数组放在 media 仓库的 all 键下，和 messages 等保持一致）
 const MEDIA_KIND_IMAGE = "image";
 const MEDIA_KIND_STICKER = "sticker";

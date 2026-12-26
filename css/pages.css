@@ -3081,6 +3081,13 @@
                 color: var(--letter-muted);
             }
 
+            /* 3.32 回信 / 留言块尾的落款：名字 / 日期 / 时刻，比信纸落款小一档、淡一档 */
+            .letterSignature.letterBlockSign {
+                margin-top: 4px;
+                font-size: 12px;
+                color: var(--letter-muted);
+            }
+
             /* 信件正文统一首行缩进：每段单独一个块，text-indent 才作用在段首 */
             .letterText {
                 text-indent: var(--letter-indent);

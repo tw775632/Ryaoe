@@ -72,7 +72,7 @@ function isMonthExpanded(side, monthKey){
 const LETTER_REPLY_MIN_HOURS = 18;//回信最快：寄出后 18 小时
 const LETTER_REPLY_MAX_HOURS = 24;//回信最慢：寄出后 24 小时
 const LETTER_CARD_COUNT = { min: 8, max: 12 };//收信/回信的字卡张数
-const LETTER_TAROT_COUNT = { min: 0, max: 3 };//收信/回信夹的塔罗张数
+const LETTER_TAROT_COUNT = { min: 0, max: 3 };//收信/回信夹的牌数：塔罗 + 雷诺曼同一个池，合计 0–3 张，配比任意
 const LETTER_FOLLOWUP_CARD_COUNT = { min: 6, max: 10 };//留言比信短一些
 const LETTER_FOLLOWUP_MIN_HOURS = 8;//留言最快：回信后 8 小时
 const LETTER_FOLLOWUP_MAX_HOURS = 12;//留言最慢：回信后 12 小时
@@ -129,16 +129,35 @@ function pickLetterCards(count){
         return { front: text, back: "" };
     });
 }
-//抽塔罗：牌库为空就返回空数组；正文用「牌名 · 正/逆位」快照，结构里也留一份
-function pickLetterTarots(count){
-    if(typeof tarotDeck === "undefined" || !Array.isArray(tarotDeck) || tarotDeck.length === 0){
+//抽牌：塔罗与雷诺曼进同一个池，洗匀后按张数截断，配比天然随机（可能全是塔罗，也可能全是雷诺曼）
+//牌库都没加载时返回空数组；正文分别用「牌名 · 正/逆位」与「序号.牌名」快照，结构里也留一份
+function pickLetterDeckCards(count){
+    const pool = [];
+    if(typeof tarotDeck !== "undefined" && Array.isArray(tarotDeck)){
+        tarotDeck.forEach(function(card){ pool.push({ deck: "tarot", card: card }); });
+    }
+    if(typeof lenormandDeck !== "undefined" && Array.isArray(lenormandDeck)){
+        lenormandDeck.forEach(function(card){ pool.push({ deck: "lenormand", card: card }); });
+    }
+    if(pool.length === 0){
         return [];
     }
-    const pool = shuffleInPlace(tarotDeck.slice());
-    return pool.slice(0, Math.min(count, pool.length)).map(function(card){
+    shuffleInPlace(pool);
+    return pool.slice(0, Math.min(count, pool.length)).map(function(entry){
+        const card = entry.card;
         const name = (card && card.name) ? card.name : String(card);
+        if(entry.deck === "lenormand"){
+            const number = card && card.number ? card.number : 0;//雷诺曼固定正位，只带序号与内嵌扑克
+            return {
+                deck: "lenormand",
+                number: number,
+                name: name,
+                playingCard: card && card.playingCard,
+                text: (number ? number + "." : "") + name,
+            };
+        }
         const position = Math.random() < 0.5 ? "正位" : "逆位";
-        return { name: name, position: position, text: name + " · " + position };
+        return { deck: "tarot", name: name, position: position, text: name + " · " + position };
     });
 }
 //把元素用随机分隔符串起来：每个间隔单独抽一个，读起来更有语气变化；
@@ -162,7 +181,7 @@ function joinWithSeparators(items){
     }
     return text;
 }
-//回信拼装：挑字卡 / 挑塔罗 / 随机混排 / 插分隔符与换行；张数区间可传参（收信 8–12、留言 6–10）
+//回信拼装：挑字卡 / 挑牌（塔罗 + 雷诺曼同池）/ 随机混排 / 插分隔符与换行；张数区间可传参（收信 8–12、留言 6–10）
 function buildLetterBody(options){
     const opt = options || {};
     const cardMin = typeof opt.cardMin === "number" ? opt.cardMin : LETTER_CARD_COUNT.min;
@@ -171,7 +190,8 @@ function buildLetterBody(options){
     const tarotMax = typeof opt.tarotMax === "number" ? opt.tarotMax : LETTER_TAROT_COUNT.max;
 
     const cards = pickLetterCards(randomInt(cardMin, cardMax));
-    const tarots = pickLetterTarots(randomInt(tarotMin, tarotMax));
+    //3.32 牌数沿用原有的 0–3 随机分布，只是池子改成塔罗 + 雷诺曼混抽
+    const tarots = pickLetterDeckCards(randomInt(tarotMin, tarotMax));
 
     //带上 kind：拼装时才知道哪几项是字卡，用来决定换行
     const items = cards.map(function(card){ return { kind: "card", text: card.front }; })
@@ -192,6 +212,7 @@ function buildLetterBody(options){
 }
 //到点结算回信：只处理「已寄出未回信」且 replyAt 已过的信；结算后 status 变 replied，刷新不会重复生成
 async function settleLetters(){
+    if(!(await waitLetterDataReady())) return false;//3.32 昵称 / 字卡库还没读出来：这一轮不生成，等下次进来再结算
     const now = Date.now();
     let changed = false;
     lettersData.forEach(function(letter){
@@ -246,6 +267,8 @@ function hasReceivedLetter(dateKey){
 //2.57.3 每日来信：从已有记录里最早的一天补到今天，缺哪天补哪天；一封都没有就只补今天
 //时刻由当天种子推出：还没到点的这一天先不算缺，等定时器 / 回前台补算再来
 async function ensureDailyLetters(){
+    //3.32 生成前必须等「设置 + 字卡库」读完：否则昵称拿到默认值、字卡池为空，信会被写成兜底句并永久落库
+    if(!(await waitLetterDataReady())) return false;
     const now = Date.now();
     const todayKey = mailboxTodayKey();
     let earliest = todayKey;
@@ -276,13 +299,13 @@ async function ensureDailyLetters(){
     //异常数据兜底：一次最多补 LETTER_BACKFILL_MAX_DAYS 天，取最近的那些天
     const list = ready.slice(Math.max(0, ready.length - LETTER_BACKFILL_MAX_DAYS));
     list.forEach(function(key){
-        const built = buildLetterBody();//收信：8–12 张字卡 + 0–3 张塔罗
+        const built = buildLetterBody();//收信：8–12 张字卡 + 0–3 张牌（塔罗 / 雷诺曼混抽）
         lettersData.push({
             id: "R" + key,                       //每天一封：id 直接用日期键，天然去重
             direction: "received",
             body: built.text,                    //peer 这封来信的展示文本
             bodyCards: built.cards,              //来信字卡结构化数据：[{ front, back }]
-            bodyTarots: built.tarots,            //来信塔罗结构化数据：[{ name, position, text }]
+            bodyTarots: built.tarots,            //来信牌面结构化数据（塔罗带 position，雷诺曼带 number）
             toName: displayNameOf("user"),       //抬头：致 user
             fromName: displayNameOf("peer"),     //落款：peer
             date: key,
@@ -293,11 +316,67 @@ async function ensureDailyLetters(){
             followUp: "",                        //peer 的留言文本
             followUpCards: [],                   //留言字卡结构化数据
             followUpTarots: [],                  //留言塔罗结构化数据
+            followUpSentAt: 0,                   //留言真正落地的时刻（落款时间行用）
             createdAt: letterScheduledAt(key),    //信上写的时刻：当天种子推出的到点时刻，排序用
         });
     });
     await saveLetters();
     return true;
+}
+//3.32 存量修复：旧版本的信件可能是在「设置 + 字卡库还没读出来」那一刻生成的——
+//落款名被写成字面量 user / peer，正文退化成「没攒下什么新话」的兜底句、一张字卡都没有。
+//这里按当前昵称和现有字卡库就地纠正一次；纠正后不再命中，天然幂等。
+async function repairLetters(){
+    const poolReady = letterCardPool().length > 0;//字卡库真的是空的就保留兜底句，不去伪造内容
+    let changed = false;
+    //字面量 user / peer 是没读设置时写下的占位，按当前昵称换掉
+    const fixName = function(name){
+        if(name !== "user" && name !== "peer"){
+            return name;
+        }
+        const fixed = displayNameOf(name);
+        if(fixed !== name){
+            changed = true;
+        }
+        return fixed;
+    };
+    //兜底句开头且一张字卡都没有：判定为当时字卡池为空的产物
+    const isFiller = function(text, cards){
+        return typeof text === "string" && text.indexOf(LETTER_EMPTY_REPLY) === 0 && !(cards && cards.length);
+    };
+    lettersData.forEach(function(letter){
+        letter.fromName = fixName(letter.fromName);
+        letter.toName = fixName(letter.toName);
+        if(!poolReady) return;
+        if(isFiller(letter.body, letter.bodyCards)){
+            const built = buildLetterBody();//来信：8–12 张字卡 + 0–3 张牌
+            letter.body = built.text;
+            letter.bodyCards = built.cards;
+            letter.bodyTarots = built.tarots;
+            changed = true;
+        }
+        if(letter.direction === "sent" && isFiller(letter.reply, letter.replyCards)){
+            const built = buildLetterBody();
+            letter.reply = built.text;
+            letter.replyCards = built.cards;
+            letter.replyTarots = built.tarots;
+            changed = true;
+        }
+        if(letter.direction === "received" && isFiller(letter.followUp, letter.followUpCards)){
+            const built = buildLetterBody({
+                cardMin: LETTER_FOLLOWUP_CARD_COUNT.min,
+                cardMax: LETTER_FOLLOWUP_CARD_COUNT.max,
+            });
+            letter.followUp = built.text;
+            letter.followUpCards = built.cards;
+            letter.followUpTarots = built.tarots;
+            changed = true;
+        }
+    });
+    if(changed){
+        await saveLetters();
+    }
+    return changed;
 }
 //下一次需要等到的时刻：今天起四天内，最早一封「还没到点、也还没有信」的来信
 let letterDueTimer = null;//每日来信的到点定时器：只挂一个，指向最近那封的时刻
@@ -328,8 +407,10 @@ function armLetterDueTimer(){
 //补算 + 重挂定时器：到点、切回前台、从后台恢复都走这里
 async function deliverDueLetters(){
     if(!lettersLoaded) return;//启动读库还没完成：别抢在 boot 前面把空数组当成结果
-    const changed = await ensureDailyLetters();
-    if(changed && document.getElementById("mailboxPage").classList.contains("active")){
+    if(!(await waitLetterDataReady())) return;//3.32 昵称 / 字卡库还没读出来：这一轮不生成、不落库
+    const added = await ensureDailyLetters();
+    const repaired = await repairLetters();//存量坏信在这里顺手修好
+    if((added || repaired) && document.getElementById("mailboxPage").classList.contains("active")){
         renderMailboxTabs();
         renderMailboxStatus();
         renderMailboxList();//到点时页面正停在信箱上，就地补上这封信
@@ -338,6 +419,7 @@ async function deliverDueLetters(){
 }
 //到点结算留言：只处理「已回信」「还没留言」且 followUpAt 已过的信；生成后 followUp 有值，刷新不会重复
 async function settleFollowUps(){
+    if(!(await waitLetterDataReady())) return false;//3.32 同 settleLetters：昵称 / 字卡库没读全就不生成
     const now = Date.now();
     let changed = false;
     lettersData.forEach(function(letter){
@@ -352,6 +434,7 @@ async function settleFollowUps(){
         letter.followUp = built.text;
         letter.followUpCards = built.cards;
         letter.followUpTarots = built.tarots;
+        letter.followUpSentAt = now;//落款时间行：留言真正落地的时刻
         changed = true;
     });
     if(changed){
@@ -373,6 +456,30 @@ function todaySentLetter(){
         return letter.direction === "sent" && letter.date === today;
     }) || null;
 }
+//两位补零：落款时刻统一写成 20:15:03
+function letterPad2(value){
+    return String(value).padStart(2, "0");
+}
+//落款名：早期信件把字面量 user / peer 写进了 fromName / toName，读的时候按当前昵称兜底
+function letterName(name, who){
+    if(typeof name === "string" && name !== "" && name !== "user" && name !== "peer"){
+        return name;
+    }
+    return displayNameOf(who);
+}
+//落款三行：来信人 / 日期 / 信息发送时间（时:分:秒）；没有可用时刻就只出前两行
+function letterSignatureText(name, dateKey, atMs){
+    const at = typeof atMs === "number" && atMs > 0 ? new Date(atMs) : null;
+    const dayKey = (typeof dateKey === "string" && dateKey.length === 10) ? dateKey : (at ? mailboxDateKey(at) : "");
+    const lines = [name || ""];
+    if(dayKey){
+        lines.push(mailboxDateFull(dayKey));
+    }
+    if(at){
+        lines.push(letterPad2(at.getHours()) + ":" + letterPad2(at.getMinutes()) + ":" + letterPad2(at.getSeconds()));
+    }
+    return lines.filter(function(line){ return line !== ""; }).join("\n");
+}
 //信件正文按换行拆成段落：每段一个块，text-indent 才会对每段生效
 function renderLetterParagraphs(container, text){
     String(text || "").split("\n").forEach(function(line){
@@ -382,8 +489,8 @@ function renderLetterParagraphs(container, text){
         container.appendChild(p);
     });
 }
-//读信弹窗里的一块：标题 + 正文（不列字卡/塔罗，不加统计行）
-function appendLetterBlock(container, title, text){
+//读信弹窗里的一块：标题 + 正文（不列字卡/塔罗，不加统计行）+ 可选落款（名字 / 日期 / 时刻）
+function appendLetterBlock(container, title, text, signature){
     const block = document.createElement("div");
     block.className = "letterReplyBlock";
 
@@ -393,6 +500,12 @@ function appendLetterBlock(container, title, text){
     block.appendChild(titleEl);
 
     renderLetterParagraphs(block, text);
+    if(signature){
+        const signEl = document.createElement("div");
+        signEl.className = "letterSignature letterBlockSign";
+        signEl.textContent = signature;
+        block.appendChild(signEl);
+    }
     container.appendChild(block);
 }
 
@@ -553,7 +666,8 @@ async function renderMailbox(){
     await ensureDailyLetters();//1. 先补上缺的每日来信
     await settleLetters();      //2. 再结算到点的 peer 回信
     await settleFollowUps();    //3. 最后结算到点的 peer 留言
-    armLetterDueTimer();        //4. 今天还没到点的那封：挂个定时器，到点自动出现
+    await repairLetters();      //4. 3.32 把旧版本写坏的落款名 / 空字卡正文就地修好
+    armLetterDueTimer();        //5. 今天还没到点的那封：挂个定时器，到点自动出现
     renderMailboxTabs();
     renderMailboxStatus();
     renderMailboxList();
@@ -566,11 +680,16 @@ async function renderMailbox(){
 //写信弹窗：抬头与落款每次按当前称呼和本地日期重填
 let letterWriteMode = "send";//send 寄信 / reply 回信
 let letterReplyTargetId = "";//回信的目标（收到的信 id）
+//3.32 信纸落款：名字 / 日期 / 此刻的时:分:秒（真正寄出后以 createdAt 为准，读信弹窗显示寄出时刻）
+function renderLetterWriteSignature(){
+    document.getElementById("letterWriteSignature").textContent =
+        letterSignatureText(displayNameOf("user"), mailboxTodayKey(), Date.now());
+}
 function openLetterWrite(){
     letterWriteMode = "send";
     letterReplyTargetId = "";
     document.getElementById("letterWriteHead").textContent = "致 " + displayNameOf("peer") + "：";
-    document.getElementById("letterWriteSignature").textContent = displayNameOf("user") + "\n" + mailboxDateFull(mailboxTodayKey());
+    renderLetterWriteSignature();
     document.getElementById("letterWriteBody").value = "";
     document.getElementById("letterWriteBody").placeholder = "写点什么……";
     document.getElementById("letterWriteQuoteTitle").textContent = "";
@@ -588,7 +707,7 @@ function openLetterReply(letterId){
     letterWriteMode = "reply";
     letterReplyTargetId = letterId;
     document.getElementById("letterWriteHead").textContent = "致 " + displayNameOf("peer") + "：";
-    document.getElementById("letterWriteSignature").textContent = displayNameOf("user") + "\n" + mailboxDateFull(mailboxTodayKey());
+    renderLetterWriteSignature();
     document.getElementById("letterWriteBody").value = "";
     document.getElementById("letterWriteBody").placeholder = "写回信……";
     //上半部分：标题「peer 的来信」+ 来信正文；「致 peer：」由 CSS 排到下半部分开头
@@ -670,6 +789,7 @@ async function sendLetterReply(){
     target.followUp = "";
     target.followUpCards = [];
     target.followUpTarots = [];
+    target.followUpSentAt = 0;//还没留言：落款时刻等 settleFollowUps 真正生成时再写
     await saveLetters();
     bodyInput.value = "";
     closeLetterWrite();
@@ -688,8 +808,11 @@ async function submitLetter(){
 let letterReadId = "";//当前打开的这封信，供「回信」按钮用
 function openLetterRead(letter){
     letterReadId = letter.id;
+    //写这封信的人：寄出侧是 user，收到侧是 peer；落款名与标题都从这里取
+    const authorWho = letter.direction === "sent" ? "user" : "peer";
+    const authorName = letterName(letter.fromName, authorWho);
     const head = document.getElementById("letterReadHead");
-    head.textContent = "致 " + (letter.toName || displayNameOf("peer")) + "：";
+    head.textContent = "致 " + letterName(letter.toName, authorWho === "user" ? "peer" : "user") + "：";
 
     const body = document.getElementById("letterReadBody");
     body.innerHTML = "";
@@ -702,15 +825,25 @@ function openLetterRead(letter){
     renderLetterParagraphs(body, letter.body);//信件正文：按段缩进
 
     if(letter.direction === "sent"){
-        if(letter.reply){//2.57.2 peer 的回信
-            appendLetterBlock(body, (letter.toName || displayNameOf("peer")) + " 的回信", letter.reply);
+        if(letter.reply){//2.57.2 peer 的回信：块尾补落款（名字 / 日期 / 时刻）
+            appendLetterBlock(
+                body,
+                letterName(letter.toName, "peer") + " 的回信",
+                letter.reply,
+                letterSignatureText(letterName(letter.toName, "peer"), "", letter.repliedAt || letter.replyAt)
+            );
         }
     }else{
         if(letter.userReply){//2.57.3 我的回信
             appendLetterBlock(body, "我的回信", letter.userReply);
         }
-        if(letter.followUp){//2.57.3 peer 的留言
-            appendLetterBlock(body, (letter.fromName || displayNameOf("peer")) + " 的留言", letter.followUp);
+        if(letter.followUp){//2.57.3 peer 的留言：块尾补落款（名字 / 日期 / 时刻）
+            appendLetterBlock(
+                body,
+                letterName(letter.fromName, "peer") + " 的留言",
+                letter.followUp,
+                letterSignatureText(letterName(letter.fromName, "peer"), "", letter.followUpSentAt || letter.followUpAt)
+            );
         }
     }
 
@@ -719,7 +852,12 @@ function openLetterRead(letter){
     const canReply = letter.direction === "received" && letter.status !== "replied";
     replyBtn.style.display = canReply ? "inline-flex" : "none";
 
-    document.getElementById("letterReadSignature").textContent = (letter.fromName || "") + "\n" + mailboxDateFull(letter.date);
+    //落款三行：来信人 / 日期 / 信息发送时刻（peer 主动来信用信件到点时刻，user 寄信用寄出时刻）
+    document.getElementById("letterReadSignature").textContent = letterSignatureText(
+        authorName,
+        letter.date,
+        letter.createdAt || letterScheduledAt(letter.date)
+    );
     document.getElementById("letterReadModal").classList.add("show");
 }
 function closeLetterRead(){

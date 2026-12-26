@@ -59,6 +59,7 @@ const savedGroups = await loadData("collections","all");
         wordGroups = ensureGroupTypes(wordGroups);
         //每个类型各自保留一个“未分组”，排在本类型最前面
         wordGroups = normalizeUngroupedGroups(wordGroups);
+        markLetterDataReady();//3.32 昵称与字卡库都到位了：信件从这里往后才允许生成
         //2.9 拍一拍：记录单独存在 pats 仓库，分组名在 settings.tapGroups
         const savedPats = await loadData("pats","all");
         patRecords = Array.isArray(savedPats) ? savedPats : [];
