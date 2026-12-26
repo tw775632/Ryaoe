@@ -160,12 +160,13 @@
                 }
             }
 
-            /* 2.61 提醒寄信滚轮：一行 44px、容器 5 行，上下各垫 2 行，首尾也能滚到中间 */
+            /* 2.61 提醒寄信滚轮：一行 --wheel-row、容器 5 行，上下各垫 2 行，首尾也能滚到中间
+               几何数值由 js/ui/wheel.js 统一写入自定义属性，样式表只消费、不再写死像素 */
             #letterReminderWheel,
             .dndWheel {
                 position: relative;
-                height: 220px;
-                /* 5 × 44：中间那一行就是选中项 */
+                height: var(--wheel-height);
+                /* 容器正好 5 行：中间那一行就是选中项 */
                 margin: 10px 0 4px;
                 overflow-y: auto;
                 overflow-x: hidden;
@@ -178,13 +179,13 @@
 
             #letterReminderWheel .wheelTrack,
             .dndWheel .wheelTrack {
-                padding: 88px 0;
-                /* 上下各 2 行 × 44：第一项与最后一项也能停在中间 */
+                padding: var(--wheel-pad) 0;
+                /* 上下各垫 2 行：第一项与最后一项也能停在中间 */
             }
 
             #letterReminderWheel .wheelItem,
             .dndWheel .wheelItem {
-                height: 44px;
+                height: var(--wheel-row);
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -205,9 +206,9 @@
                 position: absolute;
                 left: 0;
                 right: 0;
-                top: 88px;
+                top: var(--wheel-pad);
                 /* 与上下各 2 行留白对齐：正好罩住中间一行 */
-                height: 44px;
+                height: var(--wheel-row);
                 border-top: 1px solid var(--ui-border);
                 border-bottom: 1px solid var(--ui-border);
                 background: rgba(0, 0, 0, 0.03);
@@ -223,8 +224,8 @@
             }
 
             .anniversaryWheel {
-                height: 220px;
-                /* 5 × 44：中间那一行就是选中项 */
+                height: var(--wheel-height);
+                /* 容器正好 5 行：中间那一行就是选中项 */
                 overflow-y: auto;
                 overflow-x: hidden;
                 scroll-snap-type: y mandatory;
@@ -235,12 +236,12 @@
             }
 
             .anniversaryWheel .wheelTrack {
-                padding: 88px 0;
-                /* 上下各 2 行 × 44：第一项与最后一项也能停在中间 */
+                padding: var(--wheel-pad) 0;
+                /* 上下各垫 2 行：第一项与最后一项也能停在中间 */
             }
 
             .anniversaryWheel .wheelItem {
-                height: 44px;
+                height: var(--wheel-row);
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -259,9 +260,9 @@
                 position: absolute;
                 left: 0;
                 right: 0;
-                top: 88px;
+                top: var(--wheel-pad);
                 /* 与上下各 2 行留白对齐：正好罩住中间一行 */
-                height: 44px;
+                height: var(--wheel-row);
                 border-top: 1px solid var(--ui-border);
                 border-bottom: 1px solid var(--ui-border);
                 background: rgba(0, 0, 0, 0.03);

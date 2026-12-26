@@ -1,7 +1,6 @@
 //2.8 主页面小组件：上 2/3 图片（固定 id 存 media 仓库）+ 下 1/3 纪念日天数
 const HOME_WIDGET_MEDIA_ID = "home-widget-image";//固定 id：同一个位置只留一条，换图就是覆盖
 const HOME_WIDGET_GUIDE_TEXT = "点这里设定纪念日";//未设定纪念日时下 1/3 的引导字
-const ANNIVERSARY_WHEEL_ROW = 44;//一行 44px，与 CSS 的 .anniversaryWheel .wheelItem 高度一致
 const ANNIVERSARY_YEAR_FLOOR = 1900;//年份下限；当前选中年份更早时按它往下让，保证一定能表示
 const ANNIVERSARY_YEAR_AHEAD = 50;//年份上限 = 今年 + 50
 
@@ -128,48 +127,7 @@ async function handleHomeWidgetFile(file){
     renderHomeWidget();
 }
 
-/* ===== 纪念日滚轮：三列各自吸附，scrollTop ÷ 行高四舍五入就是选中项 ===== */
-function markAnniversaryColumn(wheelId, activeIndex){
-    const wheel = document.getElementById(wheelId);
-    if(!wheel){
-        return;
-    }
-    const track = wheel.querySelector(".wheelTrack");
-    if(!track){
-        return;
-    }
-    Array.prototype.forEach.call(track.children, function(row, i){
-        row.classList.toggle("active", i === activeIndex);
-    });
-}
-
-//铺一列：先清空再逐项建，最后滚到选中项（弹窗已展开才能写 scrollTop）
-function fillAnniversaryColumn(wheelId, trackId, texts, activeIndex){
-    const wheel = document.getElementById(wheelId);
-    const track = document.getElementById(trackId);
-    if(!wheel || !track){
-        return;
-    }
-    track.innerHTML = "";
-    texts.forEach(function(text){
-        const row = document.createElement("div");
-        row.className = "wheelItem";
-        row.textContent = text;
-        track.appendChild(row);
-    });
-    void wheel.offsetHeight;//先让布版生效，再写 scrollTop，避免滚不到位
-    wheel.scrollTop = activeIndex * ANNIVERSARY_WHEEL_ROW;//选中项正好落在中间高亮带
-    markAnniversaryColumn(wheelId, activeIndex);
-}
-
-function anniversaryWheelIndex(wheelId, count){
-    const wheel = document.getElementById(wheelId);
-    if(!wheel || count <= 0){
-        return 0;
-    }
-    return Math.min(count - 1, Math.max(0, Math.round(wheel.scrollTop / ANNIVERSARY_WHEEL_ROW)));
-}
-
+/* ===== 纪念日滚轮：三列各自吸附，铺列 / 读下标 / 吸附全部交给 js/ui/wheel.js ===== */
 function buildAnniversaryYearList(focusYear){
     const max = Math.max(new Date().getFullYear() + ANNIVERSARY_YEAR_AHEAD, focusYear);
     const min = Math.min(ANNIVERSARY_YEAR_FLOOR, focusYear);
@@ -180,12 +138,22 @@ function buildAnniversaryYearList(focusYear){
     return list;
 }
 
+//年列停下：换新年份并按新年月重铺日的列（闰年 2 月 29 天靠这一步跟上）
+function onAnniversaryYearSettle(index){
+    const year = anniversaryWheelYears[index];
+    if(year === undefined || year === anniversaryWheelYear){
+        return;
+    }
+    anniversaryWheelYear = year;
+    fillAnniversaryDayWheel();
+}
+
 function fillAnniversaryYearWheel(){
     anniversaryWheelYears = buildAnniversaryYearList(anniversaryWheelYear);
     const index = Math.max(0, anniversaryWheelYears.indexOf(anniversaryWheelYear));
-    fillAnniversaryColumn("anniversaryYearWheel", "anniversaryYearTrack", anniversaryWheelYears.map(function(year){
+    wheelFill("anniversaryYearWheel", "anniversaryYearTrack", anniversaryWheelYears.map(function(year){
         return year + "年";
-    }), index);
+    }), index, onAnniversaryYearSettle);
 }
 
 function fillAnniversaryMonthWheel(){
@@ -193,7 +161,14 @@ function fillAnniversaryMonthWheel(){
     for(let month = 1; month <= 12; month++){
         texts.push(month + "月");
     }
-    fillAnniversaryColumn("anniversaryMonthWheel", "anniversaryMonthTrack", texts, anniversaryWheelMonth - 1);
+    wheelFill("anniversaryMonthWheel", "anniversaryMonthTrack", texts, anniversaryWheelMonth - 1, function(index){
+        const month = index + 1;
+        if(month === anniversaryWheelMonth){
+            return;
+        }
+        anniversaryWheelMonth = month;
+        fillAnniversaryDayWheel();//月份变了，日列长度跟着变
+    });
 }
 
 //日的列按当前年月重建：闰年 2 月是 29 天；选中的日超出就夹到月末
@@ -206,7 +181,9 @@ function fillAnniversaryDayWheel(){
     for(let day = 1; day <= total; day++){
         texts.push(day + "日");
     }
-    fillAnniversaryColumn("anniversaryDayWheel", "anniversaryDayTrack", texts, anniversaryWheelDay - 1);
+    wheelFill("anniversaryDayWheel", "anniversaryDayTrack", texts, anniversaryWheelDay - 1, function(index){
+        anniversaryWheelDay = index + 1;
+    });
 }
 
 function openAnniversaryModal(){
@@ -288,41 +265,16 @@ document.getElementById("anniversaryTextInput").addEventListener("input", functi
     }
 });
 
-//年份列滚动：变了就按新年月重建日的列（闰年 2 月天数跟着变）
-document.getElementById("anniversaryYearWheel").addEventListener("scroll", function(){
-    const index = anniversaryWheelIndex("anniversaryYearWheel", anniversaryWheelYears.length);
-    markAnniversaryColumn("anniversaryYearWheel", index);
-    const year = anniversaryWheelYears[index];
-    if(year === undefined || year === anniversaryWheelYear){
-        return;
-    }
-    anniversaryWheelYear = year;
-    fillAnniversaryDayWheel();
-});
-
-//月份列滚动：同样联动日的列
-document.getElementById("anniversaryMonthWheel").addEventListener("scroll", function(){
-    const index = anniversaryWheelIndex("anniversaryMonthWheel", 12);
-    markAnniversaryColumn("anniversaryMonthWheel", index);
-    const month = index + 1;
-    if(month === anniversaryWheelMonth){
-        return;
-    }
-    anniversaryWheelMonth = month;
-    fillAnniversaryDayWheel();
-});
-
-//日的列滚动：只更新选中值
-document.getElementById("anniversaryDayWheel").addEventListener("scroll", function(){
-    const total = daysInMonth(anniversaryWheelYear, anniversaryWheelMonth);
-    const index = anniversaryWheelIndex("anniversaryDayWheel", total);
-    markAnniversaryColumn("anniversaryDayWheel", index);
-    anniversaryWheelDay = index + 1;
-});
+//三列的滚动监听由 js/ui/wheel.js 在第一次铺列时统一绑定，这里不用再绑
 
 //确认：文本总是保存；日期只有展开过滚轮才覆盖，没展开就保留原来的
 document.getElementById("anniversaryConfirmBtn").addEventListener("click", async function(){
     const text = normalizeAnniversaryText(document.getElementById("anniversaryTextInput").value);
+    if(anniversaryWheelOpened){//按滚轮实际位置再校一次：刚滚完就点确认时吸附回调可能还没跑
+        anniversaryWheelYear = anniversaryWheelYears[wheelIndex("anniversaryYearWheel", anniversaryWheelYears.length)] || anniversaryWheelYear;
+        anniversaryWheelMonth = wheelIndex("anniversaryMonthWheel", 12) + 1;
+        anniversaryWheelDay = wheelIndex("anniversaryDayWheel", daysInMonth(anniversaryWheelYear, anniversaryWheelMonth)) + 1;
+    }
     const date = anniversaryWheelOpened
         ? anniversaryWheelYear + "-" + String(anniversaryWheelMonth).padStart(2, "0") + "-" + String(anniversaryWheelDay).padStart(2, "0")
         : appSettings.anniversaryDate;

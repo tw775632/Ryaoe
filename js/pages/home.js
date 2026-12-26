@@ -4,6 +4,7 @@ const HOME_APPS = [//2.53-A 主页面：手机桌面式排布
     {name:"信箱", page:"mailboxPage", icon:"mail"},//2.57.1 信箱入口
     {name:"时光碎片", page:"fragmentsPage", icon:"gift"},//时光碎片入口
     {name:"交流", page:"exchangePage", icon:"user-round-star"},//3.1 交流：进交流骨架页
+    {name:"提醒", page:"reminderPage", icon:"bell"},//4.2 提醒：提醒事项 / 系统通知
 ];
 //2.8 软件区固定两行、每行 4 个：一页 8 格，超出才翻到下一页
 const HOME_COLUMNS = 4;

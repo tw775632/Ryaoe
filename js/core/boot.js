@@ -92,6 +92,9 @@ await loadBackgroundUrls();//2.63 背景图同样按 media 固定 id 取；取�
 renderBackgrounds();//2.63 把背景铺到两层背景上（没有图就什么都不铺）
 await loadHomeWidgetImage();//2.8 小组件图片同样按 media 固定 id 取；轻量恢复后没有 media，回落浅灰占位
 renderHomeWidget();//2.8 小组件：图片 + 纪念日天数（设置已在上面读过）
+//4.2 提醒：读提醒事项与系统通知开关，随后启动到点调度（本步只做到点判定，推送留到第二步）
+await loadRemindersOnce();
+startReminderScheduler();
 renderMessages();
 restoreQuestionResultsOnBoot();//2.75 提问卡片：过期的补算，没到点的接着等（基准是提问时间）
 handleNotificationLaunchParam();//2.6 从通知新开窗口进来时直接切到聊天页

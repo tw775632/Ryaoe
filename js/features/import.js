@@ -44,6 +44,7 @@ document.getElementById("importFile").addEventListener("change", async function 
             pats: { imported: false, count: 0, groups: 0 },//2.9 拍一拍
             readings: { imported: false, count: 0 },//3.1 交流记录
             emotionCards: { imported: false, count: 0 },//4.0 情绪字卡
+            reminders: { imported: false, items: 0, switches: 0, copies: 0 },//4.2 提醒事项 + 系统通知开关 / 文案
             settings: false,
         };
 
@@ -313,6 +314,22 @@ if(Array.isArray(data.fragments) && data.fragments.length > 0){
                 importSummary.emotionCards.count = emotionAdded;
             }
         }
+        //4.2 提醒：提醒事项按 id 去重合并，系统通知开关只覆盖文件里出现的键
+        if (data.reminders !== undefined) {
+            await loadRemindersOnce();//启动时已读过，这里只兜底
+            const reminderMerged = await mergeReminderBackup(data.reminders);
+            if (reminderMerged.items > 0 || reminderMerged.switches > 0 || reminderMerged.copies > 0) {
+                importSummary.reminders.imported = true;
+                importSummary.reminders.items = reminderMerged.items;
+                importSummary.reminders.switches = reminderMerged.switches;
+                importSummary.reminders.copies = reminderMerged.copies;
+                const reminderPage = document.getElementById("reminderPage");
+                if (reminderPage && reminderPage.classList.contains("active")) {
+                    renderReminderItems();
+                    renderReminderSystem();
+                }
+            }
+        }
         //2.574 导入后同样走一次头像迁移：旧备份里头像只在 images 里，复制进 media 才能按 id 取
         //迁移只复制不删原数据，不导备份；这些文件里没有 media 时头像会回退 images
         await migrateAvatars();
@@ -546,6 +563,13 @@ function renderImportAllStat(summary) {
     if (summary.emotionCards && summary.emotionCards.imported) {//4.0 情绪字卡
         const line = document.createElement("p");
         line.textContent = "情绪字卡：导入 " + summary.emotionCards.count + " 张";
+        box.appendChild(line);
+    }
+
+    if (summary.reminders && summary.reminders.imported) {//4.2 提醒事项与系统通知开关 / 文案
+        const line = document.createElement("p");
+        line.textContent = "提醒事项：导入 " + summary.reminders.items + " 条，系统通知开关更新 "
+            + summary.reminders.switches + " 项，文案新增 " + summary.reminders.copies + " 条";
         box.appendChild(line);
     }
 

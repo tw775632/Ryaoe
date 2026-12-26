@@ -135,6 +135,22 @@ const ICONS = {
     <path d="M2 8v1a2 2 0 0 0 2 2h1"/>
     </svg>
 `,
+"calendar":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M8 2v4"/>
+    <path d="M16 2v4"/>
+    <rect width="18" height="18" x="3" y="4" rx="2"/>
+    <path d="M3 10h18"/>
+    </svg>
+`,
 "calendar-heart":`
     <svg xmlns="http://www.w3.org/2000/svg" 
     width="1em" 
@@ -234,7 +250,20 @@ stroke-linejoin="round" >
     <path d="M9 13v4"/>
     </svg>
 `,
-        //X
+"bell":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M10.268 21a2 2 0 0 0 3.464 0"/>
+    <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>
+    </svg>
+`,
 "X": `
     <svg xmlns="http://www.w3.org/2000/svg" 
     width="1em" 

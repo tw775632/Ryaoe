@@ -114,3 +114,11 @@ let emojiList = [];
 //3.1 交流记录：放 readings 仓库，形如 {id, kind:"forge"|"cards", title, items:[{question, result}], time}
 let readingsData = [];
 let readingsLoaded = false;//是否已经从库里读过（与信件 / 碎片同一套懒加载标记）
+//4.2 提醒：reminders 仓库两个键——"all" 存提醒事项，"switches" 存系统通知开关
+//提醒项 {id, text, date:"YYYY-MM-DD", time:"HH:MM", repeat:"none"|"daily"|"weekly", createdAt, firedAt, lastFiredAt}
+let remindersData = [];
+let remindersLoaded = false;//是否已经从库里读过
+//系统通知开关：寄信 / 来信 / 留言 / 来电；true = 开
+let reminderSwitches = {letterSent:true, letterReceived:true, message:true, call:true};
+//系统通知文案：条目 key → [{id, text}]；text 里的换行原样保留（用户用换行 / 缩进表达层级）
+let reminderCopies = {};

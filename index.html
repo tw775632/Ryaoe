@@ -246,6 +246,24 @@
                 <div id="recordDetailBody"></div>
             </div>
 
+            <div id="reminderPage" class="page"><!--4.2 提醒：返回 + 两个页签（提醒事项 / 系统通知）-->
+                <div id="reminderHeader">
+                    <button id="reminderBackBtn" class="iconOnlyBtn" type="button" aria-label="返回主页面"><span
+                            class="btnIcon" data-icon="arrow-left"></span></button>
+                    <div id="reminderTabs">
+                        <button class="reminderTab active" type="button" data-tab="items">提醒事项</button><!--默认页签-->
+                        <button class="reminderTab" type="button" data-tab="system">系统通知</button>
+                    </div>
+                    <span aria-hidden="true"></span><!--右侧占位：页签在整栏居中-->
+                </div>
+                <div id="reminderItemsView" class="reminderView active"><!--提醒事项：一条提醒一张折卡-->
+                    <div id="reminderList"></div><!--由 renderReminderItems 生成-->
+                </div>
+                <div id="reminderSystemView" class="reminderView"><!--系统通知：内置绑定项 + 预留置灰项-->
+                    <div id="reminderSystemList"></div><!--由 renderReminderSystem 生成-->
+                </div>
+            </div>
+
             <div id="forgeSaveModal" class="modalMask"><!--3.1 保存记录确认：确认 / 取消 / 不保存-->
                 <div class="dlg dlg--b dlg--narrow">
                     <div class="dlg-head">
@@ -980,14 +998,14 @@
                 <p class="modalHint">免打扰期间不主动来电；窗口结束后顺延 1–10 分钟再触发。开始和结束相同表示不启用。</p>
                 <div class="dndWheels">
                     <div class="dndWheelCol">
-                        <div id="dndStartWheel" class="wheel dndWheel">
+                        <div id="dndStartWheel" class="dndWheel">
                             <div class="wheelBand"></div>
                             <div id="dndStartTrack" class="wheelTrack"></div>
                         </div>
                         <div class="dndWheelLabel">开始</div>
                     </div>
                     <div class="dndWheelCol">
-                        <div id="dndEndWheel" class="wheel dndWheel">
+                        <div id="dndEndWheel" class="dndWheel">
                             <div class="wheelBand"></div>
                             <div id="dndEndTrack" class="wheelTrack"></div>
                         </div>
@@ -1010,7 +1028,7 @@
             </div>
             <div class="dlg-body">
                 <p class="modalHint">选一个整点：过了这个点再进「寄出的信」，会自动打开信纸</p>
-                <div id="letterReminderWheel" class="wheel"><!--滚轮容器：高 5 行，上下各留 2 行，首尾也能停到中间-->
+                <div id="letterReminderWheel"><!--滚轮容器：高 5 行，上下各留 2 行，首尾也能停到中间-->
                     <div class="wheelBand"></div><!--中间高亮带：固定不动，只做视觉，不吃点击-->
                     <div id="letterReminderTrack" class="wheelTrack"></div><!--24 项由 JS 填充-->
                 </div>
@@ -1018,6 +1036,73 @@
             <div class="dlg-foot btn-row">
                 <button id="letterReminderCancelBtn" class="btn-text" type="button">取消</button><!--取消：不改动-->
                 <button id="letterReminderSaveBtn" class="btn-text" type="button">确定</button><!--确定：写入设置并刷新设置行-->
+            </div>
+        </div>
+    </div>
+
+    <!-- 4.2 提醒：日期（年/月/日）与时间（时/分，分钟每 5 分钟一格）共用一套滚轮骨架 -->
+    <div id="reminderPickerModal" class="modalMask">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">选择日期与时间</div>
+            </div>
+            <div class="dlg-body">
+                <div class="reminderPickBtns">
+                    <button id="reminderPickDateBtn" class="btn-text is-on" type="button">选日期</button>
+                    <button id="reminderPickTimeBtn" class="btn-text" type="button">选时间</button>
+                </div>
+                <div id="reminderDateWheels" class="reminderWheels active"><!--年 / 月 / 日 三列-->
+                    <div class="anniversaryWheelWrap">
+                        <div id="reminderYearWheel" class="anniversaryWheel">
+                            <div id="reminderYearTrack" class="wheelTrack"></div>
+                        </div>
+                        <div class="wheelBand"></div>
+                    </div>
+                    <div class="anniversaryWheelWrap">
+                        <div id="reminderMonthWheel" class="anniversaryWheel">
+                            <div id="reminderMonthTrack" class="wheelTrack"></div>
+                        </div>
+                        <div class="wheelBand"></div>
+                    </div>
+                    <div class="anniversaryWheelWrap">
+                        <div id="reminderDayWheel" class="anniversaryWheel">
+                            <div id="reminderDayTrack" class="wheelTrack"></div>
+                        </div>
+                        <div class="wheelBand"></div>
+                    </div>
+                </div>
+                <div id="reminderTimeWheels" class="reminderWheels"><!--时 / 分 两列-->
+                    <div class="anniversaryWheelWrap">
+                        <div id="reminderHourWheel" class="anniversaryWheel">
+                            <div id="reminderHourTrack" class="wheelTrack"></div>
+                        </div>
+                        <div class="wheelBand"></div>
+                    </div>
+                    <div class="anniversaryWheelWrap">
+                        <div id="reminderMinuteWheel" class="anniversaryWheel">
+                            <div id="reminderMinuteTrack" class="wheelTrack"></div>
+                        </div>
+                        <div class="wheelBand"></div>
+                    </div>
+                </div>
+                <p id="reminderPickSummary" class="modalHint"></p>
+            </div>
+            <div class="dlg-foot btn-row">
+                <button id="reminderPickCancelBtn" class="btn-text" type="button">取消</button><!--取消：不改动-->
+                <button id="reminderPickConfirmBtn" class="btn-text" type="button">确认</button><!--确认：回写到添加表单-->
+            </div>
+        </div>
+    </div>
+
+    <!-- 4.2 提醒：删除前的二次确认 -->
+    <div id="reminderDeleteModal" class="modalMask">
+        <div class="dlg dlg--b dlg--narrow">
+            <div class="dlg-head">
+                <div class="dlg-title">要删除这条提醒吗？</div>
+            </div>
+            <div class="dlg-foot btn-row">
+                <button id="reminderDeleteCancelBtn" class="btn-text" type="button">取消</button><!--取消：不改动-->
+                <button id="reminderDeleteConfirmBtn" class="btn-text btn--danger" type="button">删除</button>
             </div>
         </div>
     </div>
@@ -1164,6 +1249,8 @@
     <!-- 图标库与图标运行时 -->
     <script src="js/data/icons.js"></script> <!--图标常量表 ICONS[name]-->
     <script src="js/ui/icons-runtime.js"></script> <!--hydrateIcons / checkIcons-->
+    <!-- 3.32 通用滚轮骨架：纪念日 / 提醒寄信 / 免打扰共用，行高与容器高只在 js/ui/wheel.js 定义 -->
+    <script src="js/ui/wheel.js"></script>
     <!-- 数据库、塔罗牌库、设置 -->
     <script src="js/core/db.js"></script>
     <script src="js/data/tarot.js"></script> <!--塔罗牌库-->
@@ -1195,6 +1282,10 @@
     <script src="js/features/forge.js"></script>
     <!-- 3.1 卡牌传讯（骨架） -->
     <script src="js/features/cards-reading.js"></script>
+    <!-- 4.2 提醒：数据层（reminders 仓库 / 到点判定 / 调度接口） -->
+    <script src="js/features/reminder-manager.js"></script>
+    <!-- 4.2 提醒：页面 / 页签 / 折卡 / 添加与日期时间滚轮 -->
+    <script src="js/pages/reminders.js"></script>
     <!-- 设置页：表单 / 步进器 / 三标签 / 提醒寄信滚轮 -->
     <script src="js/pages/settings-page.js"></script>
     <!-- 聊天：渲染 / 注释 / 回复 / 输入与引用 / 图片 -->
