@@ -7,6 +7,7 @@
      POST   /schedule       -> 登记 / 更新一条云端调度（key = job:<id>）
      DELETE /schedule?id=   -> 删除一条调度
      GET    /schedule       -> 读回登记（?id= 单条，不带就列全部）；地址栏可直接打开，默认只给元信息
+     GET    /schedule?log=1 -> 读推送日志（最近 30 条推送 + 最近 12 次 cron 心跳），排错用
    所有响应带 CORS，来源限定 ALLOWED_ORIGINS（默认用户的 GitHub Pages 域名）；
    写操作校验来源：Origin 在白名单里，或带对 x-test-key；读回要完整内容（含标题正文）同样要带 key。 */
 
@@ -267,6 +268,43 @@ async function listKeys(env, prefix) {
     return names;
 }
 
+// 读一份日志：坏了 / 没写过都当空数组，读日志不能反过来把主流程搞挂
+async function readLogList(env, key) {
+    const raw = await env.PUSH_KV.get(key);
+    if (!raw) {
+        return [];
+    }
+    try {
+        const list = JSON.parse(raw);
+        return Array.isArray(list) ? list : [];
+    } catch (error) {
+        return [];
+    }
+}
+
+// 追加一条日志：新的排前面，超过上限丢最旧的；写失败只打 console，不影响推送结果
+async function appendLog(env, key, entry, max) {
+    try {
+        const list = await readLogList(env, key);
+        list.unshift(entry);
+        await env.PUSH_KV.put(key, JSON.stringify(list.slice(0, max)));
+    } catch (error) {
+        console.error("[log] 写日志失败 " + String(error && error.message || error));
+    }
+}
+
+// 状态码摘要：按出现顺序去重拼成 "201" / "410" / "201,404"（0 表示连加密 / 签名 / 网络都没过）
+function statusTextOf(statuses) {
+    const seen = [];
+    for (const status of statuses) {
+        const text = String(status);
+        if (seen.indexOf(text) === -1) {
+            seen.push(text);
+        }
+    }
+    return seen.join(",");
+}
+
 async function handleTest(request, env, cors) {
     const key = request.headers.get("x-test-key") || "";
     if (!env.TEST_PUSH_KEY || key !== env.TEST_PUSH_KEY) {
@@ -280,6 +318,8 @@ async function handleTest(request, env, cors) {
     const names = await listKeys(env, SUB_PREFIX);
     const hashes = names.map((name) => name.slice(SUB_PREFIX.length));
     const results = [];
+    const statuses = [];
+    const errors = [];
     let sent = 0;
     let failed = 0;
     for (const hash of hashes) {
@@ -289,10 +329,14 @@ async function handleTest(request, env, cors) {
         }
         const record = JSON.parse(raw);
         const outcome = await sendPush(record, text, env);
+        statuses.push(outcome.status);
         if (outcome.ok) {
             sent++;
         } else {
             failed++;
+            if (outcome.error) {
+                errors.push(String(outcome.error).slice(0, 160));
+            }
             //404 / 410 表示订阅已失效，直接清掉，别让 KV 里一直堆死订阅
             if (outcome.status === 404 || outcome.status === 410) {
                 await env.PUSH_KV.delete(SUB_PREFIX + hash);
@@ -300,6 +344,18 @@ async function handleTest(request, env, cors) {
         }
         results.push({ hash: hash, ok: outcome.ok, status: outcome.status, error: outcome.error });
     }
+    //测试推送也记一笔：手动测「底座通不通」时，日志里能看到条数与状态码
+    await appendLog(env, LOG_KEY, {
+        at: new Date().toISOString(),
+        kind: "test",
+        id: "",
+        type: "test",
+        ok: sent > 0,
+        status: statusTextOf(statuses),
+        subs: hashes.length,
+        reason: hashes.length === 0 ? "no-subscriber" : (sent > 0 ? "" : "all-failed"),
+        error: errors.join(" | ").slice(0, 300),
+    }, LOG_MAX);
     return jsonResponse({ ok: true, total: hashes.length, sent: sent, failed: failed, results: results }, 200, cors);
 }
 
@@ -313,6 +369,16 @@ const JOB_REPEAT_STEPS = { none: 0, daily: 86400000, weekly: 604800000 };
 const JOB_MAX_ATTEMPTS = 5;//连续推不出去最多试这么多次，避免死条目每 5 分钟白跑
 const JOB_ID_PATTERN = /^[A-Za-z0-9_.:-]{1,100}$/;
 const JOB_TYPE_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,39}$/;
+
+/* ---------- 推送日志（可回看） ----------
+   固定键两个，与 sub: / job: 分开存，不参与 list：
+     log:recent  最近 30 条「一次推送」记录（含 /test），新记录在前
+     log:cron    最近 12 次 cron 心跳（每次定时触发写一条）
+   目的：一次性条目推完就删，「到底推没推」事后不能靠 /schedule 判断，只能靠这份日志。 */
+const LOG_KEY = "log:recent";
+const LOG_MAX = 30;
+const CRON_LOG_KEY = "log:cron";
+const CRON_LOG_MAX = 12;
 
 // 登记入参校验与规整：不合格返回 { error }，合格返回 { job }
 function normalizeJobInput(raw) {
@@ -436,6 +502,27 @@ async function handleScheduleRead(request, env, cors, url) {
     const shape = function (job) {
         return full ? job : publicJobView(job);
     };
+    //?log=1：读推送日志。两档鉴权同这里 —— 地址栏直开只给「时间 / id / 状态码 / 成败 / 订阅数」，
+    //带 key 或白名单来源才多给 error（推送服务返回的自由文本）
+    if (url.searchParams.get("log") === "1") {
+        const shapeLog = function (entry) {
+            if (full) {
+                return entry;
+            }
+            const copy = Object.assign({}, entry);
+            delete copy.error;
+            return copy;
+        };
+        const pushes = await readLogList(env, LOG_KEY);
+        const beats = await readLogList(env, CRON_LOG_KEY);
+        return jsonResponse({
+            ok: true,
+            full: full,
+            pushTotal: pushes.length,
+            push: pushes.map(shapeLog),
+            cron: beats.map(shapeLog),
+        }, 200, cors);
+    }
     const id = String(url.searchParams.get("id") || "").trim();
     if (id) {
         const raw = await env.PUSH_KV.get(JOB_PREFIX + id);
@@ -486,11 +573,13 @@ async function finalizeJob(job, env, now) {
 }
 
 // 到点待推的推送体：标题正文原样取自登记，Worker 不拼业务文案
+// tag 每次触发都唯一（job:<id>:<该次到点毫秒>）：iOS 对同 tag 的通知是静默替换、renotify 不生效，
+// 固定 tag 会让同一条重复提醒（或反复测同一条）第二次起不再响铃
 function jobPushPayload(job) {
     return JSON.stringify({
         title: job.title || "Ryaoe",
         body: job.body || "",
-        tag: JOB_PREFIX + job.id,//同一条提醒再响一次时顶掉上一条
+        tag: JOB_PREFIX + job.id + ":" + job.dueAt,
         url: "./",
         type: job.type || "",
     });
@@ -538,15 +627,21 @@ async function runDueJobs(env, nowTs) {
         job.id = String(job.id || key.slice(JOB_PREFIX.length));
         summary.due++;
         const payload = jobPushPayload(job);
+        const statuses = [];
+        const errors = [];
         let sent = 0;
         let failed = 0;
         for (const sub of subscriptions) {
             const outcome = await sendPush(sub.record, payload, env);
+            statuses.push(outcome.status);
             if (outcome.ok) {
                 sent++;
                 continue;
             }
             failed++;
+            if (outcome.error) {
+                errors.push(String(outcome.error).slice(0, 160));
+            }
             if (outcome.status === 404 || outcome.status === 410) {
                 await env.PUSH_KV.delete(sub.key);//订阅已失效，清掉
             } else {
@@ -555,6 +650,18 @@ async function runDueJobs(env, nowTs) {
         }
         summary.sent += sent;
         summary.failed += failed;
+        //先记账再收尾：一次性条目收尾后 job: 键就没了，这份日志是事后唯一能回看的证据
+        await appendLog(env, LOG_KEY, {
+            at: new Date(now).toISOString(),
+            kind: "push",
+            id: job.id,
+            type: job.type || "",
+            ok: sent > 0,
+            status: statusTextOf(statuses),
+            subs: subscriptions.length,
+            reason: subscriptions.length === 0 ? "no-subscriber" : (sent > 0 ? "" : "all-failed"),
+            error: errors.join(" | ").slice(0, 300),
+        }, LOG_MAX);
         if (subscriptions.length === 0) {
             //一条订阅都没有：留着也永远不会有人收到，按已到点收尾（前端打开时会自己算下一次）
             summary.noSubscriber++;
@@ -620,10 +727,18 @@ export default {
     },
 
     // 定时触发器：每 5 分钟一次，跑登记里的到期条目（发推 + 收尾）
+    // 每次触发都写一条心跳到 log:cron：这是「cron 到底有没有在跑」唯一能自证的地方
     async scheduled(event, env, ctx) {
+        const beatAt = new Date().toISOString();
         const task = runDueJobs(env).then(function (summary) {
             console.log("[cron] " + new Date().toISOString() + " cron=" + (event && event.cron) + " " + JSON.stringify(summary));
-            return summary;
+            return appendLog(env, CRON_LOG_KEY, Object.assign({
+                at: beatAt,
+                kind: "cron",
+                cron: (event && event.cron) || "",
+            }, summary || {}), CRON_LOG_MAX).then(function () {
+                return summary;
+            });
         }).catch(function (error) {
             console.error("[cron] 定时任务失败：" + String(error && error.stack || error));
             return null;
