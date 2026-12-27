@@ -245,8 +245,20 @@ document.getElementById("notificationRow").addEventListener("click", async funct
     renderNotificationRow();//授权成功或又被拒，都立刻更新状态文字
 });
 
-//用户点了通知：不在聊天页就切过去并滚到最新一条；已经在聊天页就只滚到底
-function handleNotificationClick(){
+//用户点了通知：来电通知先兑现来电；其余不在聊天页就切过去并滚到最新一条；已经在聊天页就只滚到底
+function handleNotificationClick(url){
+    if(String(url || "").indexOf("incomingCall=1") !== -1){
+        const chatPage = document.getElementById("chatPage");
+        if(!chatPage.classList.contains("active")){
+            pendingJumpDate = null;
+            showPage("chatPage");
+        }
+        //4.4 计划里的来电已到点：打开 App 就直接接上真实来电界面
+        if(typeof reconcilePendingIncomingCall === "function"){
+            reconcilePendingIncomingCall();
+        }
+        return;
+    }
     const chatPage = document.getElementById("chatPage");
     if(!chatPage.classList.contains("active")){
         pendingJumpDate = null;//别让日历跳转标记把「贴底」拦掉
@@ -262,14 +274,17 @@ if("serviceWorker" in navigator){
     navigator.serviceWorker.addEventListener("message", function(event){
         const data = (event && event.data) || {};
         if(data.type === "notification-click"){
-            handleNotificationClick();
+            handleNotificationClick(data.url);
         }
     });
 }
 
-//SW 没找到已打开的页面、新开窗口时的兜底：地址带 fromNotification=1 就直接进聊天页
+//SW 没找到已打开的页面、新开窗口时的兜底：地址带 fromNotification=1 / incomingCall=1 就直接进聊天页
 function handleNotificationLaunchParam(){
-    if((window.location.search || "").indexOf("fromNotification=1") === -1){
+    const search = window.location.search || "";
+    const fromNotice = search.indexOf("fromNotification=1") !== -1;
+    const fromCall = search.indexOf("incomingCall=1") !== -1;
+    if(!fromNotice && !fromCall){
         return;
     }
     try{
@@ -278,4 +293,7 @@ function handleNotificationLaunchParam(){
         //改不了地址也不影响功能
     }
     showPage("chatPage");
+    if(fromCall && typeof reconcilePendingIncomingCall === "function"){
+        reconcilePendingIncomingCall();//4.4 点来电通知冷启动：把已到点的那条兑现成来电界面
+    }
 }

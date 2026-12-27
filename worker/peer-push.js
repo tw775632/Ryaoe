@@ -575,12 +575,15 @@ async function finalizeJob(job, env, now) {
 // 到点待推的推送体：标题正文原样取自登记，Worker 不拼业务文案
 // tag 每次触发都唯一（job:<id>:<该次到点毫秒>）：iOS 对同 tag 的通知是静默替换、renotify 不生效，
 // 固定 tag 会让同一条重复提醒（或反复测同一条）第二次起不再响铃
+// 4.4 url 允许登记方在 extra.url 里自带（来电通知用它带 ?incomingCall=1），Worker 只透传不解析
 function jobPushPayload(job) {
+    const extra = job.extra && typeof job.extra === "object" ? job.extra : {};
+    const url = typeof extra.url === "string" && extra.url !== "" ? extra.url.slice(0, 300) : "./";
     return JSON.stringify({
         title: job.title || "Ryaoe",
         body: job.body || "",
         tag: JOB_PREFIX + job.id + ":" + job.dueAt,
-        url: "./",
+        url: url,
         type: job.type || "",
     });
 }

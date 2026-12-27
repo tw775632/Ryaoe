@@ -12,6 +12,7 @@ const CALL_RING_MAX_MS = 45000;
 const CALL_DRAG_THRESHOLD = 4;//移动超过这个距离才算拖动，否则当点击
 
 let callPhase = "";//"" 没通话；"calling" 呼出中；"active" 已接通
+let callOrigin = "";//这通电话的来源："incoming" 来电 / "outgoing" 用户呼出；只决定结束时要不要进 90 分钟冷却
 let callRingTimer = null;//呼出结局定时器
 let callTickTimer = null;//计时文本刷新定时器
 let callConnectedAt = 0;//接听那一刻的时间戳；计时全按它算，不靠累加
@@ -144,6 +145,7 @@ function startCalling(){
     if(incomingCallActive){
         return;//来电正响着就不重复拨号（正常情况下被来电层挡住，这里只做兜底）
     }
+    callOrigin = "outgoing";//用户主动拨出：结束时不进来电冷却
     closeCallStartModal();
     renderCallIdentity();
     callPhase = "calling";
@@ -182,6 +184,7 @@ function resolveCallOutcome(kind){
     }
     const name = callPeerName();
     callPhase = "";
+    callOrigin = "";//呼出没接通：这不算「一次来电」
     closeCallDialog();
     hideCallBall();
     if(kind === "decline"){
@@ -222,6 +225,11 @@ function hangupCall(byPeer){
     hideCallBall();
     const duration = formatCallDuration(elapsed);
     pushCallToast(byPeer ? (callPeerName() + " 挂断了通话，时长 " + duration) : ("通话结束，时长 " + duration));
+    //4.4 来电结束（接起后挂断）：记一次共享冷却，并清掉 90 分钟内还没到点的云端计划
+    if(callOrigin === "incoming" && typeof callPushMarkCallEnded === "function"){
+        callPushMarkCallEnded();
+    }
+    callOrigin = "";
 }
 
 /* ===== 接通后 peer 主动挂断：按墙钟判定 =====
@@ -290,10 +298,13 @@ function isPeerCallBusy(){
 }
 
 //开始响铃：返回 true 表示真的响起来了（忙的时候返回 false）
-function startIncomingCall(){
+//options.source：计划来电传 "planned"（云端推送已经响过通知，这里不再重复发）；随机来电不传
+function startIncomingCall(options){
     if(isPeerCallBusy()){
         return false;
     }
+    const source = options && options.source ? options.source : "random";
+    callOrigin = "incoming";
     incomingCallActive = true;
     renderCallIdentity();
     const name = callPeerName();
@@ -303,8 +314,15 @@ function startIncomingCall(){
     document.getElementById("incomingCallDots").classList.add("show");//灰字后面三个点
     applyAvatarImage(document.getElementById("incomingCallAvatar"), "peer");
     document.getElementById("incomingCallModal").classList.add("show");
+    //4.4 随机来电与计划来电共用「上一次来电时刻」，冷却从这里开始算
+    if(typeof callPushMarkCallStarted === "function"){
+        callPushMarkCallStarted();
+    }
     //只有页面在后台才真的发系统通知（postNotification 内部会判断 visibilityState）
-    postNotification("incomingCall", "incoming-call-" + Date.now());
+    //计划来电已经由云端 cron 推过一条，前台再发会重复
+    if(source !== "planned"){
+        postNotification("incomingCall", "incoming-call-" + Date.now());
+    }
     clearTimeout(incomingCallTimer);
     incomingCallTimer = setTimeout(function(){
         incomingCallTimer = null;
@@ -327,6 +345,7 @@ function acceptIncomingCall(){
         return;
     }
     stopIncomingCall();
+    callOrigin = "incoming";//接的是来电：挂断时进 90 分钟冷却
     callPhase = "active";
     callConnectedAt = Date.now();//计时从接听这一刻起算
     const dialog = document.getElementById("callDialog");
@@ -346,6 +365,11 @@ function declineIncomingCall(timedOut){
     }
     stopIncomingCall();
     pushCallToast("未接通 " + callPeerName() + " 打来的电话");//落库，刷新后仍在
+    //4.4 这通来电结束（手动挂断 / 45 秒超时）：记冷却，并清掉 90 分钟内还没到点的云端计划
+    callOrigin = "";
+    if(typeof callPushMarkCallEnded === "function"){
+        callPushMarkCallEnded();
+    }
 }
 
 /* ===== 提示胶囊：写进 messagesData，刷新后还在 ===== */

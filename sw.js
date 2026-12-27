@@ -69,7 +69,8 @@ self.addEventListener("notificationclick", function(event){
             const client = windows[i];
             if("focus" in client){
                 await client.focus();//先切回前台
-                client.postMessage({ type: NOTIFICATION_CLICK });//再让页面自己切到聊天页
+                //4.4 把点开时用的地址一起交给页面：来电通知要靠它接上来电界面
+                client.postMessage({ type: NOTIFICATION_CLICK, url: target });
                 return;
             }
         }

@@ -95,6 +95,10 @@ renderHomeWidget();//2.8 小组件：图片 + 纪念日天数（设置已在上�
 //4.2 提醒：读提醒事项与系统通知开关，随后启动到点调度（本步只做到点判定，推送留到第二步）
 await loadRemindersOnce();
 startReminderScheduler();
+//4.4 来电走云端计划：排今天起 3 天的槽位、登记云端，并把已到点的兑现（冷启动 / 点通知进来）
+if(typeof startCallPushScheduler === "function"){
+    startCallPushScheduler();
+}
 //4.3 信件三条系统通知：按「系统通知」开关把未来该发的补登记到云端（已过点的不补推）
 if(typeof syncLetterNoticePush === "function"){
     syncLetterNoticePush().catch(function(error){

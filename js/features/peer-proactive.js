@@ -26,7 +26,11 @@ const PEER_ACTIVE_BEHAVIORS = {
         //2.9 检查不弹任何东西；命中后只有 25% 真的拨，等效 1–4 小时一次
         runRate: 0.25,
         isBusy: function(){
-            return typeof isPeerCallBusy === "function" && isPeerCallBusy();//通话中 / 呼叫中 / 来电弹窗开着
+            if(typeof isPeerCallBusy === "function" && isPeerCallBusy()){
+                return true;//通话中 / 呼叫中 / 来电弹窗开着
+            }
+            //4.4 与云端计划共用开关和 90 分钟冷却：关掉「来电提醒」或刚响过，就不再随机拨
+            return typeof callPushCanRing === "function" && !callPushCanRing();
         },
         run: function(){
             return typeof startIncomingCall === "function" ? startIncomingCall() : false;

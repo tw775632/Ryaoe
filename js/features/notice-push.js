@@ -305,6 +305,13 @@ function noticePushSyncKind(kind){
     });
 }
 async function noticePushSyncKindNow(kind){
+    //4.4 「系统通知 · 来电」的排期与注销在 call-push.js：开关切换 / 文案保存都从这里转过去
+    if(kind === "call"){
+        if(typeof callPushSync === "function"){
+            await callPushSync();
+        }
+        return;
+    }
     if(NOTICE_PUSH_KINDS.indexOf(kind) === -1){
         return;
     }
