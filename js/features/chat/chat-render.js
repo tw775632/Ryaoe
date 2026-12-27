@@ -537,6 +537,11 @@ function renderMessages() {
     if(typeof refreshFragmentDetailIfOpen === "function"){
         refreshFragmentDetailIfOpen();//2.70 详情页开着时，注释 / 回复变化跟着刷新
     }
+    //3.37 有一些消息路径走整页重绘（碎片 / 选择题 / 通话胶囊）：这里补一次防抖快照同步，
+    //保证「用户回复撤检查」「peer 新消息重排」在所有这些路径上也能及时生效
+    if(typeof inspectionPushOnSnapshot === "function"){
+        inspectionPushOnSnapshot();
+    }
 }
 
 //2.9 从当前 DOM 里读「上一条」的状态：找最后一条带状态的节点（通话胶囊不带状态，往前跳）
@@ -566,6 +571,11 @@ function appendMessage(msg){
         chatRenderCount += 1;//窗口跟着长一条，保持与 DOM 一致（下次重绘仍落在最新的一段）
     }
     hydrateIcons(built.el);//只补新节点里的图标
+    //3.37 查岗 B 路：user 一开口就撤掉还没到点的检查 / 思念任务；peer 说完按新锚点重排
+    //push.js 内部对 peer 消息做了防抖，一批回复只在最后一条落地后同步一次
+    if(typeof inspectionPushOnMessage === "function"){
+        inspectionPushOnMessage(msg);
+    }
     //3.4 滚动与入场动画分帧：本帧只做「插节点 + 贴底」的强制重排，动画放到下一帧再起
     const enterClass = msg.who === "user" ? "msgEnterUser" : "msgEnterPeer";
     const reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);

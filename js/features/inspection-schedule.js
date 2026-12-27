@@ -1,5 +1,6 @@
-// ===== 3.36 查岗第二轮：本地排期 / 抽卡 / 弹窗 / 聊天留痕 =====
-// 本轮只做「App 开着时的本地排期与判定」，云端推送留到第三轮。
+// ===== 3.37 查岗第三轮：本地排期 + B 路云端任务 =====
+// 3.36 的本地排期保留为「App 开着时的直接弹」；3.37 起检查 / 思念改成任务台账：
+// 同一批任务既登记到 /schedule（App 关着由 Worker 推送），也在本地到点直接兑现。
 // 三类弹窗：报备 / 检查 / 思念的呼唤（情话、催回复）；同一时间只弹一个，按队列排队。
 // 抽卡：地点卡里抽 1 个地点 + 该卡 1 条行为，再配 1 张情绪字卡当心情。
 // 聊天留痕：peer 左、user 右的普通气泡，复用 appendMessage；
@@ -19,22 +20,27 @@ const INSPECTION_CHECK_RATE = 0.5;
 const INSPECTION_CALL_DELAY_MS = 10 * 60 * 1000;
 // 催回复按钮：长按 1 秒才生效
 const INSPECTION_HOLD_MS = 1000;
-// 定时器：20 秒看一次；报备 / 检查都按「到点 + 宽限」判定
+// 定时器：20 秒看一次；报备 / 检查 / 思念都按「到点 + 宽限」判定
 const INSPECTION_TICK_MS = 20 * 1000;
 const INSPECTION_REPORT_GRACE_MS = 10 * 60 * 1000;
 const INSPECTION_CHECK_GRACE_MS = 5 * 60 * 1000;
 const INSPECTION_CALL_GRACE_MS = 5 * 60 * 1000;
-// 本机记录：报备今天哪几格已经用过；思念的呼唤还没到点的时刻
+// 本机记录：报备今天哪几格已经用过；任务兑现台账（同一条只弹一次）
 const INSPECTION_REPORT_FIRED_KEY = "inspectionReportFired";
-const INSPECTION_PENDING_CALL_KEY = "inspectionPendingCalls";
+const INSPECTION_TASK_CONSUMED_KEY = "inspectionTaskConsumed";
+const INSPECTION_TASK_CONSUMED_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+// 「系统通知」三条开关的 key：与 reminders.js 的条目、reminder-manager.js 的 switches 一一对应
+const INSPECTION_ITEM_KEYS = {
+    report:"inspectionReport",
+    check:"inspectionCheck",
+    missing:"inspectionMissing",
+};
 
 // ---- 内存状态 ----
 let inspectionPlanCache = { date:"", plan:[] };//报备计划按日期缓存，日期种子固定，不重复算
 let inspectionFiredDate = "";//报备已用记录属于哪一天
 let inspectionFiredKeys = {};//{ morning:true, noon:true }
-let inspectionCheckAnchor = 0;//检查链的锚点：peer 最后一条消息的时刻
-let inspectionCheckTried = {};//已经判过的分钟档位，避免同一档反复掷
-let inspectionPendingCalls = null;//思念的呼唤待触发时刻数组（毫秒），懒加载
+let inspectionConsumedCache = null;//任务兑现台账：{任务 id: 兑现毫秒}
 let inspectionQueue = [];//弹窗队列：同一时间只弹一个
 let inspectionOpenEvent = null;//当前正在弹的那一张；空表示没有
 let inspectionBusy = false;//留痕 / 回复落地期间挡住重入
@@ -165,42 +171,106 @@ function inspectionMarkReportFired(dateKey, windowKey){
     inspectionSaveReportFired();
 }
 
-// ---- 思念的呼唤待触发时刻（本机 localStorage） ----
-function inspectionLoadPendingCalls(){
-    if(Array.isArray(inspectionPendingCalls)){
-        return inspectionPendingCalls;
+// ---- 系统通知开关：关掉某一项就连本地弹窗一起停 ----
+// key 映射见 INSPECTION_ITEM_KEYS；老库 / 老备份缺键按开处理
+function inspectionItemEnabled(kind){
+    const key = INSPECTION_ITEM_KEYS[kind];
+    if(!key){
+        return true;
     }
-    let list = [];
+    return !(typeof reminderSwitches === "object" && reminderSwitches && reminderSwitches[key] === false);
+}
+
+//弹窗事件归哪一条系统通知：情话 / 催回复都算「思念」
+function inspectionEventKind(event){
+    if(!event){
+        return "";
+    }
+    if(event.type === "report"){
+        return "report";
+    }
+    if(event.type === "check"){
+        return "check";
+    }
+    if(event.type === "sweet" || event.type === "urge"){
+        return "missing";
+    }
+    return "";
+}
+
+function inspectionEventEnabled(event){
+    if(event && event.force){
+        return true;//手动预览不受开关限制
+    }
+    const kind = inspectionEventKind(event);
+    return kind === "" ? true : inspectionItemEnabled(kind);
+}
+
+// ---- 任务兑现台账：同一条任务只弹一次，刷新后也不再补 ----
+function inspectionConsumedRead(){
+    if(inspectionConsumedCache){
+        return inspectionConsumedCache;
+    }
+    let map = {};
     try{
-        const raw = localStorage.getItem(INSPECTION_PENDING_CALL_KEY);
-        const data = raw ? JSON.parse(raw) : null;
-        if(Array.isArray(data)){
-            list = data.filter(function(at){ return typeof at === "number" && isFinite(at); });
+        const raw = localStorage.getItem(INSPECTION_TASK_CONSUMED_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if(parsed && typeof parsed === "object"){
+            map = parsed;
         }
     }catch(error){
-        list = [];
+        map = {};
     }
-    inspectionPendingCalls = list;
-    return list;
+    //过一周的兑现记录清掉：任务 id 带日期 / 锚点，不会复用
+    const now = Date.now();
+    Object.keys(map).forEach(function(id){
+        const at = Number(map[id]);
+        if(!isFinite(at) || now - at > INSPECTION_TASK_CONSUMED_KEEP_MS){
+            delete map[id];
+        }
+    });
+    inspectionConsumedCache = map;
+    return map;
 }
 
-function inspectionSavePendingCalls(list){
-    inspectionPendingCalls = list;
+function inspectionConsumedWrite(map){
+    inspectionConsumedCache = map;
     try{
-        localStorage.setItem(INSPECTION_PENDING_CALL_KEY, JSON.stringify(list));
+        localStorage.setItem(INSPECTION_TASK_CONSUMED_KEY, JSON.stringify(map));
     }catch(error){
-        //同上：只影响刷新后的续排
+        //存不了只影响刷新后的去重，本次会话仍按内存判断
     }
 }
 
-//把一次「思念的呼唤」排到 at 毫秒；无上限，但只保留最近 50 条防止异常堆积
-function inspectionQueueCall(atMs){
-    const list = inspectionLoadPendingCalls();
-    if(list.length >= 50){
-        list.shift();
+function inspectionTaskConsumed(id){
+    if(!id){
+        return false;
     }
-    list.push(atMs);
-    inspectionSavePendingCalls(list);
+    return !!inspectionConsumedRead()[id];
+}
+
+//兑现一条任务：先记台账，再让 B 路把云端那条撤掉（同一时间只删一次）
+function inspectionConsumeTask(task){
+    if(!task || !task.id){
+        return;
+    }
+    const map = inspectionConsumedRead();
+    if(!map[task.id]){
+        map[task.id] = Date.now();
+        inspectionConsumedWrite(map);
+    }
+    if(typeof inspectionPushCancelTask === "function"){
+        inspectionPushCancelTask(task);
+    }
+}
+
+//报备格是否已经用过（只认当天；未来日期没有本机记录）
+function inspectionReportSlotIsFired(dateKey, windowKey, nowMs){
+    const now = new Date(typeof nowMs === "number" ? nowMs : Date.now());
+    if(dateKey !== inspectionDateKey(now)){
+        return false;
+    }
+    return !!inspectionLoadReportFired(dateKey)[windowKey];
 }
 
 // ---- 抽卡：地点 + 行为 + 心情 ----
@@ -303,8 +373,103 @@ function inspectionLastPeerMessageMs(){
     return 0;
 }
 
+//最后一条聊天消息是谁：用户一回复，还没到点的检查 / 思念全部作废（等 peer 再说下一句）
+function inspectionLastMessageWho(){
+    if(typeof messagesData === "undefined" || !Array.isArray(messagesData)){
+        return "";
+    }
+    for(let i = messagesData.length - 1; i >= 0; i--){
+        const msg = messagesData[i];
+        if(msg && (msg.who === "peer" || msg.who === "user")){
+            return msg.who;
+        }
+    }
+    return "";
+}
+
+//检查档位是否命中：锚点 + 档位做种子，固定 50%，刷新 / 换设备结果一致
+function inspectionCheckRoll(anchor, offset){
+    const value = inspectionHashSeed("inspection-check|" + anchor + "|" + offset) / 4294967296;
+    return value < INSPECTION_CHECK_RATE;
+}
+
+function inspectionCheckTaskId(anchor, offset){
+    return "insp:check:" + anchor + ":" + offset;
+}
+
+function inspectionMissingTaskId(anchor, offset){
+    return "insp:missing:" + anchor + ":" + offset;
+}
+
+//检查任务：锚在 peer 最后一条消息；时段外不登记；前四档 50%，90 分钟必中
+function inspectionCheckTasks(){
+    if(!inspectionItemEnabled("check")){
+        return [];
+    }
+    if(inspectionLastMessageWho() !== "peer"){
+        return [];
+    }
+    const anchor = inspectionLastPeerMessageMs();
+    if(!anchor){
+        return [];
+    }
+    const tasks = [];
+    INSPECTION_CHECK_MINUTES.forEach(function(offset){
+        const at = anchor + offset * 60 * 1000;
+        if(!inspectionWindowAt(new Date(at))){
+            return;//落在时段外的不登记
+        }
+        if(offset !== 90 && !inspectionCheckRoll(anchor, offset)){
+            return;
+        }
+        tasks.push({
+            id:inspectionCheckTaskId(anchor, offset),
+            kind:"check",
+            at:at,
+            anchor:anchor,
+            offset:offset,
+        });
+    });
+    return tasks;
+}
+
+//思念任务：每条检查延后 10 分钟；只在时段内；情话 / 互动至少有一边有内容
+function inspectionMissingTasks(checkTasks){
+    if(!inspectionItemEnabled("missing")){
+        return [];
+    }
+    if(inspectionDrawSweetText() === "" && !inspectionDrawUrgeOptions()){
+        return [];
+    }
+    const tasks = [];
+    (checkTasks || []).forEach(function(check){
+        const at = check.at + INSPECTION_CALL_DELAY_MS;
+        if(!inspectionWindowAt(new Date(at))){
+            return;
+        }
+        tasks.push({
+            id:inspectionMissingTaskId(check.anchor, check.offset),
+            kind:"missing",
+            at:at,
+            anchor:check.anchor,
+            offset:check.offset,
+            checkId:check.id,
+        });
+    });
+    return tasks;
+}
+
+//给 B 路用：当前锚点下该有的检查 / 思念任务（含已到点但还没兑现的，方便补弹）
+function inspectionCurrentTasks(){
+    const checks = inspectionCheckTasks();
+    return { checks:checks, missings:inspectionMissingTasks(checks) };
+}
+
 //报备：只在三个时段内判；当天每格至多用一次，过了宽限就作废
 function inspectionRunReport(now){
+    if(!inspectionItemEnabled("report")){
+        return;
+    }
     if(!inspectionWindowAt(now)){
         return;
     }
@@ -325,6 +490,7 @@ function inspectionRunReport(now){
         //超过宽限还没弹：这一格作废，不补一张「两小时前的报备」
         if(nowMs - due > INSPECTION_REPORT_GRACE_MS){
             inspectionMarkReportFired(dateKey, slot.windowKey);
+            inspectionCancelCloudReport(dateKey, slot.windowKey);
             continue;
         }
         const trio = inspectionDrawTrio();
@@ -332,88 +498,93 @@ function inspectionRunReport(now){
         if(trio !== ""){
             inspectionEnqueueEvent({ type:"report", trio:trio, at:nowMs });
         }
+        inspectionCancelCloudReport(dateKey, slot.windowKey);//本地已经兑现 / 作废：云端那条一起撤掉
         return;//一轮最多排一张报备
     }
 }
 
-//检查：锚在 peer 最后一条消息上；时段外只记档不弹；90 分钟那一档必中
-function inspectionRunCheck(now){
-    const anchor = inspectionLastPeerMessageMs();
-    if(anchor !== inspectionCheckAnchor){
-        inspectionCheckAnchor = anchor;
-        inspectionCheckTried = {};
+function inspectionCancelCloudReport(dateKey, windowKey){
+    if(typeof inspectionPushCancelReport === "function"){
+        inspectionPushCancelReport(dateKey, windowKey);
     }
-    if(!anchor){
+}
+
+//检查被作废时，对应的思念也一起作废（不管思念开关当下开没开，先把台账记上）
+function inspectionConsumeMissingFor(check){
+    if(!check){
+        return;
+    }
+    inspectionConsumeTask({
+        id:inspectionMissingTaskId(check.anchor, check.offset),
+        kind:"missing",
+    });
+}
+
+//检查：任务到点就兑现；错过 5 分钟或已出时段则作废，并把对应的思念一起作废
+function inspectionRunCheck(now){
+    if(!inspectionItemEnabled("check")){
         return;
     }
     const nowMs = now.getTime();
-    const inWindow = !!inspectionWindowAt(now);
-    for(let i = 0; i < INSPECTION_CHECK_MINUTES.length; i++){
-        const offset = INSPECTION_CHECK_MINUTES[i];
-        const due = anchor + offset * 60 * 1000;
-        if(nowMs < due){
-            break;
-        }
-        if(inspectionCheckTried[offset]){
+    const tasks = inspectionCheckTasks();
+    for(let i = 0; i < tasks.length; i++){
+        const task = tasks[i];
+        if(inspectionTaskConsumed(task.id)){
             continue;
         }
-        inspectionCheckTried[offset] = true;
-        if(!inWindow){
-            continue;//时段外判到也不弹，这一档直接作废
+        if(nowMs < task.at){
+            break;
         }
-        if(nowMs - due > INSPECTION_CHECK_GRACE_MS){
-            continue;//App 不在 / 定时器被压太久，错过就跳过
-        }
-        const mustHit = offset === 90;
-        if(!mustHit && Math.random() >= INSPECTION_CHECK_RATE){
+        if(!inspectionWindowAt(now) || nowMs - task.at > INSPECTION_CHECK_GRACE_MS){
+            inspectionConsumeTask(task);
+            inspectionConsumeMissingFor(task);
             continue;
         }
         const trio = inspectionDrawTrio();
+        inspectionConsumeTask(task);//弹不弹都算兑现；云端那条同步撤掉
         if(trio === ""){
+            inspectionConsumeMissingFor(task);
             continue;
         }
         inspectionEnqueueEvent({ type:"check", trio:trio, at:nowMs });
-        inspectionQueueCall(nowMs + INSPECTION_CALL_DELAY_MS);//思念的呼唤延后 10 分钟
         return;//一轮最多一张检查
     }
 }
 
-//思念的呼唤：到点且还在时段内才弹；错过宽限就作废
-function inspectionRunCalls(now){
-    const list = inspectionLoadPendingCalls();
-    if(list.length === 0){
+//思念：任务到点就兑现；错过 5 分钟或已出时段则作废
+function inspectionRunMissing(now){
+    if(!inspectionItemEnabled("missing")){
         return;
     }
     const nowMs = now.getTime();
-    const inWindow = !!inspectionWindowAt(now);
-    const remain = [];
-    list.forEach(function(at){
-        if(nowMs < at){
-            remain.push(at);
-            return;
+    const tasks = inspectionMissingTasks(inspectionCheckTasks());
+    for(let i = 0; i < tasks.length; i++){
+        const task = tasks[i];
+        if(inspectionTaskConsumed(task.id)){
+            continue;
         }
-        if(nowMs - at > INSPECTION_CALL_GRACE_MS){
-            return;
+        if(nowMs < task.at){
+            continue;
         }
-        if(!inWindow){
-            return;
+        if(!inspectionWindowAt(now) || nowMs - task.at > INSPECTION_CALL_GRACE_MS){
+            inspectionConsumeTask(task);
+            continue;
         }
         const event = inspectionDrawCallEvent();
+        inspectionConsumeTask(task);
         if(event){
             inspectionEnqueueEvent(event);
+            return;//一轮最多一张思念
         }
-    });
-    if(remain.length !== list.length){
-        inspectionSavePendingCalls(remain);
     }
 }
 
-//排期总入口：报备 → 检查 → 思念的呼唤 → 看队列要不要弹
+//排期总入口：报备 → 检查 → 思念 → 看队列要不要弹
 function inspectionTick(nowMs){
     const now = new Date(typeof nowMs === "number" ? nowMs : Date.now());
     inspectionRunReport(now);
     inspectionRunCheck(now);
-    inspectionRunCalls(now);
+    inspectionRunMissing(now);
     inspectionShowNextPopup();
 }
 
@@ -458,7 +629,7 @@ function inspectionSchedulePopupRetry(){
     }, 3000);
 }
 
-//从队头取一张能弹的：不在时段内的直接丢掉；手动预览的 force 不按时段限制
+//从队头取一张能弹的：不在时段内 / 对应系统通知已关的直接丢掉；手动预览的 force 不按时段限制
 function inspectionShowNextPopup(){
     if(inspectionOpenEvent || inspectionBusy || inspectionQueue.length === 0){
         return;
@@ -471,6 +642,9 @@ function inspectionShowNextPopup(){
     while(inspectionQueue.length > 0){
         const event = inspectionQueue.shift();
         if(!event.force && !inspectionWindowAt(now)){
+            continue;
+        }
+        if(!inspectionEventEnabled(event)){
             continue;
         }
         inspectionOpenEvent = event;

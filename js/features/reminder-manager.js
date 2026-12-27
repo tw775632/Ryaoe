@@ -4,11 +4,11 @@ const REMINDER_STORE = "reminders";
 const REMINDER_ITEMS_KEY = "all";
 const REMINDER_SWITCH_KEY = "switches";
 const REMINDER_COPIES_KEY = "copies";
-//系统通知四个内置绑定项：key 与 switches 里的一一对应
-const REMINDER_SWITCH_KEYS = ["letterSent","letterReceived","message","call"];
-const DEFAULT_REMINDER_SWITCHES = {letterSent:true, letterReceived:true, message:true, call:true};
-//系统通知的全部条目 key（前四个可开关，后四个预留）——copies 按这个顺序建空数组
-const REMINDER_NOTICE_KEYS = ["letterSent","letterReceived","message","call","anniversaryNear","holiday","dailySummary","todoPending"];
+//系统通知七个内置绑定项：key 与 switches 里的一一对应（3.37 起补查岗三条）
+const REMINDER_SWITCH_KEYS = ["letterSent","letterReceived","message","call","inspectionReport","inspectionCheck","inspectionMissing"];
+const DEFAULT_REMINDER_SWITCHES = {letterSent:true, letterReceived:true, message:true, call:true, inspectionReport:true, inspectionCheck:true, inspectionMissing:true};
+//系统通知的全部条目 key（前七个可开关，后四个预留）——copies 按这个顺序建空数组
+const REMINDER_NOTICE_KEYS = ["letterSent","letterReceived","message","call","inspectionReport","inspectionCheck","inspectionMissing","anniversaryNear","holiday","dailySummary","todoPending"];
 //重复三档
 const REMINDER_REPEAT_NONE = "none";
 const REMINDER_REPEAT_DAILY = "daily";

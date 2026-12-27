@@ -245,7 +245,7 @@ document.getElementById("notificationRow").addEventListener("click", async funct
     renderNotificationRow();//授权成功或又被拒，都立刻更新状态文字
 });
 
-//用户点了通知：来电通知先兑现来电；其余不在聊天页就切过去并滚到最新一条；已经在聊天页就只滚到底
+//用户点了通知：来电通知先兑现来电；查岗通知当场兑现弹窗；其余不在聊天页就切过去并滚到最新一条
 function handleNotificationClick(url){
     if(String(url || "").indexOf("incomingCall=1") !== -1){
         const chatPage = document.getElementById("chatPage");
@@ -256,6 +256,13 @@ function handleNotificationClick(url){
         //4.4 计划里的来电已到点：打开 App 就直接接上真实来电界面
         if(typeof reconcilePendingIncomingCall === "function"){
             reconcilePendingIncomingCall();
+        }
+        return;
+    }
+    if(String(url || "").indexOf("inspection=") !== -1){
+        //3.37 查岗：弹窗是全局层，不强制切页；按本地任务台账兑现，超宽限的不补
+        if(typeof inspectionPushHandleOpen === "function"){
+            inspectionPushHandleOpen();
         }
         return;
     }
@@ -280,17 +287,22 @@ if("serviceWorker" in navigator){
 }
 
 //SW 没找到已打开的页面、新开窗口时的兜底：地址带 fromNotification=1 / incomingCall=1 就直接进聊天页
+//3.37 查岗：带 inspection= 进来的只清参数，弹窗交给启动链的本地 tick（宽限内才补）
 function handleNotificationLaunchParam(){
     const search = window.location.search || "";
     const fromNotice = search.indexOf("fromNotification=1") !== -1;
     const fromCall = search.indexOf("incomingCall=1") !== -1;
-    if(!fromNotice && !fromCall){
+    const fromInspection = search.indexOf("inspection=") !== -1;
+    if(!fromNotice && !fromCall && !fromInspection){
         return;
     }
     try{
         window.history.replaceState(null, "", window.location.pathname + window.location.hash);//参数只用一次
     }catch(error){
         //改不了地址也不影响功能
+    }
+    if(fromInspection && !fromNotice && !fromCall){
+        return;//查岗弹窗是全局层：不强制切聊天页，启动链会按台账兑现
     }
     showPage("chatPage");
     if(fromCall && typeof reconcilePendingIncomingCall === "function"){

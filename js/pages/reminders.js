@@ -10,6 +10,9 @@ const SYSTEM_NOTICE_ITEMS = [
     {key:"letterReceived", name:"来信提醒"},
     {key:"message", name:"留言提醒"},
     {key:"call", name:"来电提醒"},
+    {key:"inspectionReport", name:"报备提醒"},
+    {key:"inspectionCheck", name:"检查提醒"},
+    {key:"inspectionMissing", name:"思念提醒"},
 ];
 //预留四项：同样有文案管理结构，但整卡置灰不可点（每日推送将来是「当天所有推送内容汇总」，层级用换行 / 缩进表示）
 const SYSTEM_NOTICE_RESERVED_ITEMS = [

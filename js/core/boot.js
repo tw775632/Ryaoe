@@ -118,6 +118,11 @@ if(shouldShowBackupReminder()){//2.58 进站检查一次备份提醒
 if(typeof startInspectionScheduler === "function"){
     startInspectionScheduler();
 }
+//3.37 查岗第三轮：把同一份任务登记到 /schedule，App 关着也能收到推送；
+//启动时先同步一轮台账，再把本地没兑现的到点任务补弹
+if(typeof startInspectionPushScheduler === "function"){
+    startInspectionPushScheduler();
+}
 }catch(error){
     //await 链里任何一步失败都必须在这里落地：否则 async IIFE 会静默停住，
     //页面看起来正常，但历史消息、发送、peer 回复全都停在半路

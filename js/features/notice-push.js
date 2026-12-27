@@ -312,6 +312,13 @@ async function noticePushSyncKindNow(kind){
         }
         return;
     }
+    //3.37 查岗三条（报备 / 检查 / 思念）的排期与注销在 inspection-push.js
+    if(kind === "inspectionReport" || kind === "inspectionCheck" || kind === "inspectionMissing"){
+        if(typeof inspectionPushSyncKind === "function"){
+            await inspectionPushSyncKind(kind);
+        }
+        return;
+    }
     if(NOTICE_PUSH_KINDS.indexOf(kind) === -1){
         return;
     }
