@@ -113,6 +113,11 @@ handleNotificationLaunchParam();//2.6 从通知新开窗口进来时直接切到
 if(shouldShowBackupReminder()){//2.58 进站检查一次备份提醒
     openBackupReminder();
 }
+//3.36 查岗第二轮：App 开着时的本地排期（报备 / 检查 / 思念的呼唤）；
+//放在启动链最末，等消息、字卡、情绪字卡与备份提醒都就位后再开始判
+if(typeof startInspectionScheduler === "function"){
+    startInspectionScheduler();
+}
 }catch(error){
     //await 链里任何一步失败都必须在这里落地：否则 async IIFE 会静默停住，
     //页面看起来正常，但历史消息、发送、peer 回复全都停在半路

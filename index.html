@@ -754,6 +754,11 @@
     </div><!--2.582 大图预览覆盖层：点图片或点空白都关-->
     <div id="orientationHint">请竖屏使用</div><!--横屏兜底提示-->
 
+    <!-- 3.36 查岗弹窗：报备 / 检查 / 情话 / 催回复共用一层，全局显示、不挑页面 -->
+    <div id="inspectionModal" class="modalMask" aria-hidden="true">
+        <div id="inspectionDialog" class="dlg dlg--b inspectionDlg"></div>
+    </div>
+
     <!-- 2.851 通话（纯装饰，不碰摄像头 / 麦克风、不申请任何权限）：先选「拨打通话 / 取消」 -->
     <div id="callStartModal" class="modalMask">
         <div class="dlg dlg--b">
@@ -1276,6 +1281,8 @@
     <script src="js/features/emotion-cards.js"></script>
     <!-- 3.35 查岗字卡：卡库读写 / 地点行为卡 / 系统功能字卡下的第二个主分组 -->
     <script src="js/features/inspection-cards.js"></script>
+    <!-- 3.36 查岗第二轮：本地排期（报备 / 检查 / 思念的呼唤）、抽卡、弹窗队列与聊天留痕 -->
+    <script src="js/features/inspection-schedule.js"></script>
     <!-- 字卡模块 -->
     <script src="js/pages/collections.js"></script>
     <!-- 聊天详情页：头像 / 称呼 / 备注 -->

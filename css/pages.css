@@ -6009,3 +6009,228 @@
             #reminderPickerModal .reminderWheels.active {
                 display: flex;
             }
+
+            /* ===== 3.36 查岗弹窗：报备 / 检查 / 情话 / 催回复 ===== */
+            /* 外壳沿用 .dlg / .dlg--b，只把内边距、标题字号调成定稿示意图那套：留白多、字号大不加粗 */
+            .inspectionDlg .dlg-head {
+                padding: 24px 24px 0;
+            }
+
+            .inspectionDlg .dlg-title {
+                font-size: 18px;
+                font-weight: 400;
+                line-height: 1.5;
+            }
+
+            .inspectionDlg .dlg-body {
+                padding: 12px 24px 24px;
+            }
+
+            .inspectionDlg .dlg-foot {
+                margin-top: 0;
+                padding: 0 24px 24px;
+            }
+
+            /* 「地点 · 行为 · 心情」：居中一行，跟输入框拉开 */
+            .inspectionTrip {
+                margin: 0;
+                font-size: var(--font-16);
+                line-height: 1.6;
+                color: var(--text);
+                text-align: center;
+            }
+
+            /* 情话正文：左对齐，行距松一点 */
+            .inspectionQuote {
+                margin: 0;
+                font-size: 16px;
+                line-height: 1.8;
+                color: var(--text-strong);
+            }
+
+            /* 报备留言态：输入框浮在按钮上方 */
+            .inspectionLeaveField {
+                margin-top: 16px;
+            }
+
+            /* 输入框：与聊天页 #input 同一套取值 */
+            .inspectionInput {
+                width: 100%;
+                height: 40px;
+                box-sizing: border-box;
+                padding: 0 12px;
+                border: 1px solid var(--color-border-strong);
+                border-radius: var(--input-radius);
+                background: var(--surface);
+                color: var(--text-strong);
+                font-family: inherit;
+                font-size: 15px;
+                outline: none;
+            }
+
+            .inspectionInput::placeholder {
+                color: var(--text-faint);
+            }
+
+            /* 检查弹窗：输入框 + 留言同一行 */
+            .inspectionInline {
+                display: flex;
+                align-items: center;
+                gap: var(--space-2);
+            }
+
+            .inspectionInline .inspectionInput {
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+
+            .inspectionInline .btn-text {
+                flex: 0 0 auto;
+                padding: 0 14px;
+            }
+
+            .inspectionInline .btn-text:disabled {
+                opacity: 0.4;
+            }
+
+            /* 次要动作：无描边、无底，只留文字 */
+            .inspectionSkip {
+                display: block;
+                height: 40px;
+                margin: 8px auto 0;
+                padding: 0 12px;
+                border: 0;
+                background: transparent;
+                color: var(--text-muted);
+                font-family: inherit;
+                font-size: var(--font-14);
+                cursor: pointer;
+            }
+
+            /* 情话弹窗：白底圆形红心键，一点阴影让白圆在卡片上站得住 */
+            .inspectionHeartBtn {
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.10);
+                color: #e5484d;
+            }
+
+            .inspectionHeartBtn .btnIcon {
+                width: 20px;
+                height: 20px;
+                font-size: 20px;
+            }
+
+            /* 催回复：纵向按钮组 + 长按冒爱心泡 */
+            .inspectionHold {
+                position: relative;
+                display: flex;
+            }
+
+            .inspectionHold > .btn-text {
+                width: 100%;
+                touch-action: none;
+                user-select: none;
+                -webkit-user-select: none;
+            }
+
+            .inspectionHold.is-pressed > .btn-text {
+                background: var(--fill-subtle);
+            }
+
+            /* 爱心泡不避开按钮：锚在按钮上沿，直接盖住上面的内容 */
+            .inspectionHearts {
+                position: absolute;
+                left: 50%;
+                bottom: calc(100% - 4px);
+                width: 0;
+                height: 0;
+                z-index: 5;
+                pointer-events: none;
+            }
+
+            .inspectionHeartBubble {
+                position: absolute;
+                left: 0;
+                bottom: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50%;
+                background: #fff;
+                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+                color: #e5484d;
+                transform: translateX(-50%);
+                animation: inspectionHeartPop 0.18s ease-out;
+            }
+
+            .inspectionHeartBubble .btnIcon {
+                width: 1em;
+                height: 1em;
+                font-size: 1em;
+            }
+
+            .inspectionHeartBubble.is-main::after {
+                content: "";
+                position: absolute;
+                left: 50%;
+                bottom: -3px;
+                width: 10px;
+                height: 10px;
+                border-radius: 2px;
+                background: #fff;
+                transform: translateX(-50%) rotate(45deg);
+            }
+
+            .inspectionHeartBubble.h-a {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+                z-index: 3;
+            }
+
+            .inspectionHeartBubble.h-b {
+                width: 24px;
+                height: 24px;
+                left: -28px;
+                bottom: 14px;
+                font-size: 11px;
+                z-index: 2;
+            }
+
+            .inspectionHeartBubble.h-c {
+                width: 20px;
+                height: 20px;
+                left: 26px;
+                bottom: 22px;
+                font-size: 9px;
+                z-index: 2;
+            }
+
+            .inspectionHeartBubble.h-d {
+                width: 16px;
+                height: 16px;
+                left: 10px;
+                bottom: 38px;
+                font-size: 7px;
+                z-index: 1;
+            }
+
+            .inspectionHeartBubble.h-e {
+                width: 16px;
+                height: 16px;
+                left: -18px;
+                bottom: 34px;
+                font-size: 7px;
+                z-index: 1;
+            }
+
+            @keyframes inspectionHeartPop {
+                from {
+                    opacity: 0;
+                    transform: translateX(-50%) scale(0.6);
+                }
+
+                to {
+                    opacity: 1;
+                    transform: translateX(-50%) scale(1);
+                }
+            }
