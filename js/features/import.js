@@ -45,6 +45,7 @@ document.getElementById("importFile").addEventListener("change", async function 
             readings: { imported: false, count: 0 },//3.1 交流记录
             emotionCards: { imported: false, count: 0 },//4.0 情绪字卡
             reminders: { imported: false, items: 0, switches: 0, copies: 0 },//4.2 提醒事项 + 系统通知开关 / 文案
+            inspectionCards: { imported: false, count: 0 },//3.35 查岗字卡
             settings: false,
         };
 
@@ -330,6 +331,16 @@ if(Array.isArray(data.fragments) && data.fragments.length > 0){
                 }
             }
         }
+        //3.35 查岗字卡：地点卡按地点名合并行为，文本卡按「分组 + 文案」去重；与情绪字卡互不影响
+        if (data.inspectionCards !== undefined) {
+            await loadInspectionCardsOnce();//启动时已读过，这里只兜底
+            const inspectionAdded = mergeInspectionCards(data.inspectionCards);
+            if (inspectionAdded > 0) {
+                await saveInspectionCards();
+                importSummary.inspectionCards.imported = true;
+                importSummary.inspectionCards.count = inspectionAdded;
+            }
+        }
         //2.574 导入后同样走一次头像迁移：旧备份里头像只在 images 里，复制进 media 才能按 id 取
         //迁移只复制不删原数据，不导备份；这些文件里没有 media 时头像会回退 images
         await migrateAvatars();
@@ -570,6 +581,12 @@ function renderImportAllStat(summary) {
         const line = document.createElement("p");
         line.textContent = "提醒事项：导入 " + summary.reminders.items + " 条，系统通知开关更新 "
             + summary.reminders.switches + " 项，文案新增 " + summary.reminders.copies + " 条";
+        box.appendChild(line);
+    }
+
+    if (summary.inspectionCards && summary.inspectionCards.imported) {//3.35 查岗字卡
+        const line = document.createElement("p");
+        line.textContent = "查岗字卡：导入 " + summary.inspectionCards.count + " 条";
         box.appendChild(line);
     }
 

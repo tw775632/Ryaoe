@@ -273,6 +273,11 @@ function renderWordsEditor(){
 
 // ===== 4.1 系统功能字卡：聊天心情（主分组 → 子分组） =====
 function renderEmotionSystem(){
+    //3.35 查岗：系统功能字卡下的第二个主分组；切在查岗时整屏交给 inspection-cards.js
+    if(typeof inspectionSystemActive === "function" && inspectionSystemActive()){
+        renderInspectionPane();
+        return;
+    }
     const opened = currentEmotionMain !== "";
     const keyword = emotionSearchKeyword.replace(/\s+/g,"");
     document.getElementById("emotionSearchArea").style.display = emotionSearchOpen ? "" : "none";

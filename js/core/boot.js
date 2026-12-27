@@ -71,6 +71,8 @@ const savedGroups = await loadData("collections","all");
         }) : [];
         //4.0 情绪字卡：卡库整份存在 emotionCards 仓库的 "all" 键
         await loadEmotionCardsOnce();
+        //3.35 查岗字卡：卡库整份存在 inspectionCards 仓库的 "all" 键（与情绪字卡各管各的）
+        await loadInspectionCardsOnce();
         renderWordsEditor();
 
   //把读出来的消息从重新显示到页面上
