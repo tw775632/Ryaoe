@@ -593,8 +593,22 @@ function inspectionEnqueueEvent(event){
     if(!event){
         return;
     }
+    if(typeof event.enqueuedAt !== "number"){
+        event.enqueuedAt = Date.now();//排队起点：等别的弹窗时超过宽限就丢掉
+    }
     inspectionQueue.push(event);
     inspectionShowNextPopup();
+}
+
+//排队期间的有效期：报备 10 分钟，检查 / 思念 5 分钟
+function inspectionEventGraceMs(event){
+    if(event && event.type === "report"){
+        return INSPECTION_REPORT_GRACE_MS;
+    }
+    if(event && event.type === "check"){
+        return INSPECTION_CHECK_GRACE_MS;
+    }
+    return INSPECTION_CALL_GRACE_MS;
 }
 
 //别的弹窗 / 来电 / 大图 / 拍一拍面板占着时先等，别叠在一起；每 3 秒再看一眼
@@ -629,7 +643,7 @@ function inspectionSchedulePopupRetry(){
     }, 3000);
 }
 
-//从队头取一张能弹的：不在时段内 / 对应系统通知已关的直接丢掉；手动预览的 force 不按时段限制
+//从队头取一张能弹的：不在时段内 / 排队超宽限 / 对应系统通知已关的直接丢掉；手动预览的 force 不按时段限制
 function inspectionShowNextPopup(){
     if(inspectionOpenEvent || inspectionBusy || inspectionQueue.length === 0){
         return;
@@ -643,6 +657,9 @@ function inspectionShowNextPopup(){
         const event = inspectionQueue.shift();
         if(!event.force && !inspectionWindowAt(now)){
             continue;
+        }
+        if(!event.force && now.getTime() - event.enqueuedAt > inspectionEventGraceMs(event)){
+            continue;//排队期间已经过了宽限：不再补弹
         }
         if(!inspectionEventEnabled(event)){
             continue;
