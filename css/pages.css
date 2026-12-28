@@ -201,45 +201,34 @@
                 color: var(--text-faint);
             }
 
-            /* ===== 备忘：通宽，高度按屏幕余量流式收缩（3.391），示例文本 + 虚线分栏 =====
-               高度上限 128（定稿），128 放不下时按 --home-note-height-fluid 自动压到 82；
-               卡片本身作为高度查询容器，压缩后文字自动从 3 行收到 2 行，不留半截字。 */
+            /* ===== 备忘：通宽，高度由内容决定（3.394），示例文本 + 虚线分栏 =====
+               间距不再靠 space-between 分余量：正文与虚线的缝固定 8，虚线下方固定 8。
+               卡片只占内容高度（2 行 = 83），屏幕多出来的高度全部落到页面底部留白，
+               因此 812 / 844 / 更高的机器上这道缝都稳定是 8，既不会贴住也不会被撑松。 */
             .homeNote {
-                height: 128px;
-                /* 兜底：不支持 dvh / env 的环境保持定稿高度 */
-                height: var(--home-note-height-fluid);
-                max-height: var(--home-note-height);
-                padding: 12px 16px 10px;
+                padding: 10px 16px 8px;
                 display: flex;
                 flex-direction: column;
-                justify-content: space-between;
-                container-type: size;
             }
 
             /* 15px 中文：内宽 311（343 − 16×2）→ 一行 20 字共 300px，仍放得下；
-               行高 20 是压缩后三行（60）与两行（40）都能整行收尾的前提，字号不动 */
+               行高 20 不变，固定收两行，超出以「…」收尾，不出现半截字 */
             .homeNoteText {
                 font-size: 15px;
                 line-height: 20px;
                 color: rgba(0, 0, 0, 0.74);
                 display: -webkit-box;
                 -webkit-box-orient: vertical;
-                -webkit-line-clamp: 3;
+                -webkit-line-clamp: 2;
                 overflow: hidden;
-            }
-
-            /* 卡片矮到放不下 3 行时收到 2 行：省略号仍由 line-clamp 收尾 */
-            @container (max-height: 101px) {
-                .homeNoteText {
-                    -webkit-line-clamp: 2;
-                }
             }
 
             .homeNoteRule {
                 display: flex;
                 align-items: center;
                 gap: 12px;
-                padding-top: 6px;
+                margin-top: 8px;
+                padding-top: 2px;
                 border-top: 1px dashed rgba(0, 0, 0, 0.10);
                 font-size: 11px;
                 line-height: 14px;
@@ -252,14 +241,14 @@
                 color: var(--color-accent);
             }
 
-            /* ===== 待办：通宽 174，左 74 固定列 + 右列表 =====
-               3.393：整体从 184 收到 174，内边距保持 10 → 内高 154；四条行仍是 22 高 + 12 行距（124），
-               余量 30 在上下均分，行距不再放大 */
+            /* ===== 待办：通宽 170，左 74 固定列 + 右列表 =====
+               3.393：整体 184 → 174；3.394：内边距 10 → 8，卡片再减 4 → 170（内高仍 154）；
+               四条行仍是 22 高 + 12 行距（124），余量在上下均分，行距不放大 */
             .homeTodo {
                 width: 100%;
                 /* button 默认按内容收窄，这里强制通宽（与备忘组件同边） */
                 height: var(--home-todo-height);
-                padding: 10px 18px;
+                padding: 8px 18px;
                 display: flex;
                 align-items: stretch;
                 gap: 14px;
