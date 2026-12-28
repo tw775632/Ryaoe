@@ -1,10 +1,9 @@
-//2.8 主页面小组件：上 2/3 图片（固定 id 存 media 仓库）+ 下 1/3 纪念日天数
-const HOME_WIDGET_MEDIA_ID = "home-widget-image";//固定 id：同一个位置只留一条，换图就是覆盖
-const HOME_WIDGET_GUIDE_TEXT = "点这里设定纪念日";//未设定纪念日时下 1/3 的引导字
+//3.39 主页面改版：纪念日从「图片 + 天数」的大组件收成方形卡片，只留三行——日期 / 天数 / 自定义文本
+//图片功能整体下线（旧图由 js/features/home-cleanup.js 一次性导出后从库里删掉）
+const HOME_WIDGET_GUIDE_TEXT = "点这里设定纪念日";//未设定纪念日时最下面那行的引导字
 const ANNIVERSARY_YEAR_FLOOR = 1900;//年份下限；当前选中年份更早时按它往下让，保证一定能表示
 const ANNIVERSARY_YEAR_AHEAD = 50;//年份上限 = 今年 + 50
 
-let homeWidgetImageUrl = "";//小组件图片缓存：空串表示没设过，走浅灰占位
 //弹窗里的临时状态：点「确认」才写进设置
 let anniversaryWheelYear = 0;
 let anniversaryWheelMonth = 1;
@@ -31,100 +30,37 @@ function anniversaryDayDiff(){
     return Math.round((today.getTime() - target.getTime()) / 86400000);
 }
 
+//日期小字统一成 YYYY.MM.DD：个位月日补零，等宽数字排出来才不会跳
+function anniversaryDateText(parsed){
+    if(!parsed){
+        return "";
+    }
+    return parsed.year + "." + String(parsed.month).padStart(2, "0") + "." + String(parsed.day).padStart(2, "0");
+}
+
 /* ===== 渲染 ===== */
+//三段式：上小字日期、中间很大的天数、下面自定义文本
+//天数只放数字（今天放「今天」）：过去的纪念日给已过天数，未来的给还差的天数
 function renderHomeWidget(){
-    const imageBtn = document.getElementById("homeWidgetImageBtn");
-    const daysEl = document.getElementById("homeWidgetDays");
-    const metaEl = document.getElementById("homeWidgetMeta");
-    if(!imageBtn || !daysEl || !metaEl){
+    const dateEl = document.getElementById("homeAnnivDate");
+    const daysEl = document.getElementById("homeAnnivDays");
+    const textEl = document.getElementById("homeAnnivText");
+    if(!dateEl || !daysEl || !textEl){
         return;
     }
-    imageBtn.style.backgroundImage = homeWidgetImageUrl ? 'url("' + homeWidgetImageUrl + '")' : "";
     const parsed = parseAnniversaryDate(appSettings.anniversaryDate);
-    if(!parsed){//未设定：不显示天数，只留一行引导字
+    if(!parsed){//未设定：只留一行引导字，日期与天数留空
+        dateEl.textContent = "";
         daysEl.textContent = "";
-        daysEl.style.display = "none";
-        metaEl.textContent = HOME_WIDGET_GUIDE_TEXT;
-        metaEl.classList.add("isGuide");
+        textEl.textContent = HOME_WIDGET_GUIDE_TEXT;
+        textEl.classList.add("isGuide");
         return;
     }
     const diff = anniversaryDayDiff();
-    daysEl.style.display = "";
-    metaEl.classList.remove("isGuide");
-    if(diff > 0){//过去的纪念日：显示已经过去多少天，和「今天 / 还有 N 天」一样带量词
-        daysEl.textContent = diff + " 天";
-    }else if(diff === 0){//就是今天
-        daysEl.textContent = "今天";
-    }else{//未来的纪念日：显示「还有 N 天」，不出负数
-        daysEl.textContent = "还有 " + Math.abs(diff) + " 天";
-    }
-    metaEl.textContent = parsed.year + "年" + parsed.month + "月" + parsed.day + "日"
-        + (appSettings.anniversaryText ? " · " + appSettings.anniversaryText : "");
-}
-
-/* ===== 图片：media 仓库固定 id，和聊天背景 / 主页面壁纸同一套路 ===== */
-async function loadHomeWidgetImage(){
-    const item = mediaMap[HOME_WIDGET_MEDIA_ID];
-    homeWidgetImageUrl = item && isEmbeddedDataUrl(item.data) ? item.data : "";
-}
-
-//固定 id 覆盖式写入：先在副本上拼好，写库成功后才改内存
-async function saveHomeWidgetImage(dataUrl){
-    const nextMedia = mediaData.filter(function(item){ return !item || item.id !== HOME_WIDGET_MEDIA_ID; });
-    nextMedia.push({
-        id: HOME_WIDGET_MEDIA_ID,
-        kind: MEDIA_KIND_HOME_WIDGET,
-        mime: mediaMimeOf(dataUrl),
-        data: dataUrl,
-        createdAt: Date.now(),
-    });
-    await saveData("media", "all", nextMedia);
-    mediaData = nextMedia;
-    rebuildMediaMap();
-    homeWidgetImageUrl = dataUrl;
-}
-
-//恢复默认：删掉固定 id 那条记录并清缓存，立刻还原浅灰占位
-async function clearHomeWidgetImage(){
-    const nextMedia = mediaData.filter(function(item){ return !item || item.id !== HOME_WIDGET_MEDIA_ID; });
-    await saveData("media", "all", nextMedia);
-    mediaData = nextMedia;
-    rebuildMediaMap();
-    homeWidgetImageUrl = "";
-    renderHomeWidget();
-}
-
-//选图：先清 value，同一张图也能再选一次
-function openHomeWidgetPicker(){
-    const input = document.getElementById("homeWidgetImageFileInput");
-    input.value = "";
-    input.click();
-}
-
-function closeHomeWidgetChoice(){
-    document.getElementById("homeWidgetChoiceModal").classList.remove("show");
-}
-
-//选完图：非图片 / 解码失败 / 压缩异常 / 写库失败都静默返回，原图不变
-async function handleHomeWidgetFile(file){
-    if(!file || !/^image\//.test(file.type)){
-        return;
-    }
-    let dataUrl;
-    try{
-        dataUrl = await prepareBackgroundImage(file);//复用背景图那套：长边 1600 / JPEG 0.82 / 只缩不放 / 不裁剪
-    }catch(error){
-        return;
-    }
-    if(!dataUrl){
-        return;
-    }
-    try{
-        await saveHomeWidgetImage(dataUrl);
-    }catch(error){
-        return;
-    }
-    renderHomeWidget();
+    dateEl.textContent = anniversaryDateText(parsed);
+    daysEl.textContent = diff === 0 ? "今天" : String(Math.abs(diff));
+    textEl.textContent = appSettings.anniversaryText;
+    textEl.classList.remove("isGuide");
 }
 
 /* ===== 纪念日滚轮：三列各自吸附，铺列 / 读下标 / 吸附全部交给 js/ui/wheel.js ===== */
@@ -213,42 +149,8 @@ function openAnniversaryWheels(){
 }
 
 /* ===== 事件 ===== */
-//上 2/3：没图直接选图；已有图先弹「更换图片 / 恢复默认 / 取消」
-document.getElementById("homeWidgetImageBtn").addEventListener("click", function(){
-    if(!homeWidgetImageUrl){
-        openHomeWidgetPicker();
-        return;
-    }
-    document.getElementById("homeWidgetChoiceModal").classList.add("show");
-});
-
-document.getElementById("homeWidgetChooseBtn").addEventListener("click", function(){
-    closeHomeWidgetChoice();
-    openHomeWidgetPicker();
-});
-
-document.getElementById("homeWidgetResetBtn").addEventListener("click", async function(){
-    closeHomeWidgetChoice();
-    await clearHomeWidgetImage();
-});
-
-document.getElementById("homeWidgetCancelBtn").addEventListener("click", closeHomeWidgetChoice);
-document.getElementById("homeWidgetChoiceModal").addEventListener("click", function(event){
-    if(event.target === this){
-        closeHomeWidgetChoice();//点遮罩关闭
-    }
-});
-
-document.getElementById("homeWidgetImageFileInput").addEventListener("change", function(){
-    const file = this.files && this.files[0];
-    this.value = "";
-    if(file){
-        handleHomeWidgetFile(file);
-    }
-});
-
-//下 1/3：整条可点，打开纪念日弹窗
-document.getElementById("homeWidgetAnniversaryBtn").addEventListener("click", openAnniversaryModal);
+//整张方形纪念日卡片可点：打开纪念日弹窗（日期 + 自定义文本）
+document.getElementById("homeAnniversaryCard").addEventListener("click", openAnniversaryModal);
 document.getElementById("anniversaryPickBtn").addEventListener("click", openAnniversaryWheels);
 document.getElementById("anniversaryCancelBtn").addEventListener("click", closeAnniversaryModal);
 document.getElementById("anniversaryModal").addEventListener("click", function(event){

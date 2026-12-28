@@ -82,6 +82,8 @@ if(!Array.isArray(mediaData)){
     mediaData = [];
 }
 rebuildMediaMap();
+//3.39 主页面改版：旧大组件图片在 media 仓库（固定 id home-widget-image），先导出成 JSON 再删；跑过就不再跑
+await cleanupHomeWidgetImages();
 //2.64 聊天图片从 images 仓库整仓读进内存（键 img_ 开头；同仓库里的老头像键不参与聊天渲染）
 await loadChatImages();
 //2.64 内嵌 dataURL → media 的老迁移已停用：聊天图片改存 images，迁出来的 mediaId 没人解析了
@@ -92,8 +94,7 @@ await migrateAvatars();
 await loadAvatarUrls();//头像按 media id 取，媒体读完才取，消息里才能直接铺图
 await loadBackgroundUrls();//2.63 背景图同样按 media 固定 id 取；取不到是空串，背景层透明
 renderBackgrounds();//2.63 把背景铺到两层背景上（没有图就什么都不铺）
-await loadHomeWidgetImage();//2.8 小组件图片同样按 media 固定 id 取；轻量恢复后没有 media，回落浅灰占位
-renderHomeWidget();//2.8 小组件：图片 + 纪念日天数（设置已在上面读过）
+renderHomeWidget();//3.39 纪念日方形卡片：日期 / 天数 / 自定义文本（设置已在上面读过）
 //4.2 提醒：读提醒事项与系统通知开关，随后启动到点调度（本步只做到点判定，推送留到第二步）
 await loadRemindersOnce();
 startReminderScheduler();

@@ -882,4 +882,24 @@ stroke-linejoin="round" >
     </svg>
 `
 ,
+//3.39 待办：三行带点列表，统计在主页待办组件的蓝圆里（白线）
+"list-dots":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M8.5 7h11"/>
+    <path d="M8.5 12h11"/>
+    <path d="M8.5 17h7"/>
+    <circle cx="4.4" cy="7" r="1.1"/>
+    <circle cx="4.4" cy="12" r="1.1"/>
+    <circle cx="4.4" cy="17" r="1.1"/>
+    </svg>
+`
+,
 }

@@ -158,6 +158,10 @@ document.getElementById("importFile").addEventListener("change", async function 
                 if (!item || !item.id) {
                     return;
                 }
+                //3.39 旧大组件已下线：备份里那两条按位置覆盖的判据不再导回，避免把刚清掉的图又写进 media
+                if (item.id === HOME_WIDGET_MEDIA_ID || item.kind === HOME_WIDGET_MEDIA_KIND) {
+                    return;
+                }
                 const existIndex = mediaData.findIndex(function (exist) { return exist && exist.id === item.id; });
                 if (existIndex === -1) {
                     mediaData.push(item);
@@ -166,8 +170,7 @@ document.getElementById("importFile").addEventListener("change", async function 
                 }
                 //2.574 头像 id 固定代表「这个位置」，备份里有就覆盖本机，其余媒体仍按 id 去重跳过
                 //2.63 背景图同样是固定 id（聊天背景 / 主页面壁纸），按位置覆盖
-                //2.8 小组件图片同样是固定 id（home-widget-image），按位置覆盖
-                if (item.kind === MEDIA_KIND_AVATAR || item.kind === MEDIA_KIND_CHAT_BACKGROUND || item.kind === MEDIA_KIND_HOME_WALLPAPER || item.kind === MEDIA_KIND_HOME_WIDGET || item.id === HOME_WIDGET_MEDIA_ID) {
+                if (item.kind === MEDIA_KIND_AVATAR || item.kind === MEDIA_KIND_CHAT_BACKGROUND || item.kind === MEDIA_KIND_HOME_WALLPAPER) {
                     if (mediaData[existIndex].data !== item.data) {
                         mediaData[existIndex] = item;
                         mediaAdded++;

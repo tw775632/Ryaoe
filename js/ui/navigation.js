@@ -3,7 +3,9 @@ function showPage(pageId){
         page.classList.remove("active");
     });
     document.getElementById(pageId).classList.add("active");
-    //底栏选中态：当前页签黑色，其余深灰
+    //3.39 主页面改版：只有桌面这层铺浅色底（磨砂组件要对着浅色底才透得出层次），别的页面保持原样
+    document.getElementById("app").classList.toggle("isHome", pageId === "homePage");
+    //底栏选中态：当前页签蓝色，其余深灰
     barBtn.forEach(function(btn){
         btn.classList.toggle("active", btn.dataset.page === pageId);
     });
@@ -37,7 +39,7 @@ function showPage(pageId){
     if(pageId === "questionFinderPage"){//2.76 每次进查找问题页：清空搜索状态并重画列表
         resetQuestionFinder();
     }
-    if(pageId === "homePage"){//回到桌面时按当前高度重算分页
+    if(pageId === "homePage"){//回到桌面时重画入口格子（3.39 起单页四行，没有分页）
         renderHome();
     }
     if(pageId === "mailboxPage"){//2.57.1 每次进信箱都回到「寄出的信」并重算状态行与列表
@@ -80,4 +82,9 @@ barBtn.forEach(function(btn){
     btn.addEventListener("click",function(){
         showPage(btn.dataset.page);
     });
+});
+
+//3.39 首屏就是桌面：底栏第一个页签一开始就是选中态（以前要等第一次 showPage 才点蓝）
+barBtn.forEach(function(btn){
+    btn.classList.toggle("active", btn.dataset.page === "homePage");
 });

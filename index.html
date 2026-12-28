@@ -17,25 +17,62 @@
     <link rel="stylesheet" href="css/pages.css">
 
 <body>
-    <div id="app"><!--app container-->
+    <div id="app" class="isHome"><!--app container：3.39 起桌面这层带 isHome，给磨砂组件垫一层浅色底-->
         <div id="topSpacer"></div><!--全局顶部留白：10px + 安全区，底边一条分隔线-->
         <div id="pageContainer"><!--page now-->
-            <div id="homePage" class="page active"><!--主页面：手机桌面式-->
+            <!--3.39 主页面改版：单页四行（外观定稿见 .selfcheck/home-mockups/src/mockup.html），不再有圆点翻页-->
+            <div id="homePage" class="page active">
                 <div id="homeWallpaperLayer" class="pageBackgroundLayer" aria-hidden="true"></div>
-                <!--2.63 主页面壁纸层：绝对定位铺满，翻页时不动-->
-                <div id="homeWidget"><!--2.8 主页面小组件：上 2/3 图片 + 下 1/3 纪念日-->
-                    <button id="homeWidgetImageBtn" type="button" aria-label="更换小组件图片"></button><!--上 2/3：没图浅灰占位，点一下选图；已有图先弹小窗-->
-                    <button id="homeWidgetAnniversaryBtn" type="button"><!--下 1/3：整条可点，打开纪念日弹窗-->
-                        <span id="homeWidgetDays" class="homeWidgetDays"></span><!--较大字体的天数：过去显示天数，今天显示「今天」，未来显示「还有 N 天」-->
-                        <span id="homeWidgetMeta" class="homeWidgetMeta"></span><!--日期 · 自定义文本；未设定时是引导字-->
-                    </button>
+                <!--2.63 主页面壁纸层：绝对定位铺满，占位时露出页面自身的浅色底-->
+                <div id="homeBody"><!--四行内容：左右边距 16、行距 18-->
+                    <div class="homeRow homeRowSplit"><!--第一行：左 2×2 入口（提醒 + 三个未做）+ 右方形纪念日-->
+                        <div id="homeTopGrid" class="homeEntryGrid"></div><!--入口按钮由 renderHome 按 HOME_APPS 生成-->
+                        <button id="homeAnniversaryCard" class="homeGlass homeSquare homeAnniv" type="button">
+                            <span id="homeAnnivDate" class="homeAnnivDate"></span><!--上：小字日期 YYYY.MM.DD-->
+                            <span id="homeAnnivDays" class="homeAnnivDays"></span><!--中：很大的天数（今天 / 未设定时换文案）-->
+                            <span id="homeAnnivText" class="homeAnnivText"></span><!--下：自定义文本；未设定时是引导字-->
+                        </button>
+                    </div>
+
+                    <div class="homeRow"><!--第二行：通宽备忘组件-->
+                        <div class="homeGlass homeNote">
+                            <div class="homeNoteText">这一年的照片、语音和便签散落在手机各个角落，今天终于按月份重新排好，顺手把那些一直没来得及说出口的话也一起写了进去，留着以后慢慢翻。</div><!--示例文本：单行约 20 字、最多 3 行，超出以「…」收尾-->
+                            <div class="homeNoteRule"><!--虚线上方的分栏行：容量的三条约定，原样保留-->
+                                <span><b>①</b> 单行 ≤ <b>20</b> 字</span>
+                                <span><b>②</b> 最多 <b>3</b> 行</span>
+                                <span><b>③</b> 超出以「…」收尾</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="homeRow"><!--第三行：通宽待办组件（数据未做，整块只给一句提示）-->
+                        <button id="homeTodoCard" class="homeGlass homeTodo" type="button">
+                            <span class="homeTodoLeft">
+                                <span class="homeTodoBadge"><span class="homeTodoBadgeIcon" data-icon="list-dots"></span></span><!--圆形图标-->
+                                <span class="homeTodoCount">
+                                    <span class="homeTodoNum">4</span><!--大数字：占位，接数据后只换这两个值-->
+                                    <span class="homeTodoCap">条未完成</span>
+                                </span>
+                            </span>
+                            <span class="homeTodoList"><!--四条占位行：空心圈 + 文本-->
+                                <span class="homeTodoRow"><span class="homeTodoCheck"></span><span class="homeTodoText">待办 1</span></span>
+                                <span class="homeTodoRow"><span class="homeTodoCheck"></span><span class="homeTodoText">待办 2</span></span>
+                                <span class="homeTodoRow"><span class="homeTodoCheck"></span><span class="homeTodoText">待办 3</span></span>
+                                <span class="homeTodoRow"><span class="homeTodoCheck"></span><span class="homeTodoText">待办 4</span></span>
+                            </span>
+                        </button>
+                    </div>
+
+                    <div class="homeRow homeRowSplit"><!--第四行：左方形统计（纯占位骨架）+ 右 2×2 入口-->
+                        <div class="homeGlass homeSquare homeStat" aria-hidden="true">
+                            <span class="homeStatRow"><i class="homeStatChip"></i><i class="homeStatPh"></i></span>
+                            <span class="homeStatRow"><i class="homeStatChip"></i><i class="homeStatPh"></i></span>
+                            <span class="homeStatRow"><i class="homeStatChip"></i><i class="homeStatPh"></i></span>
+                        </div>
+                        <div id="homeBottomGrid" class="homeEntryGrid"></div><!--聊天 / 信箱 / 时光碎片 / 交流-->
+                    </div>
                 </div>
-                <div id="homeMiddleSpace"></div><!--中间留白：图标区从下半屏开始-->
-                <div id="homePager" class="homePager"><!--横向翻页容器-->
-                    <div id="homePages"></div><!--每页四列图标，由 HOME_APPS 生成-->
-                </div>
-                <div id="homeDots" class="homeDots"></div><!--页面圆点：有几页就几个-->
-                <div id="homeHint" class="homeHint" role="status" aria-live="polite"></div><!--3.0 轻提示：点占位入口时短暂显示-->
+                <div id="homeHint" class="homeHint" role="status" aria-live="polite"></div><!--3.0 轻提示：点占位入口 / 待办时短暂显示-->
             </div>
             <div id="chatPage" class="page">
                 <div id="chatBackgroundLayer" class="pageBackgroundLayer" aria-hidden="true"></div>
@@ -746,8 +783,6 @@
         style="display:none"><!--2.66 碎片配图选图：独立 input，绝不复用 chatImageFileInput-->
     <input id="fragmentDetailImageInput" type="file" accept="image/*"
         style="display:none"><!--2.68 详情页改图：同样是独立 input-->
-    <input id="homeWidgetImageFileInput" type="file" accept="image/*"
-        style="display:none"><!--2.8 小组件图片选图：独立 input，不设 multiple，选完清 value-->
 
     <div id="imageViewer" aria-hidden="true"><img id="imageViewerImg" alt="图片预览">
         <div id="imageViewerHint">图片加载失败</div>
@@ -1201,20 +1236,6 @@
         </div>
     </div>
 
-    <!--2.8 已有小组件图片时的小窗：更换图片 / 恢复默认 / 取消-->
-    <div id="homeWidgetChoiceModal" class="modalMask">
-        <div class="dlg dlg--b">
-            <div class="dlg-head">
-                <div class="dlg-title">小组件图片</div>
-            </div>
-            <div class="dlg-foot btn-row btn-row--stack">
-                <button id="homeWidgetResetBtn" class="btn-text btn--danger" type="button">恢复默认</button><!--删掉固定 id 记录并立刻还原浅灰占位-->
-                <button id="homeWidgetCancelBtn" class="btn-text" type="button">取消</button><!--不改动-->
-                <button id="homeWidgetChooseBtn" class="btn-text" type="button">更换图片</button><!--重新拉起选图-->
-            </div>
-        </div>
-    </div>
-
     <div id="letterWriteModal" class="modalMask"><!--2.57.1 写信弹窗：信纸外观，输入框完全隐形-->
         <div class="letterSheet"><!--2.9 承托层：白卡托住信纸，信纸以外不再透出页面-->
         <div class="letterPaper">
@@ -1271,8 +1292,10 @@
     <script src="js/features/media.js"></script>
     <!-- 2.63 背景图：聊天背景 / 主页面壁纸（依赖 state 与媒体仓库，入口在详情页与设置页） -->
     <script src="js/features/background.js"></script>
-    <!-- 2.8 主页面小组件：图片 + 纪念日（依赖 state / 设置 / 媒体仓库，复用 background.js 的压缩链路） -->
+    <!-- 2.8 主页面小组件：纪念日三段式（依赖 state / 设置 / 滚轮） -->
     <script src="js/features/home-widget.js"></script>
+    <!-- 3.39 主页面改版：旧大组件图片一次性导出并从 media 仓库删除（须排在 import.js 之前） -->
+    <script src="js/features/home-cleanup.js"></script>
     <!-- 页面导航：showPage 与返回 / 底栏 -->
     <script src="js/ui/navigation.js"></script>
     <!-- 主页面：加载即 renderHome，必须排在 icons-runtime 之后 -->

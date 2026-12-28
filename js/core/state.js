@@ -79,7 +79,7 @@ const MEDIA_KIND_STICKER = "sticker";
 const MEDIA_KIND_AVATAR = "avatar";//2.574 头像也走媒体仓库，单独一种 kind
 const MEDIA_KIND_CHAT_BACKGROUND = "chatBackground";//2.63 聊天背景
 const MEDIA_KIND_HOME_WALLPAPER = "homeWallpaper";//2.63 主页面壁纸
-const MEDIA_KIND_HOME_WIDGET = "homeWidget";//2.8 主页面小组件图片
+//3.39 主页面改版：旧大组件图片的 kind（homeWidget）已从白名单退场，遗留记录由 js/features/home-cleanup.js 清掉
 let mediaData = [];//[{id, kind, mime, data, createdAt}]
 let mediaMap = {};//id → 媒体对象，渲染时按 mediaId 直接取
 //2.64 聊天图片是一次性内容，单独放 images 仓库：一条一个键（键就是图片 id），值直接是 dataURL 字符串

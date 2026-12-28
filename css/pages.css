@@ -2,195 +2,373 @@
 
 
 
-            /* 2.53-A 主页面：手机桌面式（小组件 + 下半屏图标 + 圆点翻页） */
+            /* 3.39 主页面改版：单页四行，去掉圆点翻页与左右滑动
+               外观定稿：.selfcheck/home-mockups/src/mockup.html
+               几何：左右边距 16、内容 343、方形组件 165.5（1fr 1fr + 12 列距）、
+               单个入口 60.75（格 78.75 − 文字 14 − 间隙 4）、行距 18、待办 184、备忘 128 */
             #homePage.active {
                 position: relative;
-                /* 2.63 壁纸层以主页面为定位参考 */
                 display: flex;
                 flex-direction: column;
-                overflow: hidden;
+                overflow-y: auto;
+                /* 小屏放不下四行时整页滚动，不再把组件裁掉 */
             }
 
-            /* 2.8 主页面小组件：上 2/3 图片 + 下 1/3 纪念日
-               左右边距与软件区共用 --home-side，保证两处严格对齐；相对上一版整体下移 20px
-               层级：在壁纸层之上（z-index 1），底栏在页面容器外、天然在它下面；
-               只在小组件自己的矩形里吃点击，不挡桌面图标 */
-            #homeWidget {
+            /* 桌面这层铺的浅色底：顶栏留白与底栏区域也吃到，磨砂壳才透得出层次
+               设了主页面壁纸时，壁纸层（#homeWallpaperLayer）盖在上面，这层看不见 */
+            #app.isHome {
+                background: linear-gradient(158deg, #e9f4fe 0%, #eef8f6 46%, #f9f4ec 100%);
+            }
+
+            /* 四行容器：不拉伸，内容自上往下排，剩余高度留到底部 */
+            #homeBody {
+                position: relative;
+                z-index: 1;
                 flex: 0 0 auto;
-                height: 33.333%;
                 margin: 20px var(--home-side) 0;
                 display: flex;
                 flex-direction: column;
-                overflow: hidden;
-                border-radius: 18px;
-                background: #fff;
-                box-sizing: border-box;
-                position: relative;
-                z-index: 1;
+                gap: var(--home-row-gap);
             }
 
-            /* 上 2/3：可点击导入图片，没图时浅灰底占位 */
-            #homeWidgetImageBtn {
-                flex: 2 1 0;
-                min-height: 0;
-                width: 100%;
+            .homeRow {
+                flex: 0 0 auto;
+            }
+
+            /* 一行左右两块：左方形 + 右方形（纪念日 / 统计与入口共用） */
+            .homeRowSplit {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                column-gap: var(--home-col-gap);
+                align-items: center;
+            }
+
+            /* 毛玻璃壳：备忘 / 待办卡片与两个方形组件共用一套底 */
+            .homeGlass {
+                position: relative;
+                box-sizing: border-box;
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.28) 100%);
+                backdrop-filter: blur(20px) saturate(185%);
+                -webkit-backdrop-filter: blur(20px) saturate(185%);
+                border: 1px solid rgba(255, 255, 255, 0.72);
+                box-shadow: 0 10px 26px rgba(31, 63, 96, 0.12),
+                    0 2px 6px rgba(31, 63, 96, 0.05),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+                border-radius: var(--radius-xl);
+            }
+
+            /* 方形组件：正方形由宽度决定，与小方形入口格严格同边 */
+            .homeSquare {
+                aspect-ratio: 1 / 1;
+            }
+
+            /* ===== 入口 2×2 宫格：外框 165.5，内部间距 8 ===== */
+            .homeEntryGrid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: 1fr 1fr;
+                gap: var(--home-grid-gap);
+                aspect-ratio: 1 / 1;
+            }
+
+            .homeEntry {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 4px;
+                min-width: 0;
                 padding: 0;
                 border: none;
-                background-color: #e8e8e8;
-                background-size: cover;
-                background-position: center;
-                background-repeat: no-repeat;
+                background: none;
+                font-family: inherit;
+                color: inherit;
                 cursor: pointer;
             }
 
-            /* 下 1/3：白底，右边一行「日期 · 自定义文本」 */
-            #homeWidgetAnniversaryBtn {
-                flex: 1 1 0;
-                min-height: 0;
-                width: 100%;
+            /* 入口块：白色磨砂，只留白色两层，不叠深色 / 彩色渐变
+               阴影比定稿再淡一档：远看只留一层薄边界，不发脏 */
+            .homeEntryTile {
+                width: calc(100% - var(--home-entry-inset));
+                aspect-ratio: 1 / 1;
+                border-radius: var(--radius-lg);
                 display: flex;
                 align-items: center;
-                gap: 8px;
-                padding: 0 12px;
-                border: none;
-                border-top: 1px solid var(--ui-border);
-                background: #fff;
-                text-align: left;
+                justify-content: center;
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.38) 100%);
+                backdrop-filter: blur(16px) saturate(200%);
+                -webkit-backdrop-filter: blur(16px) saturate(200%);
+                border: 1px solid rgba(255, 255, 255, 0.82);
+                box-shadow: 0 3px 8px rgba(31, 63, 96, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+                color: #fff;
+                /* 图标 svg 的 stroke 是 currentColor，这里给白色 */
+            }
+
+            .homeEntryIcon {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 26px;
+                height: 26px;
+                font-size: 26px;
+                line-height: 1;
+            }
+
+            /* 白线落在白磨砂上：只靠一层浅投影立住，不再叠第二层重影 */
+            .homeEntryIcon svg {
+                width: 1em;
+                height: 1em;
+                filter: drop-shadow(0 1px 1px rgba(16, 44, 76, 0.42));
+            }
+
+            .homeEntryName {
+                width: 100%;
+                height: 14px;
+                line-height: 14px;
+                font-size: 11px;
+                text-align: center;
+                color: rgba(0, 0, 0, 0.52);
                 overflow: hidden;
-                box-sizing: border-box;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            /* 未做占位：更薄一档 + 白色虚线图标，明确「还没做、不可点」 */
+            .homeEntry.isSoon {
+                cursor: default;
+            }
+
+            .homeEntry.isSoon .homeEntryTile {
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.24) 100%);
+                border-color: rgba(255, 255, 255, 0.5);
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+                color: rgba(255, 255, 255, 0.85);
+            }
+
+            .homeEntry.isSoon .homeEntryIcon svg {
+                stroke-dasharray: 3 3;
+                filter: none;
+            }
+
+            .homeEntry.isSoon .homeEntryName {
+                color: var(--text-faint);
+            }
+
+            /* ===== 方形纪念日：上小字日期 / 中 52px 天数 / 下自定义文本 ===== */
+            .homeAnniv {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                justify-content: space-between;
+                padding: 14px 14px 13px;
+                text-align: left;
+                font-family: inherit;
+                overflow: hidden;
                 cursor: pointer;
             }
 
-            /* 三个状态的文案（595 天 / 今天 / 还有 10 天）统一这个字号，视觉分量一致 */
-            .homeWidgetDays {
-                flex: 0 0 auto;
-                font-size: 26px;
-                line-height: 1;
-                font-weight: 600;
-                color: #111;
-                white-space: nowrap;
-                padding:5px;
+            .homeAnnivDate {
+                font-size: 11px;
+                line-height: 13px;
+                letter-spacing: 0.04em;
+                color: var(--text-muted);
+                font-variant-numeric: tabular-nums;
             }
 
-            /* 日期 · 自定义文本：字号比天数小一档、比原来的 12px 更实，单行超长仍省略 */
-            .homeWidgetMeta {
-                flex: 1 1 auto;
-                min-width: 0;
-                font-size: 14px;
-                line-height: 1.3;
-                color: var(--ui-muted);
+            .homeAnnivDays {
+                font-size: 52px;
+                line-height: 0.94;
+                font-weight: 600;
+                letter-spacing: -0.03em;
+                color: rgba(0, 0, 0, 0.86);
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+            }
+
+            .homeAnnivText {
+                max-width: 100%;
+                font-size: 12px;
+                line-height: 15px;
+                color: rgba(0, 0, 0, 0.50);
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
             }
 
             /* 未设定纪念日时的引导字 */
-            .homeWidgetMeta.isGuide {
-                color: #aaa;
+            .homeAnnivText.isGuide {
+                color: var(--text-faint);
             }
 
-            /* 中间留白吃掉剩余高度：软件区因此整体贴住下方圆点 */
-            #homeMiddleSpace {
-                flex: 1 1 auto;
-                min-height: 0;
-            }
-
-            /* 软件区固定两行：高度 = 2 × 单元格 + 行间距，不再撑满剩余空间 */
-            #homePager {
-                flex: 0 0 auto;
-                height: calc(2 * var(--home-cell-height) + var(--home-row-gap));
-                overflow: hidden;
-                margin: 0 var(--home-side);
-                position: relative;
-                /* 2.63 翻页轨道在壁纸层之上 */
-                z-index: 1;
-            }
-
-            #homePages {
-                display: flex;
-                height: 100%;
-                transition: transform 0.2s ease;
-            }
-
-            .homeAppPage {
-                flex: 0 0 100%;
-                display: grid;
-                grid-template-columns: repeat(4, 1fr);
-                /* 每行四个等距图标 */
-                column-gap: var(--home-gap);
-                row-gap: var(--home-row-gap);
-                align-content: start;
-                box-sizing: border-box;
-            }
-
-            .homeApp {
+            /* ===== 备忘：通宽 128，示例文本 3 行 + 虚线分栏 ===== */
+            .homeNote {
+                height: var(--home-note-height);
+                padding: 14px 16px 12px;
                 display: flex;
                 flex-direction: column;
+                justify-content: space-between;
+            }
+
+            /* 15px 中文：内容宽 311 → 一行约 20 字；硬截 3 行，超出以「…」收尾 */
+            .homeNoteText {
+                font-size: 15px;
+                line-height: 22px;
+                color: rgba(0, 0, 0, 0.74);
+                display: -webkit-box;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: 3;
+                overflow: hidden;
+            }
+
+            .homeNoteRule {
+                display: flex;
                 align-items: center;
-                gap: 4px;
-                min-width: 0;
-                /* 允许窄屏列收缩，名称才能省略 */
-                padding: 0;
-                border: none;
-                background: none;
+                gap: 12px;
+                padding-top: 7px;
+                border-top: 1px dashed rgba(0, 0, 0, 0.10);
+                font-size: 11px;
+                line-height: 15px;
+                color: rgba(0, 0, 0, 0.45);
+                white-space: nowrap;
+            }
+
+            .homeNoteRule b {
+                font-weight: 600;
+                color: var(--color-accent);
+            }
+
+            /* ===== 待办：通宽 184，左 74 固定列 + 右列表 ===== */
+            .homeTodo {
+                width: 100%;
+                /* button 默认按内容收窄，这里强制通宽（与备忘组件同边） */
+                height: var(--home-todo-height);
+                padding: 15px 18px;
+                display: flex;
+                align-items: stretch;
+                gap: 14px;
+                text-align: left;
+                font-family: inherit;
                 cursor: pointer;
             }
 
-            .homeAppIcon {
-                width: var(--home-icon-size);
-                height: var(--home-icon-size);
-                border-radius: var(--home-icon-radius);
-                border: 1px solid var(--home-icon-border);
-                background: #fff;
+            .homeTodoLeft {
+                flex: 0 0 74px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: space-between;
+            }
+
+            .homeTodoBadge {
+                width: 46px;
+                height: 46px;
+                border-radius: 50%;
+                background: var(--color-accent);
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                color: #555;
+                box-shadow: 0 6px 14px rgba(0, 122, 255, 0.30);
+                color: var(--color-accent-text);
+            }
+
+            .homeTodoBadgeIcon {
+                display: inline-flex;
+                width: 22px;
+                height: 22px;
+                font-size: 22px;
+                line-height: 1;
+            }
+
+            .homeTodoBadgeIcon svg {
+                width: 1em;
+                height: 1em;
+            }
+
+            .homeTodoCount {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 3px;
+            }
+
+            .homeTodoNum {
+                font-size: 48px;
+                line-height: 1;
+                font-weight: 700;
+                letter-spacing: -0.03em;
+                color: rgba(0, 0, 0, 0.86);
+                font-variant-numeric: tabular-nums;
+            }
+
+            .homeTodoCap {
+                font-size: 12px;
+                line-height: 15px;
+                color: var(--color-accent);
+            }
+
+            .homeTodoList {
+                flex: 1 1 auto;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 12px;
+                padding: 1px 0;
+            }
+
+            .homeTodoRow {
+                display: flex;
+                align-items: center;
+                gap: 11px;
+            }
+
+            /* 空心圈：黑 16% 两像素边，白 45% 底 */
+            .homeTodoCheck {
+                flex: 0 0 auto;
+                width: 22px;
+                height: 22px;
+                border-radius: 50%;
+                border: 2px solid rgba(0, 0, 0, 0.16);
+                background: rgba(255, 255, 255, 0.45);
                 box-sizing: border-box;
             }
 
-            .homeAppIcon svg {
-                width: 28px;
-                height: 28px;
-            }
-
-            .homeAppName {
-                width: 100%;
-                max-width: 100%;
-                height: var(--home-label-height);
-                line-height: var(--home-label-height);
-                font-size: 11px;
-                color: #888;
+            .homeTodoText {
+                font-size: 16px;
+                line-height: 22px;
+                color: rgba(0, 0, 0, 0.72);
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
             }
 
-            #homeDots {
-                flex: 0 0 auto;
-                height: 18px;
+            /* ===== 统计：只有占位骨架，不出现任何真实文本 / 数字 ===== */
+            .homeStat {
+                padding: 16px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+            }
+
+            .homeStatRow {
                 display: flex;
                 align-items: center;
-                justify-content: center;
-                gap: 6px;
-                margin: 20px 0 6px;
-                /* 2.8 软件区底边到圆点固定 10px */
-                position: relative;
-                /* 2.63 圆点在壁纸层之上 */
-                z-index: 1;
+                justify-content: space-between;
+                height: 31%;
             }
 
-            .homeDot {
-                width: 6px;
-                height: 6px;
-                padding: 0;
-                border: none;
-                border-radius: 50%;
-                background: #ccc;
+            /* 左 30×9 圆角条 = 标签位，右 44×20 圆角块 = 数字位 */
+            .homeStatChip {
+                width: 30px;
+                height: 9px;
+                border-radius: 5px;
+                background: rgba(0, 0, 0, 0.10);
             }
 
-            .homeDot.active {
-                background: #333;
+            .homeStatPh {
+                width: 44px;
+                height: 20px;
+                border-radius: 7px;
+                background: rgba(0, 0, 0, 0.06);
             }
 
             /* 3.0 主页面轻提示：与聊天区提示胶囊同一套变量（fill-subtle 底 + 1px 边 + 灰字），
@@ -567,23 +745,33 @@
                 cursor: not-allowed;
             }
 
+            /* 3.39 底栏改磨砂胶囊壳：与主页面各组件同一套玻璃底，图标仍是原来三个、不加文字
+               高度 58、左右边距 16、离底 22；选中态仍走 accent */
             #bottomBar {
                 flex-shrink: 0;
                 display: flex;
-                justify-content: space-around;
-                padding: 10px 0;
-                background: var(--bar-bg);
-                /* 2.552 底栏统一浅灰 */
-                border-top: 1px solid var(--ui-border);
+                align-items: center;
+                height: 58px;
+                margin: 0 var(--home-side) 22px;
+                padding: 0;
+                box-sizing: border-box;
+                border: 1px solid rgba(255, 255, 255, 0.95);
+                border-radius: 29px;
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.92) 0%, rgba(238, 244, 250, 0.74) 100%);
+                backdrop-filter: blur(24px) saturate(150%);
+                -webkit-backdrop-filter: blur(24px) saturate(150%);
+                box-shadow: 0 12px 28px rgba(31, 63, 96, 0.13),
+                    0 2px 6px rgba(31, 63, 96, 0.05),
+                    inset 0 1px 0 rgba(255, 255, 255, 1);
             }
 
             #bottomBar button {
                 flex: 1;
+                height: 100%;
                 display: flex;
-                flex-direction: column;
                 align-items: center;
-                gap: 2px;
-                padding: 10px;
+                justify-content: center;
+                padding: 0;
                 border: none;
                 background: none;
                 font-size: 14px;
@@ -593,16 +781,16 @@
 
             #bottomBar button.active {
                 color: var(--bar-color-active);
-                /* 选中：黑色，图标走 currentColor 一起变 */
+                /* 选中：蓝，图标走 currentColor 一起变 */
             }
 
             .barIcon {
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                width: 18px;
-                height: 18px;
-                font-size: 18px;
+                width: 20px;
+                height: 20px;
+                font-size: 20px;
                 line-height: 1;
             }
 

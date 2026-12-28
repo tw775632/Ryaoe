@@ -158,15 +158,23 @@
     --lenormand-note-color: #8a443b;
     /* 注释气泡文字：桃粉加深，13px 在 #f9dcd6 / 玻璃底上对比度 ≥4.5:1 */
 
-    /* -- 2.53-A 主页面桌面网格 -- */
+    /* -- 3.39 主页面四行组件几何（数值来自外观定稿 mockup.html） -- */
     --home-side: 16px;
-    --home-icon-size: 65px;
-    --home-icon-radius: var(--radius-lg);
-    --home-icon-border: #8a8a8a;
-    --home-gap: 10px;
-    --home-row-gap: 14px;
+    /* 左右边距：内容宽 = 屏宽 − 32（375 下正好 343） */
+    --home-col-gap: 12px;
+    /* 同一行左右两块之间的间距 */
+    --home-row-gap: 18px;
+    /* 四行之间的间距 */
+    --home-grid-gap: 8px;
+    /* 2×2 入口宫格内部间距 */
+    --home-entry-inset: 18px;
+    /* 入口块左右各让 9：格 78.75 − 18 = 60.75 */
     --home-label-height: 14px;
-    --home-cell-height: calc(var(--home-icon-size) + 4px + var(--home-label-height));
+    /* 入口名称行高，与小方形宫格同构 */
+    --home-note-height: 128px;
+    /* 通宽备忘组件固定高 */
+    --home-todo-height: 184px;
+    /* 通宽待办组件固定高 */
 
     /* -- 2.53-B 头像 -- */
     --profile-avatar-size: 64px;
@@ -279,10 +287,9 @@
     --question-reply: #2f5d4a;
 }
 
-/* 320 宽：70px 图标四列排不下时收紧边距与列距，保证不溢出 */
+/* 320 宽：四行组件左右收边距，保证方形格不被挤到换行 */
 @media (max-width: 340px) {
     :root {
         --home-side: 8px;
-        --home-gap: 6px;
     }
 }
