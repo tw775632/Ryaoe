@@ -252,12 +252,13 @@
                 color: var(--color-accent);
             }
 
-            /* ===== 待办：通宽 184，左 74 固定列 + 右列表 ===== */
+            /* ===== 待办：通宽 184，左 74 固定列 + 右列表 =====
+               上下内边距 10（3.392 从 15 收到 10）：内高 164，四条占位行在里面均分，靠边框只留 10 */
             .homeTodo {
                 width: 100%;
                 /* button 默认按内容收窄，这里强制通宽（与备忘组件同边） */
                 height: var(--home-todo-height);
-                padding: 15px 18px;
+                padding: 10px 18px;
                 display: flex;
                 align-items: stretch;
                 gap: 14px;
@@ -326,9 +327,10 @@
                 min-width: 0;
                 display: flex;
                 flex-direction: column;
-                justify-content: center;
+                /* 四条行在内高里均分（3.392）：上下贴内边距各 10，行间余量三等分，
+                   不再出现「行贴着中线、外面一大片空」的观感 */
+                justify-content: space-between;
                 gap: 12px;
-                padding: 1px 0;
             }
 
             .homeTodoRow {
