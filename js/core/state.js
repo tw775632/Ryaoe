@@ -17,6 +17,8 @@ const defaultSettings = {
     questionWaitSeconds:10,//2.75 提问卡片从提问到出结果的等待秒数（3–60 取整）
     anniversaryDate:"",//2.8 纪念日日期 YYYY-MM-DD，空表示还没设定
     anniversaryText:"",//2.8 纪念日自定义文本，最多 15 个字符
+    homeNoteText:"",//3.395 主页备忘正文：最多两行（可换行），空 = 还没写过
+    homeNoteUpdatedAt:"",//3.395 主页备忘上次更改日期 YYYY-MM-DD；空 = 还没写过
     dndStartHour:23,//2.852 免打扰开始整点（0–23）；start === end 视为不启用
     dndEndHour:8,//2.852 免打扰结束整点（0–23）；start > end 表示跨天
     tapGroups:["未分类"],//2.9 拍一拍分组：与字卡分组无关，未分类必须始终存在且排第一
@@ -99,7 +101,7 @@ let backgroundUrls = {chat:"", home:""};
 let nameDialogWho = null;//称呼弹层当前改的是谁
 //文字类设置：单独校验，别被数字那套逻辑误伤
 //2.8 纪念日两项也是文字类：日期按格式校验、文本按字数截断，都走下面的单项规整
-const NAME_SETTING_KEYS = ["userName","peerName","peerRemark","lastBackupAt","backupReminderDismissedDate","anniversaryDate","anniversaryText"];
+const NAME_SETTING_KEYS = ["userName","peerName","peerRemark","lastBackupAt","backupReminderDismissedDate","anniversaryDate","anniversaryText","homeNoteText","homeNoteUpdatedAt"];
 
 //2.59 布尔类设置：Number(true)=1 会被存成数字，所以跳过数字那一套，单独按 true 判定
 const FLAG_SETTING_KEYS = ["keepAliveEnabled"];

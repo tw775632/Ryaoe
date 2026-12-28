@@ -108,6 +108,18 @@ function normalizeAnniversaryText(raw){
     return Array.from(raw.trim()).slice(0, 15).join("");
 }
 
+//3.395 主页备忘正文：统一换行符，trim，最多两行（再多行直接截掉）；空串表示还没写过
+//两行是小组件的显示上限，写库前就截断，免得界面上出现第三行看不见的字
+function normalizeHomeNoteText(raw){
+    if(typeof raw !== "string"){
+        return "";
+    }
+    const lines = raw.replace(/\r\n?/g, "\n").replace(/\u00a0/g, " ").split("\n");
+    return lines.slice(0, 2).map(function(line){
+        return line.trim();
+    }).join("\n").trim();
+}
+
 //2.852 免打扰整点：只认数字 / 数字字符串，四舍五入后夹在 0–23；其它一律回落默认
 function normalizeHourSetting(raw,fallback){
     let value;
@@ -150,6 +162,9 @@ function normalizeSettings(saved){
         //2.8 老备份没有这两项时 normalize 收到 undefined，回落成空（= 未设定）
         result.anniversaryDate = normalizeAnniversaryDate(saved.anniversaryDate);
         result.anniversaryText = normalizeAnniversaryText(saved.anniversaryText);
+        //3.395 主页备忘：老备份同样没有这两项，回落成空（= 还没写过）
+        result.homeNoteText = normalizeHomeNoteText(saved.homeNoteText);
+        result.homeNoteUpdatedAt = normalizeDateKey(saved.homeNoteUpdatedAt);
     }
     result.waitSeconds = Math.min(10, Math.max(0, result.waitSeconds));//等待上限 10 秒，和界面一致
     result.questionWaitSeconds = Math.min(60, Math.max(3, Math.round(result.questionWaitSeconds || defaultSettings.questionWaitSeconds)));//2.75 提问等待夹在 3–60 的整秒

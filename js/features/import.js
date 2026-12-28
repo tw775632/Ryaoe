@@ -350,8 +350,8 @@ if(Array.isArray(data.fragments) && data.fragments.length > 0){
         await loadAvatarUrls();//按 media id 重新取头像，media 里没有会退回 images 老键
         await loadBackgroundUrls();//2.63 导入后重新取背景图；文件里没有 media（轻量）时回落为空
         renderBackgrounds();//2.63 立刻刷新两层背景，缺图就还原默认底色
-        await loadHomeWidgetImage();//2.8 导入后重新取小组件图片；轻量文件没有 media，回落浅灰占位
-        renderHomeWidget();//2.8 小组件按导入后的设置（纪念日）与图片重绘
+        renderHomeWidget();//2.8 小组件按导入后的设置（纪念日）重绘；3.39 起不再有图片可读
+        renderHomeNote();//3.395 备忘组件按导入后的文本与更改日期重绘
 
         renderMessages();                            // 统一重绘
         renderChatDetailForm();//详情页头像 / 称呼一起刷新

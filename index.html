@@ -34,14 +34,10 @@
                         </button>
                     </div>
 
-                    <div class="homeRow"><!--第二行：通宽备忘组件-->
+                    <div class="homeRow"><!--第二行：通宽备忘组件（3.395 起可点编辑，最多两行）-->
                         <div class="homeGlass homeNote">
-                            <div class="homeNoteText">这一年的照片、语音和便签散落在手机各个角落，今天终于按月份重新排好，顺手把那些一直没来得及说出口的话也一起写了进去，留着以后慢慢翻。</div><!--示例文本：单行约 20 字、最多 3 行，超出以「…」收尾-->
-                            <div class="homeNoteRule"><!--虚线上方的分栏行：容量的三条约定，原样保留-->
-                                <span><b>①</b> 单行 ≤ <b>20</b> 字</span>
-                                <span><b>②</b> 最多 <b>3</b> 行</span>
-                                <span><b>③</b> 超出以「…」收尾</span>
-                            </div>
+                            <div id="homeNoteText" class="homeNoteText isGuide" role="button" tabindex="0">点这里写一条备忘</div><!--点它打开编辑弹窗；空内容时是这句引导字-->
+                            <div id="homeNoteMeta" class="homeNoteRule">还没写过</div><!--虚线下：上次更改时间 YYYY.MM.DD，已过去 X 日-->
                         </div>
                     </div>
 
@@ -1196,6 +1192,23 @@
         </div>
     </div>
 
+    <!--3.395 主页备忘弹窗：两行文本，确认后写进设置并立刻重绘小组件-->
+    <div id="homeNoteModal" class="modalMask">
+        <div class="dlg dlg--b">
+            <div class="dlg-head">
+                <div class="dlg-title">写一条备忘</div>
+            </div>
+            <div class="dlg-body">
+                <textarea id="homeNoteInput" rows="2" placeholder="最多两行，回车换行"></textarea>
+                <div id="homeNoteHint" class="homeNoteHint">还能写两行</div><!--两行上限的实时提示-->
+            </div>
+            <div class="dlg-foot btn-row">
+                <button id="homeNoteCancelBtn" class="btn-text" type="button">取消</button><!--不改动-->
+                <button id="homeNoteConfirmBtn" class="btn-text" type="button">确认</button><!--写入设置并重绘小组件-->
+            </div>
+        </div>
+    </div>
+
     <!--2.8 纪念日弹窗：自定义文本 + 手搓年/月/日三列滚轮-->
     <div id="anniversaryModal" class="modalMask">
         <div class="dlg dlg--b">
@@ -1294,6 +1307,8 @@
     <script src="js/features/background.js"></script>
     <!-- 2.8 主页面小组件：纪念日三段式（依赖 state / 设置 / 滚轮） -->
     <script src="js/features/home-widget.js"></script>
+    <!-- 3.395 主页面备忘组件：点文本区编辑（最多两行）/ 上次更改时间与已过去天数 -->
+    <script src="js/features/home-note.js"></script>
     <!-- 3.39 主页面改版：旧大组件图片一次性导出并从 media 仓库删除（须排在 import.js 之前） -->
     <script src="js/features/home-cleanup.js"></script>
     <!-- 页面导航：showPage 与返回 / 底栏 -->
