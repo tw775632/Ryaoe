@@ -1,6 +1,8 @@
 /* ===== 3.37 查岗 B 路：/schedule 云端任务 + 打开兑现 =====
    目标：三条查岗都走 worker/peer-push.js 的通用 /schedule，App 没开也能收到推送；
    打开 App / 点通知后，按同一份任务台账兑现成弹窗。
+   3.38 起再加一条铁律：同一类（报备 / 检查 / 情话 / 催回复）只登记一条——
+   这一类有未处理的（弹着 / 排队 / 到点还没兑现）就一条都不登记，已登记的到点也撤掉。
    这个文件只做四件事：
      1) 把「报备时刻 / 检查五档 / 思念延后 10 分钟」算成候选任务；
      2) 按「系统通知」三条开关登记 / 注销云端 job（关掉就逐条 DELETE）；
@@ -133,74 +135,116 @@ function inspectionPushBuildJob(kind, id, dueAt, extra){
     };
 }
 
-//这一轮该登记哪些 job：只算将来；已兑现 / 已过 / 开关关掉 / 抽不卡的一律不登记
+//报备候选：今天起 3 天，按日期种子计划逐格算；只算将来（到点的交给本地 tick）
+function inspectionPushReportCandidates(now, nowValue){
+    const list = [];
+    for(let i = 0; i < INSPECTION_PUSH_DAYS; i++){
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+        const dateKey = inspectionDateKey(day);
+        inspectionReportPlanFor(dateKey).forEach(function(slot){
+            if(typeof inspectionReportSlotIsFired === "function"
+                && inspectionReportSlotIsFired(dateKey, slot.windowKey, nowValue)){
+                return;
+            }
+            const at = new Date(
+                day.getFullYear(),
+                day.getMonth(),
+                day.getDate(),
+                Math.floor(slot.minutes / 60),
+                slot.minutes % 60,
+                0,
+                0
+            ).getTime();
+            if(at <= nowValue + 1000){
+                return;//已经到点 / 刚过点：交给本地 tick 兑现或作废，不再登记
+            }
+            const id = inspectionPushReportJobId(dateKey, slot.windowKey);
+            if(inspectionPushTaskConsumed(id)){
+                return;
+            }
+            list.push(inspectionPushBuildJob("report", id, at, {
+                date:dateKey,
+                windowKey:slot.windowKey,
+            }));
+        });
+    }
+    return list;
+}
+
+//这一类现在能不能登记新任务：已经有没处理的（弹着 / 排队 / 到点还没兑现）就一条都不登
+function inspectionPushClassBlocked(cls, nowValue){
+    if(typeof inspectionClassPendingInApp === "function" && inspectionClassPendingInApp(cls)){
+        return true;
+    }
+    if(typeof inspectionClassPendingDue === "function" && inspectionClassPendingDue(cls, nowValue)){
+        return true;
+    }
+    return false;
+}
+
+//同一类只保留最早的一条：推出去没人处理，这一类就不再有下一条
+function inspectionPushPickPerClass(groups, nowValue){
+    const jobs = [];
+    (groups || []).forEach(function(group){
+        if(!group || !Array.isArray(group.jobs) || group.jobs.length === 0){
+            return;
+        }
+        if(inspectionPushClassBlocked(group.cls, nowValue)){
+            return;
+        }
+        const sorted = group.jobs.slice().sort(function(a, b){
+            return a.dueAt - b.dueAt;
+        });
+        jobs.push(sorted[0]);
+    });
+    return jobs;
+}
+
+//这一轮该登记哪些 job：四类各自最多一条；已兑现 / 已过 / 开关关掉 / 抽不卡的一律不登记
 function inspectionPushDesiredJobs(nowMs){
     const now = inspectionPushNow(nowMs);
     const nowValue = now.getTime();
-    const jobs = [];
+    const groups = [];
     const hasTrio = typeof inspectionDrawTrio === "function" && inspectionDrawTrio() !== "";
 
-    //报备：今天起 3 天，按日期种子计划逐格登记
     if(inspectionItemEnabled("report") && hasTrio){
-        for(let i = 0; i < INSPECTION_PUSH_DAYS; i++){
-            const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-            const dateKey = inspectionDateKey(day);
-            inspectionReportPlanFor(dateKey).forEach(function(slot){
-                if(typeof inspectionReportSlotIsFired === "function"
-                    && inspectionReportSlotIsFired(dateKey, slot.windowKey, nowValue)){
-                    return;
-                }
-                const at = new Date(
-                    day.getFullYear(),
-                    day.getMonth(),
-                    day.getDate(),
-                    Math.floor(slot.minutes / 60),
-                    slot.minutes % 60,
-                    0,
-                    0
-                ).getTime();
-                if(at <= nowValue + 1000){
-                    return;//已经到点 / 刚过点：交给本地 tick 兑现或作废，不再登记
-                }
-                const id = inspectionPushReportJobId(dateKey, slot.windowKey);
-                if(inspectionPushTaskConsumed(id)){
-                    return;
-                }
-                jobs.push(inspectionPushBuildJob("report", id, at, {
-                    date:dateKey,
-                    windowKey:slot.windowKey,
-                }));
-            });
-        }
+        groups.push({ cls:"report", jobs:inspectionPushReportCandidates(now, nowValue) });
     }
 
     //检查 / 思念：任务来自 inspection-schedule.js 的同一份台账
     const checkTasks = typeof inspectionCheckTasks === "function" ? inspectionCheckTasks() : [];
     if(inspectionItemEnabled("check") && hasTrio){
+        const list = [];
         checkTasks.forEach(function(task){
             if(task.at <= nowValue + 1000 || inspectionPushTaskConsumed(task.id)){
                 return;
             }
-            jobs.push(inspectionPushBuildJob("check", task.id, task.at, {
+            list.push(inspectionPushBuildJob("check", task.id, task.at, {
                 anchor:task.anchor,
                 offset:task.offset,
             }));
         });
+        groups.push({ cls:"check", jobs:list });
     }
-    if(inspectionItemEnabled("check") && inspectionItemEnabled("missing")){
-        const missingTasks = typeof inspectionMissingTasks === "function" ? inspectionMissingTasks(checkTasks) : [];
-        missingTasks.forEach(function(task){
+    if(inspectionItemEnabled("missing") && typeof inspectionMissingTasks === "function"){
+        const callJobs = { sweet:[], urge:[] };
+        inspectionMissingTasks(checkTasks).forEach(function(task){
             if(task.at <= nowValue + 1000 || inspectionPushTaskConsumed(task.id)){
                 return;
             }
-            jobs.push(inspectionPushBuildJob("missing", task.id, task.at, {
+            const cls = task.variant === "urge" ? "urge" : "sweet";
+            callJobs[cls].push(inspectionPushBuildJob("missing", task.id, task.at, {
                 anchor:task.anchor,
                 offset:task.offset,
                 checkAt:task.at - INSPECTION_CALL_DELAY_MS,
+                variant:cls,
             }));
         });
+        groups.push({ cls:"sweet", jobs:callJobs.sweet });
+        groups.push({ cls:"urge", jobs:callJobs.urge });
     }
-    return jobs;
+
+    return inspectionPushPickPerClass(groups, nowValue);
 }
 
 /* ===== 登记 / 注销 ===== */

@@ -206,6 +206,73 @@ function inspectionEventEnabled(event){
     return kind === "" ? true : inspectionItemEnabled(kind);
 }
 
+// ---- 3.38 同一类只出一条 ----
+// 四类各自独立：报备 / 检查 / 情话 / 催回复；不按系统通知的三条开关合并
+function inspectionEventClass(event){
+    if(!event){
+        return "";
+    }
+    const type = event.type;
+    if(type === "report" || type === "check" || type === "sweet" || type === "urge"){
+        return type;
+    }
+    return "";
+}
+
+//未处理之一：弹窗已经弹出来还没关，或者在队列里排着
+function inspectionClassPendingInApp(cls){
+    if(!cls){
+        return false;
+    }
+    if(inspectionOpenEvent && inspectionEventClass(inspectionOpenEvent) === cls){
+        return true;
+    }
+    for(let i = 0; i < inspectionQueue.length; i++){
+        if(inspectionEventClass(inspectionQueue[i]) === cls){
+            return true;
+        }
+    }
+    return false;
+}
+
+//未处理之二：任务已经推送 / 登记，到点了但用户还没打开兑现
+//B 路登记新 job 之前先问一遍：App 关着的时候同一类只会有一条推到用户手上
+function inspectionClassPendingDue(cls, nowMs){
+    const nowValue = typeof nowMs === "number" ? nowMs : Date.now();
+    if(cls === "report"){
+        const now = new Date(nowValue);
+        const dateKey = inspectionDateKey(now);
+        const fired = inspectionLoadReportFired(dateKey);
+        const dayStart = inspectionDayStartMs(now);
+        return inspectionReportPlanFor(dateKey).some(function(slot){
+            if(fired[slot.windowKey]){
+                return false;
+            }
+            return dayStart + slot.minutes * 60 * 1000 <= nowValue;
+        });
+    }
+    if(cls === "check"){
+        return inspectionCheckTasks().some(function(task){
+            return task.at <= nowValue && !inspectionTaskConsumed(task.id);
+        });
+    }
+    if(cls === "sweet" || cls === "urge"){
+        return inspectionMissingTasks(inspectionCheckTasks()).some(function(task){
+            return task.variant === cls && task.at <= nowValue && !inspectionTaskConsumed(task.id);
+        });
+    }
+    return false;
+}
+
+//跨夜的一律作废：任务时间和当前不是同一个本地日就不再补
+function inspectionSameLocalDay(atMs, nowMs){
+    const at = new Date(atMs);
+    const now = new Date(nowMs);
+    return at.getFullYear() === now.getFullYear()
+        && at.getMonth() === now.getMonth()
+        && at.getDate() === now.getDate();
+}
+
 // ---- 任务兑现台账：同一条任务只弹一次，刷新后也不再补 ----
 function inspectionConsumedRead(){
     if(inspectionConsumedCache){
@@ -334,24 +401,49 @@ function inspectionDrawUrgeOptions(){
     };
 }
 
-//情话 / 催回复随机取一种；选中的那种没内容就换另一种，两边都没有返回 null
-function inspectionDrawCallEvent(){
-    const preferSweet = Math.random() < 0.5;
-    const buildSweet = function(){
+//思念的两种形态在任务里定死：同一条检查要么抽情话、要么抽催回复，刷新 / 换设备结果一致
+//这是「情话 / 催回复各算一类」的前提：任务还没到点就知道自己属于哪一类
+function inspectionMissingVariantFor(anchor, offset){
+    return inspectionHashSeed("inspection-missing|" + anchor + "|" + offset) % 2 === 0 ? "sweet" : "urge";
+}
+
+function inspectionCallVariantAvailable(variant){
+    if(variant === "sweet"){
+        return inspectionDrawSweetText() !== "";
+    }
+    if(variant === "urge"){
+        return !!inspectionDrawUrgeOptions();
+    }
+    return false;
+}
+
+//优先用种子定的那一种；那一种没卡就换另一种；两边都没内容返回空串（这条不登记）
+function inspectionMissingVariant(anchor, offset){
+    const first = inspectionMissingVariantFor(anchor, offset);
+    const second = first === "sweet" ? "urge" : "sweet";
+    if(inspectionCallVariantAvailable(first)){
+        return first;
+    }
+    if(inspectionCallVariantAvailable(second)){
+        return second;
+    }
+    return "";
+}
+
+//按类抽一张：情话抽一句，催回复抽最多三条，随机标一张「最喜欢」
+function inspectionDrawCallEventFor(variant){
+    if(variant === "sweet"){
         const text = inspectionDrawSweetText();
         return text === "" ? null : { type:"sweet", text:text };
-    };
-    const buildUrge = function(){
+    }
+    if(variant === "urge"){
         const urge = inspectionDrawUrgeOptions();
         if(!urge){
             return null;
         }
         return { type:"urge", options:urge.options, favoriteIndex:urge.favoriteIndex };
-    };
-    if(preferSweet){
-        return buildSweet() || buildUrge();
     }
-    return buildUrge() || buildSweet();
+    return null;
 }
 
 // ---- 排期判定 ----
@@ -434,11 +526,9 @@ function inspectionCheckTasks(){
 }
 
 //思念任务：每条检查延后 10 分钟；只在时段内；情话 / 互动至少有一边有内容
+//variant 让情话 / 催回复各自成为一类，方便「同类只出一条」判定
 function inspectionMissingTasks(checkTasks){
     if(!inspectionItemEnabled("missing")){
-        return [];
-    }
-    if(inspectionDrawSweetText() === "" && !inspectionDrawUrgeOptions()){
         return [];
     }
     const tasks = [];
@@ -447,9 +537,14 @@ function inspectionMissingTasks(checkTasks){
         if(!inspectionWindowAt(new Date(at))){
             return;
         }
+        const variant = inspectionMissingVariant(check.anchor, check.offset);
+        if(variant === ""){
+            return;
+        }
         tasks.push({
             id:inspectionMissingTaskId(check.anchor, check.offset),
             kind:"missing",
+            variant:variant,
             at:at,
             anchor:check.anchor,
             offset:check.offset,
@@ -465,7 +560,7 @@ function inspectionCurrentTasks(){
     return { checks:checks, missings:inspectionMissingTasks(checks) };
 }
 
-//报备：只在三个时段内判；当天每格至多用一次，过了宽限就作废
+//报备：只在三个时段内判；同类只兑现最新的一格，其余到点的静默作废（不补、不留痕）
 function inspectionRunReport(now){
     if(!inspectionItemEnabled("report")){
         return;
@@ -476,31 +571,73 @@ function inspectionRunReport(now){
     const nowMs = now.getTime();
     const dateKey = inspectionDateKey(now);
     const fired = inspectionLoadReportFired(dateKey);
-    const plan = inspectionReportPlanFor(dateKey);
     const dayStart = inspectionDayStartMs(now);
-    for(let i = 0; i < plan.length; i++){
-        const slot = plan[i];
+    const due = [];
+    inspectionReportPlanFor(dateKey).forEach(function(slot){
         if(fired[slot.windowKey]){
-            continue;
+            return;
         }
-        const due = dayStart + slot.minutes * 60 * 1000;
-        if(nowMs < due){
-            continue;
+        const at = dayStart + slot.minutes * 60 * 1000;
+        if(at <= nowMs){
+            due.push({ windowKey:slot.windowKey, at:at });
         }
-        //超过宽限还没弹：这一格作废，不补一张「两小时前的报备」
-        if(nowMs - due > INSPECTION_REPORT_GRACE_MS){
-            inspectionMarkReportFired(dateKey, slot.windowKey);
-            inspectionCancelCloudReport(dateKey, slot.windowKey);
-            continue;
-        }
-        const trio = inspectionDrawTrio();
-        inspectionMarkReportFired(dateKey, slot.windowKey);//抽不出来也算这格用过，避免每 20 秒重试
-        if(trio !== ""){
-            inspectionEnqueueEvent({ type:"report", trio:trio, at:nowMs });
-        }
-        inspectionCancelCloudReport(dateKey, slot.windowKey);//本地已经兑现 / 作废：云端那条一起撤掉
-        return;//一轮最多排一张报备
+    });
+    if(due.length === 0){
+        return;
     }
+    //已经有一条报备没处理：到点的全部作废，不推也不弹
+    if(inspectionClassPendingInApp("report")){
+        due.forEach(function(slot){
+            inspectionDropReportSlot(dateKey, slot.windowKey);
+        });
+        return;
+    }
+    //超过宽限的作废，不补一张「两小时前的报备」
+    const stale = [];
+    const valid = [];
+    due.forEach(function(slot){
+        if(nowMs - slot.at > INSPECTION_REPORT_GRACE_MS){
+            stale.push(slot);
+        }else{
+            valid.push(slot);
+        }
+    });
+    stale.forEach(function(slot){
+        inspectionDropReportSlot(dateKey, slot.windowKey);
+    });
+    if(valid.length === 0){
+        return;
+    }
+    //只兑最新那一格，同批其它到点的一起作废
+    let latest = valid[0];
+    valid.forEach(function(slot){
+        if(slot.at > latest.at){
+            latest = slot;
+        }
+    });
+    valid.forEach(function(slot){
+        if(slot !== latest){
+            inspectionDropReportSlot(dateKey, slot.windowKey);
+        }
+    });
+    const trio = inspectionDrawTrio();
+    inspectionMarkReportFired(dateKey, latest.windowKey);//抽不出来也算这格用过，避免每 20 秒重试
+    inspectionCancelCloudReport(dateKey, latest.windowKey);
+    if(trio !== ""){
+        inspectionEnqueueEvent({
+            type:"report",
+            trio:trio,
+            at:nowMs,
+            dateKey:dateKey,
+            windowKey:latest.windowKey,
+        });
+    }
+}
+
+//报备格作废：记已用 + 撤掉云端那条（到点也不许再推）
+function inspectionDropReportSlot(dateKey, windowKey){
+    inspectionMarkReportFired(dateKey, windowKey);
+    inspectionCancelCloudReport(dateKey, windowKey);
 }
 
 function inspectionCancelCloudReport(dateKey, windowKey){
@@ -520,63 +657,122 @@ function inspectionConsumeMissingFor(check){
     });
 }
 
-//检查：任务到点就兑现；错过 5 分钟或已出时段则作废，并把对应的思念一起作废
+//检查作废：检查 + 对应的思念一起记台账，不补弹、不留痕
+function inspectionDropCheckTask(task){
+    if(!task){
+        return;
+    }
+    inspectionConsumeTask(task);
+    inspectionConsumeMissingFor(task);
+}
+
+//检查：同类只兑现最新的一条；跨夜 / 超宽限 / 已出时段 / 已有一条没处理，一律静默作废
 function inspectionRunCheck(now){
     if(!inspectionItemEnabled("check")){
         return;
     }
     const nowMs = now.getTime();
-    const tasks = inspectionCheckTasks();
-    for(let i = 0; i < tasks.length; i++){
-        const task = tasks[i];
-        if(inspectionTaskConsumed(task.id)){
-            continue;
-        }
-        if(nowMs < task.at){
-            break;
-        }
-        if(!inspectionWindowAt(now) || nowMs - task.at > INSPECTION_CHECK_GRACE_MS){
-            inspectionConsumeTask(task);
-            inspectionConsumeMissingFor(task);
-            continue;
-        }
-        const trio = inspectionDrawTrio();
-        inspectionConsumeTask(task);//弹不弹都算兑现；云端那条同步撤掉
-        if(trio === ""){
-            inspectionConsumeMissingFor(task);
-            continue;
-        }
-        inspectionEnqueueEvent({ type:"check", trio:trio, at:nowMs });
-        return;//一轮最多一张检查
+    const due = inspectionCheckTasks().filter(function(task){
+        return task.at <= nowMs && !inspectionTaskConsumed(task.id);
+    });
+    if(due.length === 0){
+        return;
     }
+    if(inspectionClassPendingInApp("check")){
+        due.forEach(inspectionDropCheckTask);
+        return;
+    }
+    const stale = [];
+    const valid = [];
+    due.forEach(function(task){
+        if(!inspectionSameLocalDay(task.at, nowMs)
+            || nowMs - task.at > INSPECTION_CHECK_GRACE_MS
+            || !inspectionWindowAt(now)){
+            stale.push(task);
+        }else{
+            valid.push(task);
+        }
+    });
+    stale.forEach(inspectionDropCheckTask);
+    if(valid.length === 0){
+        return;
+    }
+    let latest = valid[0];
+    valid.forEach(function(task){
+        if(task.at > latest.at){
+            latest = task;
+        }
+    });
+    valid.forEach(function(task){
+        if(task !== latest){
+            inspectionDropCheckTask(task);
+        }
+    });
+    const trio = inspectionDrawTrio();
+    inspectionConsumeTask(latest);//弹不弹都算兑现；云端那条同步撤掉
+    if(trio === ""){
+        inspectionConsumeMissingFor(latest);
+        return;
+    }
+    inspectionEnqueueEvent({ type:"check", trio:trio, at:nowMs, taskId:latest.id });
 }
 
-//思念：任务到点就兑现；错过 5 分钟或已出时段则作废
+//思念：情话 / 催回复各算一类，各自只兑现最新的一条；跨夜 / 超宽限一律作废
 function inspectionRunMissing(now){
     if(!inspectionItemEnabled("missing")){
         return;
     }
     const nowMs = now.getTime();
-    const tasks = inspectionMissingTasks(inspectionCheckTasks());
-    for(let i = 0; i < tasks.length; i++){
-        const task = tasks[i];
-        if(inspectionTaskConsumed(task.id)){
-            continue;
-        }
-        if(nowMs < task.at){
-            continue;
-        }
-        if(!inspectionWindowAt(now) || nowMs - task.at > INSPECTION_CALL_GRACE_MS){
-            inspectionConsumeTask(task);
-            continue;
-        }
-        const event = inspectionDrawCallEvent();
-        inspectionConsumeTask(task);
-        if(event){
-            inspectionEnqueueEvent(event);
-            return;//一轮最多一张思念
-        }
+    const due = inspectionMissingTasks(inspectionCheckTasks()).filter(function(task){
+        return task.at <= nowMs && !inspectionTaskConsumed(task.id);
+    });
+    if(due.length === 0){
+        return;
     }
+    ["sweet", "urge"].forEach(function(cls){
+        const group = due.filter(function(task){
+            return task.variant === cls;
+        });
+        if(group.length === 0){
+            return;
+        }
+        //这一类已经有一条没处理：到点的全部作废
+        if(inspectionClassPendingInApp(cls)){
+            group.forEach(inspectionConsumeTask);
+            return;
+        }
+        const stale = [];
+        const valid = [];
+        group.forEach(function(task){
+            if(!inspectionSameLocalDay(task.at, nowMs)
+                || nowMs - task.at > INSPECTION_CALL_GRACE_MS
+                || !inspectionWindowAt(now)){
+                stale.push(task);
+            }else{
+                valid.push(task);
+            }
+        });
+        stale.forEach(inspectionConsumeTask);
+        if(valid.length === 0){
+            return;
+        }
+        let latest = valid[0];
+        valid.forEach(function(task){
+            if(task.at > latest.at){
+                latest = task;
+            }
+        });
+        valid.forEach(function(task){
+            if(task !== latest){
+                inspectionConsumeTask(task);
+            }
+        });
+        const event = inspectionDrawCallEventFor(latest.variant);
+        inspectionConsumeTask(latest);
+        if(event){
+            inspectionEnqueueEvent(Object.assign({ at:nowMs, taskId:latest.id }, event));
+        }
+    });
 }
 
 //排期总入口：报备 → 检查 → 思念 → 看队列要不要弹
@@ -589,8 +785,13 @@ function inspectionTick(nowMs){
 }
 
 // ---- 弹窗队列 ----
+//入队：同一类已经有一条没处理（弹着 / 排队），这一条直接不要
 function inspectionEnqueueEvent(event){
     if(!event){
+        return;
+    }
+    const cls = inspectionEventClass(event);
+    if(cls && !event.force && inspectionClassPendingInApp(cls)){
         return;
     }
     if(typeof event.enqueuedAt !== "number"){
