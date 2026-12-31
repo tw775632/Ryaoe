@@ -4,13 +4,14 @@ function showPage(pageId){
     });
     document.getElementById(pageId).classList.add("active");
     //3.39 主页面改版：只有桌面这层铺浅色底（磨砂组件要对着浅色底才透得出层次），别的页面保持原样
-    document.getElementById("app").classList.toggle("isHome", pageId === "homePage");
+    //3.4 待办页也是整页磨砂卡，跟着一起铺这层浅色底
+    document.getElementById("app").classList.toggle("isHome", pageId === "homePage" || pageId === "todoPage");
     //底栏选中态：当前页签蓝色，其余深灰
     barBtn.forEach(function(btn){
         btn.classList.toggle("active", btn.dataset.page === pageId);
     });
     const bottomBar = document.getElementById("bottomBar");
-    if(pageId === "chatPage" || pageId === "chatDetailPage" || pageId === "chatHistoryPage" || pageId === "questionFinderPage" || pageId === "mailboxPage" || pageId === "fragmentsPage" || pageId === "exchangePage" || pageId === "recordsPage" || pageId === "recordDetailPage" || pageId === "reminderPage"){//聊天页、详情页、查找聊天记录页、查找问题卡片页、信箱、时光碎片、3.1 交流各页、4.2 提醒页都不显示底栏
+    if(pageId === "chatPage" || pageId === "chatDetailPage" || pageId === "chatHistoryPage" || pageId === "questionFinderPage" || pageId === "mailboxPage" || pageId === "fragmentsPage" || pageId === "exchangePage" || pageId === "recordsPage" || pageId === "recordDetailPage" || pageId === "reminderPage" || pageId === "todoPage"){//聊天页、详情页、查找聊天记录页、查找问题卡片页、信箱、时光碎片、3.1 交流各页、4.2 提醒页、3.4 待办页都不显示底栏
         bottomBar.style.display = "none";
         if(pageId === "chatPage"){
             if(typeof enterChatPageRender === "function"){
@@ -64,6 +65,9 @@ function showPage(pageId){
     }
     if(pageId === "reminderPage"){//4.2 每次进提醒页都回到「提醒事项」并重画两个列表
         enterReminderPage();
+    }
+    if(pageId === "todoPage"){//3.4 每次进待办页都回到「清单」页签的清单列表
+        enterTodoPage();
     }
 }
 

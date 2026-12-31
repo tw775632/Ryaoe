@@ -13,7 +13,6 @@ const HOME_APPS_BOTTOM = [//第四行右侧：四个真实入口
     {name:"时光碎片", page:"fragmentsPage", icon:"gift"},//时光碎片入口
     {name:"交流", page:"exchangePage", icon:"user-round-star"},//3.1 交流
 ];
-const HOME_TODO_HINT = "还没做";//待办组件还没接数据：点一下只给这句
 
 //3.0 轻提示：复用主页面里那颗提示胶囊，显示 1.8 秒后淡出；连续点击只重置计时
 let homeHintTimer = null;
@@ -74,9 +73,12 @@ function renderHome(){
     });
     hydrateIcons(document.getElementById("homePage"));//主页面重绘后补填入口图标
     checkIcons();//主页面重绘后自检一次
+    if(typeof renderHomeTodo === "function"){
+        renderHomeTodo();//3.4 待办小组件：周数 / 日期与今天的前四条跟着一起刷新
+    }
 }
 
-//待办组件：数据还没做，整块只给一句「还没做」
+//3.4 待办组件：整块可点，进待办页（清单 / 日期两个页签都在那一页）
 document.getElementById("homeTodoCard").addEventListener("click", function(){
-    showHomeHint(HOME_TODO_HINT);
+    showPage("todoPage");
 });

@@ -13,9 +13,10 @@ let dbInstance = null;
 //13：新增 emotionCards 仓库（4.0 情绪字卡：情绪 / 心意 / 交流意图 三类卡库），只补建、不动既有数据
 //14：新增 reminders 仓库（4.2 提醒：提醒事项 + 系统通知开关），只补建、不动既有数据
 //15：新增 inspectionCards 仓库（3.35 查岗：地点 / 情话 / 互动 / 未分组 四栏卡库），只补建、不动既有数据
-const DB_VERSION = 15;
+//16：新增 todos 仓库（3.4 待办：清单 + 条目），只补建、不动既有数据
+const DB_VERSION = 16;
 //所有必须存在的仓库：升级时只补缺的，不动已有数据
-const DB_STORES = ["messages","collections","diaries","images","settings","letters","media","audios","fragments","pats","emojis","readings","emotionCards","reminders","inspectionCards"];
+const DB_STORES = ["messages","collections","diaries","images","settings","letters","media","audios","fragments","pats","emojis","readings","emotionCards","reminders","inspectionCards","todos"];
 
 function createMissingStores(db){
     DB_STORES.forEach(function(name){

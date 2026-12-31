@@ -41,21 +41,16 @@
                         </div>
                     </div>
 
-                    <div class="homeRow"><!--第三行：通宽待办组件（数据未做，整块只给一句提示）-->
-                        <button id="homeTodoCard" class="homeGlass homeTodo" type="button">
+                    <div class="homeRow"><!--第三行：通宽待办组件（3.4 起接真数据，整块点进待办页）-->
+                        <button id="homeTodoCard" class="homeGlass homeTodo" type="button" aria-label="打开待办">
                             <span class="homeTodoLeft">
                                 <span class="homeTodoBadge"><span class="homeTodoBadgeIcon" data-icon="list-dots"></span></span><!--圆形图标-->
-                                <span class="homeTodoCount">
-                                    <span class="homeTodoNum">4</span><!--大数字：占位，接数据后只换这两个值-->
-                                    <span class="homeTodoCap">条未完成</span>
+                                <span class="homeTodoDay">
+                                    <span id="homeTodoWeek" class="homeTodoWeek">第 52 周</span><!--周数：跟着当天走-->
+                                    <span id="homeTodoDate" class="homeTodoDate">2026.12.31</span><!--日期：跟着当天走-->
                                 </span>
                             </span>
-                            <span class="homeTodoList"><!--四条占位行：空心圈 + 文本-->
-                                <span class="homeTodoRow"><span class="homeTodoCheck"></span><span class="homeTodoText">待办 1</span></span>
-                                <span class="homeTodoRow"><span class="homeTodoCheck"></span><span class="homeTodoText">待办 2</span></span>
-                                <span class="homeTodoRow"><span class="homeTodoCheck"></span><span class="homeTodoText">待办 3</span></span>
-                                <span class="homeTodoRow"><span class="homeTodoCheck"></span><span class="homeTodoText">待办 4</span></span>
-                            </span>
+                            <span id="homeTodoList" class="homeTodoList"><!--由 renderHomeTodo 生成：今天的前 4 条 / 空态一行--></span>
                         </button>
                     </div>
 
@@ -294,6 +289,37 @@
                 </div>
                 <div id="reminderSystemView" class="reminderView"><!--系统通知：内置绑定项 + 预留置灰项-->
                     <div id="reminderSystemList"></div><!--由 renderReminderSystem 生成-->
+                </div>
+            </div>
+
+            <div id="todoPage" class="page"><!--3.4 待办：顶栏「日期 / 清单」两个页签，本轮只做清单-->
+                <div id="todoHeader">
+                    <button id="todoBackBtn" class="todoBackBtn" type="button" aria-label="返回主页面"><span
+                            class="btnIcon" data-icon="arrow-left"></span></button><!--返回主页面：待办页不显示底栏-->
+                    <div id="todoTabs">
+                        <button id="todoTabDate" class="todoTab" type="button" data-tab="date">日期</button><!--下一轮补-->
+                        <button id="todoTabList" class="todoTab active" type="button" data-tab="list">清单</button>
+                    </div>
+                </div>
+                <div id="todoDateView" class="todoView"><!--日期页占位：左右分栏与拖拽下一轮做-->
+                    <div class="todoPlaceholder">日期视图下一轮上线</div>
+                </div>
+                <div id="todoListView" class="todoView active"><!--清单列表：名称 + 已完成/总数 + 箭头-->
+                    <div id="todoListBoard"></div><!--由 renderTodoLists 生成-->
+                    <button id="todoListAddBtn" class="todoNewBtn" type="button">＋ 新建清单</button><!--48 高，钉在底部-->
+                </div>
+                <div id="todoDetailView" class="todoView"><!--清单详情：方框勾选条目-->
+                    <div id="todoDetailHead">
+                        <button id="todoDetailBackBtn" class="todoBackBtn isSm" type="button" aria-label="返回清单"><span
+                                class="btnIcon" data-icon="arrow-left"></span></button>
+                        <button id="todoDetailName" class="todoDetailName" type="button"></button><!--点名字改清单名-->
+                        <span id="todoDetailCount" class="todoDetailCount"></span><!--已完成/总数-->
+                    </div>
+                    <div id="todoDetailScroll">
+                        <div id="todoItemCard" class="todoGlass"><!--条目卡：一行一条，勾选 / 删除--></div>
+                        <button id="todoItemAddBtn" class="todoNewBtn" type="button">＋ 添加条目</button>
+                        <button id="todoListDeleteBtn" class="todoDeleteBtn" type="button">删除清单</button>
+                    </div>
                 </div>
             </div>
 
@@ -1209,6 +1235,36 @@
         </div>
     </div>
 
+    <!--3.4 待办：新建清单 / 改名 / 加条目共用这一个单行输入弹窗-->
+    <div id="todoTextModal" class="modalMask">
+        <div class="dlg dlg--b dlg--narrow">
+            <div class="dlg-head">
+                <div id="todoTextTitle" class="dlg-title">新建清单</div>
+            </div>
+            <div class="dlg-body">
+                <input id="todoTextInput" type="text" placeholder="写一个名字">
+                <div id="todoTextHint" class="todoTextHint"></div><!--空内容 / 重名时在这里说一句-->
+            </div>
+            <div class="dlg-foot btn-row">
+                <button id="todoTextCancelBtn" class="btn-text" type="button">取消</button>
+                <button id="todoTextConfirmBtn" class="btn-text" type="button">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!--3.4 待办：删除清单前的二次确认（条目会一起删掉）-->
+    <div id="todoConfirmModal" class="modalMask">
+        <div class="dlg dlg--b dlg--narrow">
+            <div class="dlg-head">
+                <div id="todoConfirmTitle" class="dlg-title">删除这个清单？</div>
+            </div>
+            <div class="dlg-foot btn-row">
+                <button id="todoConfirmCancelBtn" class="btn-text" type="button">取消</button>
+                <button id="todoConfirmOkBtn" class="btn-text btn--danger" type="button">删除</button>
+            </div>
+        </div>
+    </div>
+
     <!--2.8 纪念日弹窗：自定义文本 + 手搓年/月/日三列滚轮-->
     <div id="anniversaryModal" class="modalMask">
         <div class="dlg dlg--b">
@@ -1341,6 +1397,10 @@
     <script src="js/features/reminder-manager.js"></script>
     <!-- 4.2 提醒：页面 / 页签 / 折卡 / 添加与日期时间滚轮 -->
     <script src="js/pages/reminders.js"></script>
+    <!-- 3.4 待办：todos 仓库读写 / 清单与条目 CRUD / 按清单排序（日期页与拖拽下一轮） -->
+    <script src="js/features/todo-store.js"></script>
+    <!-- 3.4 待办页：顶栏两个页签 + 清单列表 / 清单详情 + 主页待办小组件 -->
+    <script src="js/pages/todo.js"></script>
     <!-- 设置页：表单 / 步进器 / 三标签 / 提醒寄信滚轮 -->
     <script src="js/pages/settings-page.js"></script>
     <!-- 聊天：渲染 / 注释 / 回复 / 输入与引用 / 图片 -->

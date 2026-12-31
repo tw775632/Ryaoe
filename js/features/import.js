@@ -46,6 +46,7 @@ document.getElementById("importFile").addEventListener("change", async function 
             emotionCards: { imported: false, count: 0 },//4.0 情绪字卡
             reminders: { imported: false, items: 0, switches: 0, copies: 0 },//4.2 提醒事项 + 系统通知开关 / 文案
             inspectionCards: { imported: false, count: 0 },//3.35 查岗字卡
+            todos: { imported: false, lists: 0, items: 0 },//3.4 待办：清单 + 条目
             settings: false,
         };
 
@@ -344,6 +345,22 @@ if(Array.isArray(data.fragments) && data.fragments.length > 0){
                 importSummary.inspectionCards.count = inspectionAdded;
             }
         }
+        //3.4 待办：清单与条目都按 id 判断——同 id 整条覆盖、没见过的追加；导入后重绘小组件与待办页
+        if (data.todos !== undefined) {
+            await loadTodosOnce();//启动时已读过，这里只兜底
+            const todoMerged = mergeTodoBackup(data.todos);
+            if (todoMerged.lists > 0 || todoMerged.items > 0) {
+                await saveTodos();
+                importSummary.todos.imported = true;
+                importSummary.todos.lists = todoMerged.lists;
+                importSummary.todos.items = todoMerged.items;
+                renderHomeTodo();//主页第三行小组件按导入后的清单重画
+                const todoPage = document.getElementById("todoPage");
+                if (todoPage && todoPage.classList.contains("active")) {
+                    enterTodoPage();//正在待办页就回到清单列表重新读一遍
+                }
+            }
+        }
         //2.574 导入后同样走一次头像迁移：旧备份里头像只在 images 里，复制进 media 才能按 id 取
         //迁移只复制不删原数据，不导备份；这些文件里没有 media 时头像会回退 images
         await migrateAvatars();
@@ -590,6 +607,12 @@ function renderImportAllStat(summary) {
     if (summary.inspectionCards && summary.inspectionCards.imported) {//3.35 查岗字卡
         const line = document.createElement("p");
         line.textContent = "查岗字卡：导入 " + summary.inspectionCards.count + " 条";
+        box.appendChild(line);
+    }
+
+    if (summary.todos && summary.todos.imported) {//3.4 待办：清单与条目
+        const line = document.createElement("p");
+        line.textContent = "待办：清单 " + summary.todos.lists + " 个，条目 " + summary.todos.items + " 条";
         box.appendChild(line);
     }
 

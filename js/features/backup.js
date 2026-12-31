@@ -15,6 +15,7 @@ const BACKUP_STORES = [
     {store:"emotionCards",key:"emotionCards"},//4.0 情绪字卡库（三类 + 小分组）
     {store:"reminders",   key:"reminders"},//4.2 提醒事项 + 系统通知开关
     {store:"inspectionCards",key:"inspectionCards"},//3.35 查岗字卡（地点 / 情话 / 互动 / 未分组）
+    {store:"todos",       key:"todos"},//3.4 待办（清单 + 条目）
 ];
 
 //2.59 可再生、不备份的仓库：静音音频随时能重新生成，备份里不带它，自检也不算漏项
@@ -62,6 +63,7 @@ function buildBackupPayload(options){
         emotionCards:emotionCardStorePayload(),//4.0 情绪字卡：分组名 + 卡片
         reminders:reminderBackupPayload(),//4.2 提醒事项 + 系统通知开关
         inspectionCards:inspectionCardStorePayload(),//3.35 查岗字卡：地点行为卡 + 文本卡
+        todos:todoStorePayload(),//3.4 待办：清单 + 条目
     };
     if(opts.lite){
         payload.lite = true;//标记：这份文件不含媒体，导入后缺图显示占位
@@ -107,6 +109,7 @@ async function exportAllData() {
     await loadEmotionCardsOnce();//4.0 情绪字卡库
     await loadRemindersOnce();//4.2 提醒事项与开关，别导出空数组
     await loadInspectionCardsOnce();//3.35 查岗字卡库
+    await loadTodosOnce();//3.4 待办：清单与条目
     downloadBackupJson(buildBackupPayload(),"backup" + getDateStamp() + ".json");
     markBackupDone();
 }
@@ -119,6 +122,7 @@ async function exportAllDataLite(){
     await loadEmotionCardsOnce();//4.0 情绪字卡库
     await loadRemindersOnce();//4.2 提醒事项与开关
     await loadInspectionCardsOnce();//3.35 查岗字卡库
+    await loadTodosOnce();//3.4 待办：清单与条目
     downloadBackupJson(buildBackupPayload({lite:true}),"backup-lite" + getDateStamp() + ".json");
     markBackupDone();//轻量备份也算备份过
 }
@@ -141,6 +145,7 @@ const exportContentList = [
     "聊天心情（情绪 / 心意 / 交流意图）",//4.1
     "提醒事项与系统通知（开关 / 文案）",//4.2
     "查岗字卡（地点 / 情话 / 互动）",//3.35
+    "待办清单与条目",//3.4
 ];
 function renderExportList() {
     const list = document.getElementById("exportItemsList");

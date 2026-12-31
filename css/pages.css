@@ -242,9 +242,10 @@
                 white-space: nowrap;
             }
 
-            /* ===== 待办：通宽 170，左 74 固定列 + 右列表 =====
+            /* ===== 待办：通宽 170，左 84 固定列 + 右列表 =====
                3.393：整体 184 → 174；3.394：内边距 10 → 8，卡片再减 4 → 170（内高仍 154）；
-               四条行仍是 22 高 + 12 行距（124），余量在上下均分，行距不放大 */
+               3.4：左列 74 → 84，「4 条未完成」换成周数大字 + 日期小字（跟着当天走）；
+               右列表仍是 22 高 + 12 行距（四条合 124），余量由上下均分，行距不放大 */
             .homeTodo {
                 width: 100%;
                 /* button 默认按内容收窄，这里强制通宽（与备忘组件同边） */
@@ -259,7 +260,7 @@
             }
 
             .homeTodoLeft {
-                flex: 0 0 74px;
+                flex: 0 0 84px;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
@@ -291,26 +292,30 @@
                 height: 1em;
             }
 
-            .homeTodoCount {
+            /* 左下：周数大字 + 日期小字，两行居中对齐（3.4 起取代原来的「4 条未完成」） */
+            .homeTodoDay {
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 gap: 3px;
             }
 
-            .homeTodoNum {
-                font-size: 48px;
-                line-height: 1;
-                font-weight: 700;
-                letter-spacing: -0.03em;
+            .homeTodoWeek {
+                font-size: 20px;
+                line-height: 24px;
+                font-weight: 600;
+                letter-spacing: -0.01em;
                 color: rgba(0, 0, 0, 0.86);
                 font-variant-numeric: tabular-nums;
+                white-space: nowrap;
             }
 
-            .homeTodoCap {
-                font-size: 12px;
-                line-height: 15px;
+            .homeTodoDate {
+                font-size: 10.5px;
+                line-height: 14px;
                 color: var(--color-accent);
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
             }
 
             .homeTodoList {
@@ -346,6 +351,40 @@
                 color: rgba(0, 0, 0, 0.72);
                 overflow: hidden;
                 text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            /* 已完成的条目：圆勾填 accent + 白勾，文字降为黑 32% 并加删除线 */
+            .homeTodoRow.isDone .homeTodoCheck {
+                position: relative;
+                border-color: transparent;
+                background: var(--color-accent);
+                box-shadow: 0 3px 8px rgba(0, 122, 255, 0.26);
+            }
+
+            .homeTodoRow.isDone .homeTodoCheck::after {
+                content: "";
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                width: 5px;
+                height: 9px;
+                border-right: 1.6px solid #FFFFFF;
+                border-bottom: 1.6px solid #FFFFFF;
+                transform: translate(-50%, -60%) rotate(45deg);
+            }
+
+            .homeTodoRow.isDone .homeTodoText {
+                color: rgba(0, 0, 0, 0.32);
+                text-decoration: line-through;
+            }
+
+            /* 今天没有安排：右侧只留一行字（本轮还没写 scheduledFor，默认就是这行） */
+            .homeTodoEmpty {
+                height: 22px;
+                font-size: 14px;
+                line-height: 22px;
+                color: rgba(0, 0, 0, 0.32);
                 white-space: nowrap;
             }
 
@@ -6457,4 +6496,426 @@
                     opacity: 1;
                     transform: translateX(-50%) scale(1);
                 }
+            }
+
+            /* ===== 3.4 待办 app：顶栏两个页签（日期 / 清单）+ 清单列表 / 清单详情 =====
+               外观定稿：.selfcheck/todo-mockups/src/mockup.html（?v=list / detail）
+               页面本身透明，浅色底由 navigation 里 todoPage 也切 #app.isHome 提供，磨砂才透得出层次 */
+            #todoPage.active {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            /* 顶栏：返回 + 两个页签（高 40，上留白 14，左右 16） */
+            #todoHeader {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 14px 16px 0;
+            }
+
+            /* 返回主页面：40 圆玻璃。定稿只有两个页签，但待办页不显示底栏，左侧必须留一颗返回键 */
+            .todoBackBtn {
+                flex: 0 0 auto;
+                width: 40px;
+                height: 40px;
+                padding: 0;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border: 1px solid rgba(255, 255, 255, 0.72);
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.30) 100%);
+                backdrop-filter: blur(16px) saturate(180%);
+                -webkit-backdrop-filter: blur(16px) saturate(180%);
+                box-shadow: 0 6px 14px rgba(31, 63, 96, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+                color: rgba(0, 0, 0, 0.52);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            /* 详情页头部的返回按钮按定稿收到 32 */
+            .todoBackBtn.isSm {
+                width: 32px;
+                height: 32px;
+            }
+
+            .todoBackBtn .btnIcon {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 15px;
+                line-height: 1;
+            }
+
+            .todoBackBtn.isSm .btnIcon {
+                font-size: 13px;
+            }
+
+            /* 页签胶囊：玻璃底 + 轻阴影，内边距 4，两个页签等分 */
+            #todoTabs {
+                flex: 1 1 auto;
+                height: 40px;
+                padding: 4px;
+                border-radius: var(--radius-pill);
+                display: flex;
+                align-items: stretch;
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.28) 100%);
+                backdrop-filter: blur(20px) saturate(185%);
+                -webkit-backdrop-filter: blur(20px) saturate(185%);
+                border: 1px solid rgba(255, 255, 255, 0.72);
+                box-shadow: 0 6px 14px rgba(31, 63, 96, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            }
+
+            .todoTab {
+                flex: 1 1 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0;
+                border: none;
+                border-radius: var(--radius-pill);
+                background: transparent;
+                font-family: inherit;
+                font-size: 14px;
+                line-height: 18px;
+                letter-spacing: 0.02em;
+                color: var(--text);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .todoTab.active {
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.80) 100%);
+                color: var(--color-accent);
+                font-weight: 600;
+                box-shadow: 0 2px 8px rgba(31, 63, 96, 0.10), inset 0 1px 0 rgba(255, 255, 255, 1);
+            }
+
+            /* 内容区：顶栏下 20 起排，左右 16 → 内容宽 343 */
+            .todoView {
+                display: none;
+                flex: 1;
+                min-height: 0;
+                padding: 20px 16px 0;
+                box-sizing: border-box;
+            }
+
+            .todoView.active {
+                display: flex;
+                flex-direction: column;
+            }
+
+            /* 日期页占位：左右分栏与拖拽下一轮做，这里只留一句话 */
+            .todoPlaceholder {
+                margin-top: 40px;
+                text-align: center;
+                font-size: 13px;
+                line-height: 18px;
+                color: var(--text-faint);
+            }
+
+            /* 磨砂卡：与主页 .homeGlass 同一套白 52% → 28% + blur + 白描边 */
+            .todoGlass {
+                box-sizing: border-box;
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.28) 100%);
+                backdrop-filter: blur(20px) saturate(185%);
+                -webkit-backdrop-filter: blur(20px) saturate(185%);
+                border: 1px solid rgba(255, 255, 255, 0.72);
+                box-shadow: 0 10px 26px rgba(31, 63, 96, 0.12),
+                    0 2px 6px rgba(31, 63, 96, 0.05),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            }
+
+            /* 清单列表：一条清单一张卡，行距 10 */
+            #todoListBoard {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .todoListRow {
+                flex: 0 0 auto;
+                width: 100%;
+                height: 60px;
+                padding: 0 16px;
+                border-radius: var(--radius-xl);
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                text-align: left;
+                font-family: inherit;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .todoListName {
+                flex: 1 1 auto;
+                min-width: 0;
+                font-size: 16px;
+                line-height: 22px;
+                font-weight: 600;
+                color: var(--text-strong);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            /* 计数：已完成数字 accent 600，/总数 为黑 45% */
+            .todoListCount {
+                flex: 0 0 auto;
+                font-size: 13px;
+                line-height: 18px;
+                color: var(--text-muted);
+                font-variant-numeric: tabular-nums;
+            }
+
+            .todoListCount b {
+                font-weight: 600;
+                color: var(--color-accent);
+            }
+
+            .todoListChev {
+                flex: 0 0 auto;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 14px;
+                line-height: 1;
+                color: rgba(0, 0, 0, 0.26);
+            }
+
+            /* 清单为空时的引导字 */
+            .todoEmpty {
+                padding: 40px 0;
+                text-align: center;
+                font-size: 13px;
+                line-height: 18px;
+                color: var(--text-faint);
+            }
+
+            /* 新建清单 / 添加条目：343 × 48 薄玻璃，accent 15/20；内容少时钉底（margin-top:auto 由 flex 布局天然实现） */
+            .todoNewBtn {
+                flex: 0 0 auto;
+                width: 100%;
+                height: 48px;
+                margin: 10px 0 22px;
+                padding: 0;
+                border-radius: var(--radius-lg);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: inherit;
+                font-size: 15px;
+                line-height: 20px;
+                color: var(--color-accent);
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.22) 100%);
+                backdrop-filter: blur(16px) saturate(180%);
+                -webkit-backdrop-filter: blur(16px) saturate(180%);
+                border: 1px solid rgba(255, 255, 255, 0.62);
+                box-shadow: 0 4px 12px rgba(31, 63, 96, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.70);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            /* 详情：头部（返回 32 + 清单名 22/28 + 右侧计数），与顶栏隔 14 */
+            #todoDetailView.active {
+                padding-top: 14px;
+            }
+
+            #todoDetailHead {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+            /* 清单名本身就是改名入口：样式按纯文字，点了弹输入框 */
+            .todoDetailName {
+                flex: 1 1 auto;
+                min-width: 0;
+                padding: 0;
+                border: none;
+                background: none;
+                text-align: left;
+                font-family: inherit;
+                font-size: 22px;
+                line-height: 28px;
+                font-weight: 600;
+                color: var(--text-strong);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .todoDetailCount {
+                flex: 0 0 auto;
+                font-size: 13px;
+                line-height: 18px;
+                color: var(--text-muted);
+                font-variant-numeric: tabular-nums;
+            }
+
+            .todoDetailCount b {
+                font-weight: 600;
+                color: var(--color-accent);
+            }
+
+            #todoDetailScroll {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto;
+                padding-bottom: 22px;
+            }
+
+            /* 条目卡：一张玻璃卡，内边距 4 16，距头部 18 */
+            #todoItemCard {
+                margin-top: 18px;
+                padding: 4px 16px;
+                border-radius: var(--radius-xl);
+            }
+
+            /* 一行 52 高，行间 1px 发丝线（首行不画） */
+            .todoItem {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                height: 52px;
+                border-top: 1px solid rgba(0, 0, 0, 0.06);
+            }
+
+            .todoItem:first-child {
+                border-top: none;
+            }
+
+            /* 方框勾选 20 × 20，圆角 6，1.5 描边黑 16%，白 45% 底 */
+            .todoBox {
+                flex: 0 0 auto;
+                width: 20px;
+                height: 20px;
+                padding: 0;
+                border-radius: 6px;
+                border: 1.5px solid rgba(0, 0, 0, 0.16);
+                background: rgba(255, 255, 255, 0.45);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            /* 已完成：方框填 accent + 白勾 */
+            .todoItem.isDone .todoBox {
+                position: relative;
+                border-color: transparent;
+                background: var(--color-accent);
+                box-shadow: 0 3px 8px rgba(0, 122, 255, 0.28);
+            }
+
+            .todoItem.isDone .todoBox::after {
+                content: "";
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                width: 4px;
+                height: 8px;
+                border-right: 1.6px solid #FFFFFF;
+                border-bottom: 1.6px solid #FFFFFF;
+                transform: translate(-50%, -60%) rotate(45deg);
+            }
+
+            .todoItemText {
+                flex: 1 1 auto;
+                min-width: 0;
+                font-size: 15px;
+                line-height: 21px;
+                color: rgba(0, 0, 0, 0.78);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            /* 已完成：文字降为黑 32% 并加删除线 */
+            .todoItem.isDone .todoItemText {
+                color: rgba(0, 0, 0, 0.32);
+                text-decoration: line-through;
+            }
+
+            /* 删条目：行尾一颗淡 X（定稿没有，但删条目这里得有个入口） */
+            .todoItemDel {
+                flex: 0 0 auto;
+                width: 26px;
+                height: 26px;
+                padding: 0;
+                border: none;
+                background: none;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 14px;
+                line-height: 1;
+                color: rgba(0, 0, 0, 0.22);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            /* 条目为空时的引导字 */
+            .todoItemEmpty {
+                padding: 16px 0;
+                text-align: center;
+                font-size: 13px;
+                line-height: 18px;
+                color: var(--text-faint);
+            }
+
+            /* 删清单：退到底部一颗红字按钮，点了走二次确认 */
+            .todoDeleteBtn {
+                flex: 0 0 auto;
+                display: block;
+                margin: 14px auto 0;
+                padding: 6px 10px;
+                border: none;
+                background: none;
+                font-family: inherit;
+                font-size: 13px;
+                line-height: 18px;
+                color: var(--color-danger);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            /* 新建清单 / 改名 / 加条目的输入弹窗 */
+            #todoTextInput {
+                width: 100%;
+                padding: 8px 10px;
+                box-sizing: border-box;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: #fafafa;
+                font-family: inherit;
+                font-size: 14px;
+                color: #333;
+            }
+
+            #todoTextInput::placeholder {
+                color: var(--remark-placeholder);
+            }
+
+            .todoTextHint {
+                margin-top: 8px;
+                min-height: 16px;
+                font-size: 12px;
+                line-height: 16px;
+                color: var(--text-faint);
+            }
+
+            .todoTextHint.isError {
+                color: var(--color-danger);
             }

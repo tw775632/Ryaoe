@@ -96,6 +96,9 @@ await loadBackgroundUrls();//2.63 背景图同样按 media 固定 id 取；取�
 renderBackgrounds();//2.63 把背景铺到两层背景上（没有图就什么都不铺）
 renderHomeWidget();//3.39 纪念日方形卡片：日期 / 天数 / 自定义文本（设置已在上面读过）
 renderHomeNote();//3.395 备忘组件：正文两行 + 上次更改时间与已过去天数
+//3.4 待办：清单与条目读进内存后再画主页小组件（周数 / 日期 / 今天的前四条）
+await loadTodosOnce();
+renderHomeTodo();
 //4.2 提醒：读提醒事项与系统通知开关，随后启动到点调度（本步只做到点判定，推送留到第二步）
 await loadRemindersOnce();
 startReminderScheduler();
