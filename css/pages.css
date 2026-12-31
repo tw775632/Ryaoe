@@ -6747,10 +6747,11 @@
                 font-variant-numeric: tabular-nums;
             }
 
+            /* 今天：系统蓝 accent 底 + 白字（3.42 起不再用红色） */
             .todoDayGroup.isToday .todoDayNum {
-                background: var(--color-danger);
-                color: #FFFFFF;
-                box-shadow: 0 3px 7px rgba(255, 56, 60, 0.28);
+                background: var(--color-accent);
+                color: var(--color-accent-text);
+                box-shadow: 0 3px 7px rgba(0, 122, 255, 0.28);
             }
 
             .todoDayItems {
