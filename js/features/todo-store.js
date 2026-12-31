@@ -1,12 +1,13 @@
-//3.4 待办（第一轮：底座 + 清单页；日期页与拖拽下一轮）
+//3.4 待办（第一轮：底座 + 清单页；3.41 第二轮：日期页 + 拖拽）
 //数据落在 todos 仓库的 "all" 键，一份载荷同时装清单与条目：
 //  清单 { id, name, createdAt }——createdAt 是 ISO 字符串，同 reminders 的写法
 //  条目 { id, listId, title, done, doneAt, scheduledFor, order }
-//   scheduledFor 是 "YYYY-MM-DD" 或 null：本轮新建的条目一律 null，日期页拖拽那一轮才会写值
+//   scheduledFor 是 "YYYY-MM-DD" 或 null：3.41 起由日期页拖拽写值，null = 还没排给哪一天
 //   order 是同一清单内的排序号（从 0 起），读库时按 order 排好并重新编号，脏数据也不会乱序
-//这里只管数据：读 / 写 / 增删改 / 取某清单的条目并排序；界面在 js/pages/todo.js
+//这里只管数据：读 / 写 / 增删改 / 排期 / 取某清单或某天的条目；界面在 js/pages/todo.js
 const TODO_STORE = "todos";//IndexedDB 仓库名，DB_STORES 与 BACKUP_STORES 各同步一行
 const TODO_KEY = "all";
+const TODO_DAY_LIMIT = 4;//同一天最多 4 条未完成：勾掉的算完成，不再占位（小组件补位就靠这条）
 
 let todoLists = [];//内存清单数组：界面直接读它，改完调 saveTodos 落库
 let todoItems = [];//内存条目数组：同上（跨清单放在一起，按 listId 归属）
@@ -174,7 +175,7 @@ function todoCountsOfList(listId){
     return { done: done, total: total };
 }
 
-//某一天安排到的条目（主页小组件用）：scheduledFor === dateKey，按清单内顺序
+//某一天安排到的条目（日期页 / 主页小组件用）：scheduledFor === dateKey，按清单内顺序
 function todoItemsScheduledFor(dateKey){
     const target = todoNormalizeDateKey(dateKey);
     if(target === null){
@@ -185,6 +186,53 @@ function todoItemsScheduledFor(dateKey){
     }).sort(function(a, b){
         return a.order - b.order;
     });
+}
+
+//某天已经占位的条数：只数还没勾掉的（3.41 的规则：同一天最多 4 条未完成）
+function todoScheduledPendingCount(dateKey){
+    const target = todoNormalizeDateKey(dateKey);
+    if(target === null){
+        return 0;
+    }
+    let count = 0;
+    todoItems.forEach(function(item){
+        if(item.scheduledFor === target && !item.done){
+            count++;
+        }
+    });
+    return count;
+}
+
+//把条目排到某一天：返回 ok / same（本来就在那天）/ full（那天已满 4 条）/ missing（没这条）
+//只改 scheduledFor，不动 order——清单里的先后不被拖拽打乱
+function scheduleTodoItem(id, dateKey){
+    const item = todoItems.find(function(one){
+        return one.id === id;
+    });
+    const target = todoNormalizeDateKey(dateKey);
+    if(!item || target === null){
+        return "missing";
+    }
+    if(item.scheduledFor === target){
+        return "same";
+    }
+    if(!item.done && todoScheduledPendingCount(target) >= TODO_DAY_LIMIT){
+        return "full";
+    }
+    item.scheduledFor = target;
+    return "ok";
+}
+
+//拖回右栏 = 取消排期（只清 scheduledFor，条目本身留着）
+function unscheduleTodoItem(id){
+    const item = todoItems.find(function(one){
+        return one.id === id;
+    });
+    if(!item || item.scheduledFor === null){
+        return false;
+    }
+    item.scheduledFor = null;
+    return true;
 }
 
 //清单名是否已经存在；exceptId 用于改名时排除自己

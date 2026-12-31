@@ -292,17 +292,31 @@
                 </div>
             </div>
 
-            <div id="todoPage" class="page"><!--3.4 待办：顶栏「日期 / 清单」两个页签，本轮只做清单-->
-                <div id="todoHeader">
+            <div id="todoPage" class="page"><!--3.4 待办：顶栏「日期 / 清单」两个页签（3.41 日期页接真数据 + 拖拽）-->
+                <div id="todoHeader"><!--清单页：返回 + 两页签；日期页：周数选择器 + 收窄的两页签（定稿没有返回，回主页走清单页签）-->
                     <button id="todoBackBtn" class="todoBackBtn" type="button" aria-label="返回主页面"><span
                             class="btnIcon" data-icon="arrow-left"></span></button><!--返回主页面：待办页不显示底栏-->
+                    <button id="todoWeekPick" class="todoWeekPick" type="button" aria-label="切换周"><span
+                            id="todoWeekPickText">第 52 周</span><span class="todoWeekCaret"
+                            data-icon="chevron-down"></span></button><!--日期页左侧：周数 + 下拉箭头-->
                     <div id="todoTabs">
-                        <button id="todoTabDate" class="todoTab" type="button" data-tab="date">日期</button><!--下一轮补-->
+                        <button id="todoTabDate" class="todoTab" type="button" data-tab="date">日期</button>
                         <button id="todoTabList" class="todoTab active" type="button" data-tab="list">清单</button>
                     </div>
+                    <div id="todoWeekMenu" class="todoMenu"><!--周数下拉：上一周 / 回到本周 / 下一周，由 renderTodoWeekMenu 生成--></div>
                 </div>
-                <div id="todoDateView" class="todoView"><!--日期页占位：左右分栏与拖拽下一轮做-->
-                    <div class="todoPlaceholder">日期视图下一轮上线</div>
+                <div id="todoDateView" class="todoView"><!--日期页：左执行（周一到周日七组）/ 右计划（当前清单，可拖）-->
+                    <div id="todoDateSplit">
+                        <div id="todoDays"><!--七组，由 renderTodoDays 生成--></div>
+                        <div id="todoPlan" class="todoGlass"><!--右：整块玻璃面板，从顶栏下落到距底 22-->
+                            <button id="todoPlanPick" class="todoPlanPick" type="button"><span
+                                    id="todoPlanPickText">全部清单</span><span class="todoPlanCaret"
+                                    data-icon="chevron-down"></span></button><!--清单下拉-->
+                            <div id="todoPlanMenu" class="todoMenu"><!--全部清单 + 每个清单，由 renderTodoPlanMenu 生成--></div>
+                            <div id="todoPlanList"><!--计划条目：5px 圆点 + 文字，可拖到左边某一天--></div>
+                            <div class="todoPlanHint">拖到左边某一天</div><!--底部虚线 + 灰字-->
+                        </div>
+                    </div>
                 </div>
                 <div id="todoListView" class="todoView active"><!--清单列表：名称 + 已完成/总数 + 箭头-->
                     <div id="todoListBoard"></div><!--由 renderTodoLists 生成-->
@@ -321,6 +335,7 @@
                         <button id="todoListDeleteBtn" class="todoDeleteBtn" type="button">删除清单</button>
                     </div>
                 </div>
+                <div id="todoToast" class="todoToast"></div><!--日期页的轻提示：排满了 / 已取消之类-->
             </div>
 
             <div id="forgeSaveModal" class="modalMask"><!--3.1 保存记录确认：确认 / 取消 / 不保存-->

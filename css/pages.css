@@ -379,13 +379,18 @@
                 text-decoration: line-through;
             }
 
-            /* 今天没有安排：右侧只留一行字（本轮还没写 scheduledFor，默认就是这行） */
+            /* 今天没有安排：右侧只留一行字（3.41 起有 1~3 条时其余槽留空） */
             .homeTodoEmpty {
                 height: 22px;
                 font-size: 14px;
                 line-height: 22px;
                 color: rgba(0, 0, 0, 0.32);
                 white-space: nowrap;
+            }
+
+            /* 空槽：占住 22 高，让满四条的行距始终一致 */
+            .homeTodoSlot {
+                height: 22px;
             }
 
             /* ===== 统计：只有占位骨架，不出现任何真实文本 / 数字 ===== */
@@ -6507,8 +6512,13 @@
                 overflow: hidden;
             }
 
-            /* 顶栏：返回 + 两个页签（高 40，上留白 14，左右 16） */
+            #todoPage {
+                position: relative;
+            }
+
+            /* 顶栏：返回 + 两个页签（高 40，上留白 14，左右 16）；日期页换成周数选择器 + 收窄页签 */
             #todoHeader {
+                position: relative;
                 flex: 0 0 auto;
                 display: flex;
                 align-items: center;
@@ -6552,6 +6562,57 @@
 
             .todoBackBtn.isSm .btnIcon {
                 font-size: 13px;
+            }
+
+            /* 日期页左侧的周数选择器：玻璃胶囊 40 高，内边距 0 14，字 16/20 600 + 9 × 6 下三角 */
+            .todoWeekPick {
+                flex: 0 0 auto;
+                height: 40px;
+                padding: 0 14px;
+                border-radius: var(--radius-pill);
+                display: none;
+                align-items: center;
+                gap: 6px;
+                border: 1px solid rgba(255, 255, 255, 0.72);
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.28) 100%);
+                backdrop-filter: blur(20px) saturate(185%);
+                -webkit-backdrop-filter: blur(20px) saturate(185%);
+                box-shadow: 0 6px 14px rgba(31, 63, 96, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .todoWeekPick span {
+                font-size: 16px;
+                line-height: 20px;
+                font-weight: 600;
+                color: var(--text-strong);
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+            }
+
+            .todoWeekCaret,
+            .todoPlanCaret {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 9px;
+                line-height: 1;
+                color: rgba(0, 0, 0, 0.42);
+            }
+
+            /* 日期页：藏返回、露周数选择器、两个页签收窄到 196 贴右 */
+            #todoHeader.isDate .todoBackBtn {
+                display: none;
+            }
+
+            #todoHeader.isDate .todoWeekPick {
+                display: flex;
+            }
+
+            #todoTabs.isCompact {
+                flex: 0 0 196px;
+                margin-left: auto;
             }
 
             /* 页签胶囊：玻璃底 + 轻阴影，内边距 4，两个页签等分 */
@@ -6608,13 +6669,375 @@
                 flex-direction: column;
             }
 
-            /* 日期页占位：左右分栏与拖拽下一轮做，这里只留一句话 */
-            .todoPlaceholder {
-                margin-top: 40px;
-                text-align: center;
+            /* ===== 3.41 日期页：左执行（周一到周日七组）/ 右计划（当前清单，可拖） ===== */
+            #todoDateView.active {
+                padding: 18px 16px 22px;
+            }
+
+            #todoDateSplit {
+                flex: 1 1 auto;
+                min-height: 0;
+                display: flex;
+                gap: 12px;
+            }
+
+            /* 左 168：七组竖排，不画卡片，只靠 12 间距分段；条数多时这一栏自己滚 */
+            #todoDays {
+                flex: 0 0 168px;
+                min-height: 0;
+                overflow-y: auto;
+                overflow-x: hidden;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            #todoDays::-webkit-scrollbar,
+            #todoPlanList::-webkit-scrollbar,
+            .todoMenu::-webkit-scrollbar {
+                width: 0;
+                height: 0;
+            }
+
+            #todoDays,
+            #todoPlanList,
+            .todoMenu {
+                scrollbar-width: none;
+            }
+
+            .todoDayGroup {
+                flex: 0 0 auto;
+                padding: 3px 5px;
+                margin: 0 -5px;
+                border-radius: 10px;
+                transition: background 0.15s ease, box-shadow 0.15s ease;
+            }
+
+            /* 拖拽落点高亮：整组铺一层白 */
+            .todoDayGroup.isDrop {
+                background: rgba(255, 255, 255, 0.62);
+                box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 4px 12px rgba(31, 63, 96, 0.10);
+            }
+
+            .todoDayHead {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .todoDayName {
+                font-size: 11px;
+                line-height: 15px;
+                letter-spacing: 0.04em;
+                color: var(--text-muted);
+            }
+
+            /* 日期块 22 × 20，圆角 6，13/16 600；今天红底白字 + 红投影 */
+            .todoDayNum {
+                width: 22px;
+                height: 20px;
+                border-radius: 6px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 13px;
+                line-height: 16px;
+                font-weight: 600;
+                color: rgba(0, 0, 0, 0.78);
+                font-variant-numeric: tabular-nums;
+            }
+
+            .todoDayGroup.isToday .todoDayNum {
+                background: var(--color-danger);
+                color: #FFFFFF;
+                box-shadow: 0 3px 7px rgba(255, 56, 60, 0.28);
+            }
+
+            .todoDayItems {
+                margin-top: 6px;
+                display: flex;
+                flex-direction: column;
+                gap: 7px;
+            }
+
+            /* 空的天不写字，只留 12 高，拖拽时也算一块落点 */
+            .todoDayItems:empty {
+                min-height: 12px;
+            }
+
+            /* 条：圆勾 13（上偏 2 对齐首行）+ 6 + 文字 12/17 黑 74% */
+            .todoDayItem {
+                display: flex;
+                align-items: flex-start;
+                gap: 6px;
+                touch-action: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .todoDayItem.isDragging {
+                opacity: 0.35;
+            }
+
+            .todoDayCheck {
+                flex: 0 0 auto;
+                width: 13px;
+                height: 13px;
+                margin-top: 2px;
+                padding: 0;
+                border-radius: 50%;
+                border: 1.4px solid rgba(0, 0, 0, 0.18);
+                background: rgba(255, 255, 255, 0.45);
+                position: relative;
+                cursor: pointer;
+            }
+
+            .todoDayItem.isDone .todoDayCheck {
+                border-color: transparent;
+                background: var(--color-accent);
+            }
+
+            .todoDayItem.isDone .todoDayCheck::after {
+                content: "";
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                width: 2px;
+                height: 4px;
+                border-right: 1.6px solid #FFFFFF;
+                border-bottom: 1.6px solid #FFFFFF;
+                transform: translate(-50%, -62%) rotate(45deg);
+            }
+
+            .todoDayText {
+                flex: 1 1 auto;
+                min-width: 0;
+                font-size: 12px;
+                line-height: 17px;
+                color: rgba(0, 0, 0, 0.74);
+                word-break: break-word;
+            }
+
+            .todoDayItem.isDone .todoDayText {
+                color: rgba(0, 0, 0, 0.32);
+                text-decoration: line-through;
+            }
+
+            /* 右 163：一整块玻璃面板，内边距 14 12 12，从顶栏下落到距底 22 */
+            #todoPlan {
+                flex: 1 1 auto;
+                min-width: 0;
+                position: relative;
+                border-radius: var(--radius-xl);
+                padding: 14px 12px 12px;
+                display: flex;
+                flex-direction: column;
+            }
+
+            #todoPlan.isDrop {
+                box-shadow: 0 0 0 1.5px var(--color-accent), 0 10px 26px rgba(31, 63, 96, 0.16);
+            }
+
+            /* 清单下拉：28 高药丸，13/17 600 黑 82% */
+            .todoPlanPick {
+                align-self: flex-start;
+                max-width: 100%;
+                height: 28px;
+                padding: 0 10px;
+                border-radius: var(--radius-pill);
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                border: 1px solid rgba(255, 255, 255, 0.82);
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.38) 100%);
+                box-shadow: 0 2px 6px rgba(31, 63, 96, 0.06);
+                font-family: inherit;
+                font-size: 13px;
+                line-height: 17px;
+                font-weight: 600;
+                color: rgba(0, 0, 0, 0.82);
+                white-space: nowrap;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            #todoPlanPickText {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            /* 计划条目：高 30、间距 4；5px 中性小圆点 + 8 + 文字 13/18 黑 76% */
+            #todoPlanList {
+                flex: 1 1 auto;
+                min-height: 0;
+                margin-top: 12px;
+                overflow-y: auto;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .todoPlanItem {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                height: 30px;
+                padding: 0 4px;
+                border-radius: 8px;
+                touch-action: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .todoPlanItem.isDragging {
+                opacity: 0.35;
+            }
+
+            .todoPlanDot {
+                flex: 0 0 auto;
+                width: 5px;
+                height: 5px;
+                border-radius: 50%;
+                background: rgba(0, 0, 0, 0.22);
+            }
+
+            /* 已排到某天的条目：小圆点换成 accent，一眼看出它已经在左边了 */
+            .todoPlanItem.isScheduled .todoPlanDot {
+                background: var(--color-accent);
+            }
+
+            .todoPlanText {
+                flex: 1 1 auto;
+                min-width: 0;
                 font-size: 13px;
                 line-height: 18px;
+                color: rgba(0, 0, 0, 0.76);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .todoPlanEmpty {
+                padding: 10px 4px;
+                font-size: 11px;
+                line-height: 15px;
                 color: var(--text-faint);
+            }
+
+            /* 面板底部：一条虚线 + 11/15 灰字 */
+            .todoPlanHint {
+                margin-top: auto;
+                padding-top: 10px;
+                border-top: 1px dashed rgba(0, 0, 0, 0.10);
+                font-size: 11px;
+                line-height: 15px;
+                color: var(--text-faint);
+            }
+
+            /* 周数 / 清单两个下拉菜单：白玻璃浮层 */
+            .todoMenu {
+                display: none;
+                position: absolute;
+                z-index: 30;
+                min-width: 132px;
+                padding: 6px;
+                border-radius: 14px;
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.88) 100%);
+                backdrop-filter: blur(24px) saturate(180%);
+                -webkit-backdrop-filter: blur(24px) saturate(180%);
+                border: 1px solid rgba(255, 255, 255, 0.92);
+                box-shadow: 0 14px 32px rgba(31, 63, 96, 0.18), 0 2px 6px rgba(31, 63, 96, 0.06);
+            }
+
+            .todoMenu.show {
+                display: block;
+            }
+
+            #todoWeekMenu {
+                top: 48px;
+                left: 0;
+            }
+
+            #todoPlanMenu {
+                top: 50px;
+                left: 12px;
+                right: 12px;
+                max-height: 60%;
+                overflow-y: auto;
+            }
+
+            .todoMenuItem {
+                display: block;
+                width: 100%;
+                padding: 8px 10px;
+                border: none;
+                border-radius: 8px;
+                background: none;
+                text-align: left;
+                font-family: inherit;
+                font-size: 13px;
+                line-height: 18px;
+                color: var(--text);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .todoMenuItem.active {
+                color: var(--color-accent);
+                font-weight: 600;
+                background: rgba(0, 122, 255, 0.08);
+            }
+
+            /* 拖拽浮层：跟手的一小块玻璃，不挡落点判定 */
+            #todoGhost {
+                display: none;
+                position: fixed;
+                z-index: 60;
+                pointer-events: none;
+                max-width: 220px;
+                padding: 6px 10px;
+                border-radius: 10px;
+                background: rgba(255, 255, 255, 0.94);
+                border: 1px solid rgba(255, 255, 255, 0.9);
+                box-shadow: 0 10px 24px rgba(31, 63, 96, 0.22);
+                font-size: 13px;
+                line-height: 18px;
+                color: rgba(0, 0, 0, 0.78);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                transform: translate(-50%, -50%);
+            }
+
+            #todoGhost.show {
+                display: block;
+            }
+
+            /* 日期页轻提示（排满了 / 已取消）：页内底部一颗深色药丸 */
+            .todoToast {
+                position: absolute;
+                left: 50%;
+                bottom: 92px;
+                z-index: 40;
+                padding: 8px 14px;
+                border-radius: var(--radius-pill);
+                background: rgba(0, 0, 0, 0.72);
+                color: #FFFFFF;
+                font-size: 13px;
+                line-height: 18px;
+                white-space: nowrap;
+                opacity: 0;
+                pointer-events: none;
+                transform: translate(-50%, 8px);
+                transition: opacity 0.18s ease, transform 0.18s ease;
+            }
+
+            .todoToast.show {
+                opacity: 1;
+                transform: translate(-50%, 0);
             }
 
             /* 磨砂卡：与主页 .homeGlass 同一套白 52% → 28% + blur + 白描边 */
