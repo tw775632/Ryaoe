@@ -1,7 +1,10 @@
 let lettersData = [];//信件：{ id, direction, body, toName, fromName, date, status, reply, replyCards, createdAt }
 let lettersLoaded = false;//是否已经从 IndexedDB 读过
 let mailboxSide = "sent";//当前页签：sent 寄出的信 / received 收到的信
-let letterAutoWriteShown = false;//2.61 自动弹写信窗的内存标记：本次打开网站只弹一次，不写库
+//3.396 自动弹写信窗的「当天」标记：记的是弹过的本地日期键 YYYY-MM-DD，不是布尔
+//2.61 原本用布尔（本次打开网站只弹一次），但主屏 PWA 可以被推送唤醒复用几天不重载，
+//布尔一旦置 true 就再也没人复位，跨天后这条永久失效；换成日期键后跨天自然失效，同一天不重复弹
+let letterAutoWriteShownDate = "";
 const mailboxExpanded = {};//月分组展开状态："sent|2026-12" → true/false
 
 //本地日期键：YYYY-MM-DD，判断“当天是否已写信”都按本地日期走
@@ -671,10 +674,11 @@ async function renderMailbox(){
     renderMailboxTabs();
     renderMailboxStatus();
     renderMailboxList();
-    //寄出侧：今天还没寄 + 已过「提醒寄信」的整点 + 本次打开网站还没自动弹过，才拉起写信弹窗
-    if(mailboxSide === "sent" && !hasSentLetterToday() && !letterAutoWriteShown && new Date().getHours() >= appSettings.letterReminderHour){
-        letterAutoWriteShown = true;//先置标记：切走再回来、切页签都不会再弹第二次
+    //寄出侧：今天还没寄 + 已过「提醒寄信」的整点 + 今天还没自动弹过，才拉起写信弹窗
+    const autoWriteDate = mailboxTodayKey();
+    if(mailboxSide === "sent" && !hasSentLetterToday() && letterAutoWriteShownDate !== autoWriteDate && new Date().getHours() >= appSettings.letterReminderHour){
         openLetterWrite();
+        letterAutoWriteShownDate = autoWriteDate;//3.396 开窗成功才记日期：万一开窗抛错，当天还能再试
     }
     //4.3 信件三条系统通知：每次进信箱把未来该发的补登记一次（没变的 job 会被 peer-push 自己跳过）
     if(typeof syncLetterNoticePush === "function"){
